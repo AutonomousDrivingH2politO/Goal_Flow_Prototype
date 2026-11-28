@@ -72,7 +72,7 @@ def main():
             for k, t in enumerate(f["targets"]):
                 w = poses_from_frame(np.asarray(t, float), pose)
                 ax.plot(w[:, 0], w[:, 1], ".-", ms=3, lw=1.2 if k == 0 else 0.8,
-                        color="tab:red" if k == 0 else "tab:purple", label="driven (mode 0)" if k == 0 else None)
+                        color="tab:red" if k == 0 else "tab:purple", label=("recovery plan" if f["recovery"] else "driven (mode 0)") if k == 0 else None)
             ax.plot(*pose[:2], "k^", ms=7)
             ax.set_aspect("equal"); ax.legend(loc="upper left", fontsize=7)
             ax.set_title(f"seed {seed} ({juno_preset(seed)}, {sd['level']}), frame {i}{' (recovery)' if f['recovery'] else ''}: "

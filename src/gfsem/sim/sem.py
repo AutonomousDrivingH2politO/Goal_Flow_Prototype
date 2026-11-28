@@ -102,6 +102,7 @@ class JunoPolicySpeed:
         self.brk = [0.0] * max(1, round(jc.brake_delay / dt)) if jc.brake_delay > 0 else None
         self.want_open = False
         self.braking = False
+        self.cmd = None                                  # commanded braking this step: None / "light" / "full"
 
     def target(self, v: float, mode: str) -> float:
         c, s = self.c, self.s
@@ -119,6 +120,7 @@ class JunoPolicySpeed:
             self.want_open = False
         elif v <= lo:
             self.want_open = True
+        self.cmd = None if decel == 0.0 else ("full" if mode == "brake" else "light")
         self.valve.append(self.want_open and decel == 0.0)
         valve_on = self.valve.pop(0)
         if self.brk is None:
@@ -205,13 +207,16 @@ def run_episode_sem(scene: Scene, planner, noise: NoiseLevel | str = "L0", cfg: 
     lat_prev, peak_lat, peak_jerk = None, 0.0, 0.0
     n_replans = n_brake = 0
     plan_time = 0.0
-    m = dict(time_slow=0.0, dist_slow=0.0, emergency_brakes=0, braking_events=0, speed_changes=0,
+    m = dict(time_slow=0.0, dist_slow=0.0, emergency_brakes=0, stopline_brakes=0, light_brake_events=0,
+             braking_events=0, speed_changes=0,
              stop_reached=False, stop_ok=False, stop_pos=float("nan"), stalled=False, collision_mode="")
     stationary = 0.0
     stop_state = "approach" if scene.s_stop is not None else "done"
     hold = 0.0
     emergency = False
+    stop_brake = False
     was_braking = False
+    prev_cmd = None
     traj, records = [], []
     n_steps = int(sem.time_limit / ctl.dt)
     for k in range(n_steps):
@@ -248,12 +253,14 @@ def run_episode_sem(scene: Scene, planner, noise: NoiseLevel | str = "L0", cfg: 
                 if not len(path_odom):
                     path_odom = _track_path(track, belief, sem.track_path_len)
                     idx = 0
-            # emergency check on the followed path, inside the stopping distance at the current speed
+            # emergency check on the followed path, inside the stopping distance at max(current speed, 4 km/h); active
+            # also when stopped, so a blocked path keeps the car stopped (fix 2, smoke check 2026-11-28)
             v = st.v
-            d_stop = v * (sem.scan_latency + jc.brake_delay) + v * v / (2 * jc.d_brake)
+            v_chk = max(v, sem.v_slow)
+            d_stop = v_chk * (sem.scan_latency + jc.brake_delay) + v_chk * v_chk / (2 * jc.d_brake)
             emergency = False
-            if v > 0.05 and len(path_odom):
-                ex = _executed(path_odom, belief, v, st.steer, d_stop + 0.3, ctl, veh, idx)
+            if len(path_odom):
+                ex = _executed(path_odom, belief, v_chk, st.steer, d_stop + 0.3, ctl, veh, idx)
                 circ = _circles(planner, obs, scene, true_pose, ccfg, scfg)
                 if len(ex) and len(circ):
                     ex_e = np.c_[to_frame(ex[:, :2], belief), ex[:, 2] - belief[2]]
@@ -264,13 +271,17 @@ def run_episode_sem(scene: Scene, planner, noise: NoiseLevel | str = "L0", cfg: 
             if stop_state == "approach":
                 front_b = from_frame(np.array([[x_rng[1], 0.0]]), belief)[0]
                 d_to = (scene.s_stop - sem.stop_target) - float(track.frenet(front_b)[0])
-                if d_to <= d_stop + 0.2:
+                d_line = v * (sem.scan_latency + jc.brake_delay) + v * v / (2 * jc.d_brake)   # at the current speed
+                if d_to <= d_line + 0.2:
                     stop_brake = True
             elif stop_state == "hold":
                 stop_brake = True
             new_mode = "brake" if (emergency or stop_brake) else ("nominal" if plan_ok else "slow")
-            if emergency and mode != "brake":
-                m["emergency_brakes"] += 1
+            if new_mode == "brake" and mode != "brake":
+                if emergency:
+                    m["emergency_brakes"] += 1
+                else:
+                    m["stopline_brakes"] += 1
             if new_mode != mode:
                 m["speed_changes"] += 1
             prev_mode, mode = mode, new_mode
@@ -288,8 +299,11 @@ def run_episode_sem(scene: Scene, planner, noise: NoiseLevel | str = "L0", cfg: 
             delta = 0.0
         v_new = spd.target(st.v, mode)
         if spd.braking and not was_braking:
-            m["braking_events"] += 1
+            m["braking_events"] += 1                   # actuator onsets (any cause)
         was_braking = spd.braking
+        if spd.cmd == "light" and prev_cmd != "light":
+            m["light_brake_events"] += 1               # speed-policy light braking (slowing to 4 km/h)
+        prev_cmd = spd.cmd
         v_prev = st.v
         st = step(st, v_new, delta, ctl.dt, veh)
         traj.append((st.x, st.y, st.yaw, st.v, st.steer))
@@ -320,7 +334,7 @@ def run_episode_sem(scene: Scene, planner, noise: NoiseLevel | str = "L0", cfg: 
             m["stop_pos"] = front_t - scene.s_stop
         if st.v < ctl.stop_speed:
             stationary += ctl.dt
-            if stop_state == "approach" and mode == "brake":
+            if stop_state == "approach" and mode == "brake" and stop_brake:   # caused by the stop-line logic
                 stop_state, hold = "hold", 0.0
                 m["stop_reached"] = True
                 m["stop_pos"] = front_t - scene.s_stop

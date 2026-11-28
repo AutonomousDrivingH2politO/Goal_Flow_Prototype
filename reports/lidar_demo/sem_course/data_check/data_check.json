@@ -1,0 +1,134 @@
+{
+ "rows": [
+  {
+   "seed": 600000,
+   "preset": "sem_course_w12",
+   "level": "L2",
+   "feasible": true,
+   "outcome": "success",
+   "stop_reached": true,
+   "stop_ok": true,
+   "stop_pos": -1.04,
+   "frames": 87,
+   "recovery_share": 0.31,
+   "modes_per_frame": 1.41,
+   "multi_mode_frames": 0.379,
+   "target_arc_min_med_max": [
+    12.0,
+    12.0,
+    12.0
+   ],
+   "speed_moving_p5_p50_p95": [
+    0.68,
+    1.98,
+    2.4
+   ],
+   "speed_max": 2.45
+  },
+  {
+   "seed": 600001,
+   "preset": "sem_course_w14",
+   "level": "L3",
+   "feasible": true,
+   "outcome": "success",
+   "stop_reached": true,
+   "stop_ok": true,
+   "stop_pos": -1.15,
+   "frames": 84,
+   "recovery_share": 0.286,
+   "modes_per_frame": 1.0,
+   "multi_mode_frames": 0.0,
+   "target_arc_min_med_max": [
+    12.0,
+    12.0,
+    12.0
+   ],
+   "speed_moving_p5_p50_p95": [
+    0.6,
+    2.0,
+    2.4
+   ],
+   "speed_max": 2.45
+  },
+  {
+   "seed": 600002,
+   "preset": "sem_course_w12",
+   "level": "L3",
+   "feasible": true,
+   "outcome": "success",
+   "stop_reached": true,
+   "stop_ok": true,
+   "stop_pos": -1.05,
+   "frames": 101,
+   "recovery_share": 0.248,
+   "modes_per_frame": 1.1,
+   "multi_mode_frames": 0.099,
+   "target_arc_min_med_max": [
+    12.0,
+    12.0,
+    12.0
+   ],
+   "speed_moving_p5_p50_p95": [
+    0.65,
+    1.99,
+    2.41
+   ],
+   "speed_max": 2.45
+  },
+  {
+   "seed": 600003,
+   "preset": "sem_course_w14",
+   "level": "L1",
+   "feasible": true,
+   "outcome": "success",
+   "stop_reached": true,
+   "stop_ok": true,
+   "stop_pos": -1.15,
+   "frames": 82,
+   "recovery_share": 0.28,
+   "modes_per_frame": 1.0,
+   "multi_mode_frames": 0.0,
+   "target_arc_min_med_max": [
+    12.0,
+    12.0,
+    12.0
+   ],
+   "speed_moving_p5_p50_p95": [
+    0.6,
+    2.0,
+    2.4
+   ],
+   "speed_max": 2.45
+  },
+  {
+   "seed": 600004,
+   "preset": "sem_course_w12",
+   "level": "L3",
+   "feasible": true,
+   "outcome": "success",
+   "stop_reached": true,
+   "stop_ok": true,
+   "stop_pos": -1.06,
+   "frames": 82,
+   "recovery_share": 0.256,
+   "modes_per_frame": 1.04,
+   "multi_mode_frames": 0.037,
+   "target_arc_min_med_max": [
+    12.0,
+    12.0,
+    12.0
+   ],
+   "speed_moving_p5_p50_p95": [
+    0.75,
+    2.02,
+    2.4
+   ],
+   "speed_max": 2.45
+  }
+ ],
+ "frames_total": 436,
+ "shard_bytes_uncompressed": 2554733,
+ "has_sensor": true,
+ "sensor_x": 1.0499999523162842,
+ "scan_rays": 1501
+}

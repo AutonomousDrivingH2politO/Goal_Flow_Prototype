@@ -118,7 +118,11 @@ class SimFrames(Dataset):
         k, j = self.index[i]
         a = self.shards[k]
         obs = observation_from_shard(a, j, self.cfg.lidar)
-        bev = rasterize(obs, self.rc)
+        rc = self.rc
+        if "width" in a and float(a["width"][j]) != rc.track_width:    # layout width per frame (Juno-conditions data)
+            from dataclasses import replace as _rp
+            rc = _rp(rc, track_width=float(a["width"][j]))
+        bev = rasterize(obs, rc)
         T, sigs = targets_from_shard(a, j)
         m = 0 if self.driven_only else int(torch.randint(len(T), (1,)).item())
         traj = T[m]

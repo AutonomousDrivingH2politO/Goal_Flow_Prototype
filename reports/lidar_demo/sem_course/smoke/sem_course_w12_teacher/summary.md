@@ -8,13 +8,13 @@ Feasible-scene outcomes (% of feasible scenes) and no-route braking (% of no-rou
 
 | planner | noise | success | collision | track exit | stalled | correct brake (no-route) | door flips / run | min clearance p5 [m] | peak lat. acc. p95 [m/s²] | time to goal [s] |
 |---|---|---|---|---|---|---|---|---|---|---|
-| corridor-lattice, privileged (teacher) | L0 | 100.0 | 0.0 | 0.0 | 0.0 | 0.0 (2) | 0.00 | 0.25 | 0.47 | 22.8 |
+| corridor-lattice, privileged (teacher) | L0 | 100.0 | 0.0 | 0.0 | 0.0 | 0.0 (2) | 0.00 | 0.33 | 0.47 | 22.8 |
 
 ## Planning time per call (this machine, single core, Python; not Orin numbers)
 
 | planner | noise | calls / run | mean [ms] | p95 [ms] | max [ms] | non-keep calls / run | non-keep mean [ms] | non-keep p95 [ms] | triggers |
 |---|---|---|---|---|---|---|---|---|---|
-| corridor-lattice, privileged (teacher) | L0 | 230 | 3.0 | 0.0 | 1052 | 13.9 | 48.8 | 605.5 | brake 12.9, full 0.9, keep 215.8 /run |
+| corridor-lattice, privileged (teacher) | L0 | 242 | 2.7 | 0.0 | 1031 | 26.3 | 24.9 | 0.0 | brake 25.4, full 0.9, keep 215.8 /run |
 
 ## Goal-cut guard refusals and no-edge brakes (observed configs)
 

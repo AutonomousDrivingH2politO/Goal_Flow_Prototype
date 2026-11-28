@@ -1,0 +1,6 @@
+Rule: per scene the first frame and the first recovery frame after the stop line (if any). Fixed before rendering.
+seed 600000: frames [0, 78]
+seed 600001: frames [0, 82]
+seed 600002: frames [0, 95]
+seed 600003: frames [0, 74]
+seed 600004: frames [0, 81]

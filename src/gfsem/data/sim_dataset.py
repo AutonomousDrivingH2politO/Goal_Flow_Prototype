@@ -141,12 +141,12 @@ def _v_track(st, cfg, dcfg) -> float:
     return max(float(st.v), 1.0) if dcfg.waypoints == "distance" else cfg.scene.target_speed
 
 
-def _obs_arrays(o: Observation) -> dict:
+def _obs_arrays(o: Observation, width: float = 12.0) -> dict:
     return dict(points=o.points.astype(np.float32), labels=o.labels.astype(np.uint8),
                 scan=o.scan_ranges.astype(np.float16), edge=o.edge_points.astype(np.float32),
                 edge_side=o.edge_side.astype(np.int8), goal=o.goal_line.astype(np.float32),
                 ego=o.ego_state.astype(np.float32), odom=o.pose_odom.astype(np.float32),
-                sensor=np.asarray(o.sensor_xy, np.float32))
+                sensor=np.asarray(o.sensor_xy, np.float32), width=np.float32(width))
 
 
 def generate_scene_frames(seed: int, cfg: SimConfig | None = None, dcfg: DatasetConfig | None = None) -> dict:
@@ -249,7 +249,7 @@ def generate_scene_frames(seed: int, cfg: SimConfig | None = None, dcfg: Dataset
         n_modes_scene.update(sigs)
         frames.append(dict(t=t, pose=pose.astype(np.float32), recovery=recovery,
                            targets=np.array(targets, np.float32), sigs=np.array(sigs, np.int64),
-                           obs=_obs_arrays(obs)))
+                           obs=_obs_arrays(obs, scene.track.width)))
     return dict(seed=seed, level=level, feasible=scene.feasible, outcome=ep.outcome,
                 frames=frames, n_homotopy=len(n_modes_scene),
                 kappa_levels=list(teacher.kappa_log),
@@ -274,7 +274,7 @@ def _perturb(scene: Scene, pose, rng, dcfg: DatasetConfig, cfg: SimConfig):
 
 def pack_shard(scenes: list[dict]) -> dict:
     """Flatten a list of scene dicts into arrays with offsets."""
-    cols = {k: [] for k in ("points", "labels", "scan", "edge", "edge_side", "goal", "ego", "odom", "sensor")}
+    cols = {k: [] for k in ("points", "labels", "scan", "edge", "edge_side", "goal", "ego", "odom", "sensor", "width")}
     off = {"points": [0], "edge": [0], "targets": [0]}
     meta = {k: [] for k in ("seed", "t", "pose", "recovery", "level")}
     T, S = [], []
@@ -302,6 +302,7 @@ def pack_shard(scenes: list[dict]) -> dict:
         edge_off=np.array(off["edge"], np.int64),
         scan=np.stack(cols["scan"]), goal=np.stack(cols["goal"]), ego=np.stack(cols["ego"]),
         odom=np.stack(cols["odom"]), sensor=np.stack(cols["sensor"]),
+        width=np.asarray(cols["width"], np.float32),     # layout width per frame (edge fill in the raster)
         targets=np.concatenate(T), sigs=np.concatenate(S), targets_off=np.array(off["targets"], np.int64),
         seed=np.array(meta["seed"], np.int64), t=np.array(meta["t"], np.float32),
         pose=np.stack(meta["pose"]), recovery=np.array(meta["recovery"], bool),
@@ -357,7 +358,8 @@ def observation_from_shard(arr: dict, i: int, lidar=None) -> Observation:
         scan_ranges=arr["scan"][i].astype(np.float32),
         edge_points=arr["edge"][e0:e1], edge_side=arr["edge_side"][e0:e1],
         goal_line=arr["goal"][i], ego_state=arr["ego"][i],
-        sensor_xy=(tuple(float(v) for v in arr["sensor"][i]) if "sensor" in arr else (lc.mount_x, lc.mount_y)),
+        sensor_xy=(tuple(round(float(v), 6) for v in arr["sensor"][i]) if "sensor" in arr   # float32 -> exact mount
+                   else (lc.mount_x, lc.mount_y)),
         ray_angle0=float(ang[0]), ray_step=float(ang[1] - ang[0]),
         blind_zone=lc.blind_zone, pose_odom=arr["odom"][i])
 

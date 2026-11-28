@@ -57,7 +57,9 @@ presets `sem_course_w12` / `sem_course_w14` on the generic track (25 m sector, p
 separately. **Phase 1 (code) done 2026-11-28:** `src/gfsem/sim/sem.py`, `track_loader.py` (optional polyline file),
 distance-based waypoints behind `--waypoints` / `RolloutConfig(mode="distance")`, `eval_corridor.py --scene-preset
 --slow-mode`; existing configs reproduce their logged rows; renders in `reports/lidar_demo/sem_course/renders/`.
-**Smoke check 2026-11-28: stop rule triggered** (DEVIATIONS "Smoke check result": edge-fill width 12 m on the 14 m
+**Smoke rerun after the fixes passed; part 2 generator check done (5 seeds); profile: edge exit test 55% of generation
+time, a pre-check proposed (not implemented). Waiting for Can's review; Kaggle throughput / identity test by Can.**
+Earlier: **smoke check 2026-11-28: stop rule triggered** (DEVIATIONS "Smoke check result": edge-fill width 12 m on the 14 m
 preset, creeping after emergency stops, stop-line accounting); fixes proposed, waiting for Can; data generation held.
 **Next (approved order, each stops for review):** 2 smoke check (teacher + (a)+filter, seeds 800000-800039 x L0/L4,
 both presets) -> 3 data generation + memmap + Kaggle upload folder -> 4 Kaggle training while the Mac runs the full

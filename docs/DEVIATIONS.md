@@ -1040,6 +1040,48 @@ problems, all in the new code, none in the frozen configs:
 3. **Stop-line accounting (2 stops "outside 0-3.5 m", at -5.9 and -8.6 m):** any standstill in brake mode before the
    line was counted as the stop-line stop, including emergency stops. Proposed fix: count it only when the stop-line
    braking caused it; after an emergency stop the stop-line logic continues.
+**Fixes applied (Can's go, 2026-11-28), first smoke run kept in `reports/lidar_demo/sem_course/smoke_v1/`:** (1) the
+corridor planners get the preset's scene config and GoalFlow's raster the preset's width (`eval_corridor.py`); training
+data carry the layout width per frame (`width` in the shards, used when rasterising in `SimFrames`); (2) the emergency
+check runs over the stopping distance at max(current speed, 4 km/h), also when stopped (the stop-line braking still uses
+the current speed); (3) a standstill counts as the stop-line stop only when the stop-line logic caused it; the logic
+keeps running after an emergency stop. Braking events are split into speed-policy light braking
+(`light_brake_events`), emergency brakes (`emergency_brakes`) and stop-line stops (`stopline_brakes`); `braking_events`
+stays the total of actuator onsets. Regression after the fixes: the 7 frozen-config episodes reproduce their logged
+rows exactly, 37 fast tests and the slow planner regression pass (the stored sensor position is rounded back from
+float32 so shards rebuild the exact mount).
+**Lessons for the AD-SEM port:** the track width is a per-event parameter (12 or 14 m here), not a constant, wherever an
+unseen edge is filled; and the emergency check must stay active at standstill, over the distance the car needs at its
+creep speed, or a stopped car closes in on a blockage scan by scan.
+
+**Smoke rerun after the fixes (2026-11-28; `reports/lidar_demo/sem_course/smoke/`): passes the pre-registered rule.**
+Teacher 38 / 38 feasible scenes in both presets (L0), no collisions; infeasible scenes end as 30 s stalls (correct
+brakes), no longer collisions; every recorded stop 0-3.5 m before the line (the misses are infeasible scenes that stall
+before reaching it); no stall caused by the stop-line hold, every episode resumed after its stop (stalls on feasible
+scenes come after resuming: (a)'s own near-field failures in front of a pin row, then the emergency brake holds). Success /
+collisions / stalls of 38 feasible, (a)+filter: w12 L0 38 / 0 / 0, L4 36 / 0 / 2; w14 L0 37 / 0 / 1, L4 36 / 0 / 2. Time at
+4 km/h 0.9-2.2 s per episode; per episode light brakes 0.6-11, emergency brakes 0.05-0.25, stop-line stops 1.3-1.5.
+Door widths (`door_widths.json`, sector gaps >= 1.665 m): generic 23.1 doors per scene (median width 3.69 m, 2.5%
+infeasible), w12 14.9 (3.68 m, 5%), w14 15.2 (3.84 m, 5%).
+
+**Part 2, generator check (seeds 600000-600004; `reports/lidar_demo/sem_course/data_check/`):** all 5 feasible, teacher
+success, stop-line stop ok (1.04-1.15 m before the line); targets exactly 12.0 m (16 points); teacher speed while moving
+median 2.0 m/s, p95 2.4, max 2.45 (p5 0.6-0.75 from the standing start and the stop); recovery frames 25-31% (target
+30%; existing data 28.7%); modes per frame 1.11 and multi-mode frames 10.6% pooled (existing data 1.15 / 12.4%). Frames
+per scene 82-101 (existing 44: slower speed, standing start, stop), so the data per seed is ~3.5 x larger: 0.23 GB per
+1,000 seeds compressed (EMX 1501-ray scans), ~3.8 GB for train + val, ~1.4 M frames.
+**Profile (cProfile, 5 seeds, 58 s single process; one-scene split):** lattice search 71% of the time, almost all in
+`CollisionWorld.clearance`; inside it the track-edge exit test (KD-tree nearest-point queries for the 4 footprint
+corners of every candidate pose against both edge polylines, ~21.6 M queries per scene) takes 55% of all generation
+time; obstacle clearance 9%, route A* 9%, LiDAR ray casting 2%, scene generation / oracle 9% (half of it the check
+script's own second scene build), I/O negligible. **Proposed (not implemented):** a pre-check per pose: query the edge
+trees once for the footprint centre and skip the 4-corner test when the centre is farther from every edge point than
+the footprint's half-diagonal + the edge resampling step + 0.1 m (no corner can then be outside); the full test runs
+only near the edges. Equivalence check: the same 5 seeds regenerated must give byte-identical shards
+(`scripts/compare_shards.py`), plus old-vs-new clearance arrays on 10^5 random poses. Expected: edge part ~3-4 x faster,
+whole generator ~1.6-1.8 x (one scene 9.1 s -> ~5.5 s). Full generation without it: ~10.8 s per scene single process,
+~49 CPU-hours for 16,500 scenes, ~8.5-9 h at 6 workers on the Mac.
+
 Data-generator integration (competition branch, seed dispatch for scenes 600000-799999, stored sensor position,
 `juno_train` / `juno_val` splits) is written but not run (part 2 held by the stop rule); also written: Kaggle notebook
 `kaggle/gen_juno_data.ipynb`, `scripts/gen_seed_shard.py` / `compare_shards.py` (identity check), `--shards` /

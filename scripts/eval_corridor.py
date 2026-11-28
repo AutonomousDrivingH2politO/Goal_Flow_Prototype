@@ -88,6 +88,7 @@ def _scene(seed: int, preset: str | None = None):
 
 _GF = None
 _PRESET = [None]                                         # scene preset of this run (for the summary)
+_SCFG = [None]                                           # scene config for the planners (preset width; None = default)
 LAMBDA3 = 1.29    # from the spread replay (median best-vs-3rd goal-group gap), DEVIATIONS 2026-11-27
 
 
@@ -129,37 +130,37 @@ def make_planner(name: str):
     from gfsem.planners.corridor_lattice import LatticeCorridorPlanner, l3_config
     from gfsem.sim.closed_loop import CorridorObserved, CorridorPrivileged
     if name == "teacher":
-        return CorridorPrivileged(LatticeCorridorPlanner(mode="privileged"), name)
+        return CorridorPrivileged(LatticeCorridorPlanner(scfg=_SCFG[0], mode="privileged"), name)
     if name == "observed":            # pre-L3 planner (reproduces 50e9ad9)
-        return CorridorObserved(LatticeCorridorPlanner(mode="observed"), name)
+        return CorridorObserved(LatticeCorridorPlanner(scfg=_SCFG[0], mode="observed"), name)
     if name == "observed_stubfix":    # config (a): pre-L3 + goal-line stub fix (A6)
-        return CorridorObserved(LatticeCorridorPlanner(mode="observed", cfg=CorridorConfig(goal_cut_guard=1.0)), name)
+        return CorridorObserved(LatticeCorridorPlanner(scfg=_SCFG[0], mode="observed", cfg=CorridorConfig(goal_cut_guard=1.0)), name)
     if name == "observed_stubfix_filter":   # (a) + GoalFlow's safety filter and near-field memory (DEVIATIONS)
         from gfsem.planners.safety_wrap import FilteredObserved
-        return FilteredObserved(LatticeCorridorPlanner(mode="observed", cfg=CorridorConfig(goal_cut_guard=1.0)), name)
+        return FilteredObserved(LatticeCorridorPlanner(scfg=_SCFG[0], mode="observed", cfg=CorridorConfig(goal_cut_guard=1.0)), name)
     if name == "observed_stubfix_filter_nofix":   # (a)+filter with the plain running-mean memory (follow-up 1)
         from gfsem.planners.safety_wrap import FilteredObserved
-        return FilteredObserved(LatticeCorridorPlanner(mode="observed", cfg=CorridorConfig(goal_cut_guard=1.0)), name,
+        return FilteredObserved(LatticeCorridorPlanner(scfg=_SCFG[0], mode="observed", cfg=CorridorConfig(goal_cut_guard=1.0)), name,
                                 mem_fix=False)
     if name == "observed_l3":         # config (b): stub fix + approved L3 set, no time budget
-        return CorridorObserved(LatticeCorridorPlanner(mode="observed", cfg=CorridorConfig(goal_cut_guard=1.0),
+        return CorridorObserved(LatticeCorridorPlanner(scfg=_SCFG[0], mode="observed", cfg=CorridorConfig(goal_cut_guard=1.0),
                                                        lcfg=l3_config()), name)
     if name == "observed_l3_noedge":  # config (c): (b) without edge memory (fair vs single-scan GoalFlow BEV)
-        return CorridorObserved(LatticeCorridorPlanner(mode="observed", cfg=CorridorConfig(goal_cut_guard=1.0),
+        return CorridorObserved(LatticeCorridorPlanner(scfg=_SCFG[0], mode="observed", cfg=CorridorConfig(goal_cut_guard=1.0),
                                                        lcfg=l3_config(edge_memory=False)), name)
     abl = {"observed_l3_nocache": dict(fail_cache_scans=0), "observed_l3_nohold": dict(hold_confirm=1),
            "observed_l3_nocache_nohold": dict(fail_cache_scans=0, hold_confirm=1),
            "observed_l3_nohyst": dict(keep_hysteresis=False, fallback=False)}
     if name in abl:                   # stall ablations of (b)
-        return CorridorObserved(LatticeCorridorPlanner(mode="observed", cfg=CorridorConfig(goal_cut_guard=1.0),
+        return CorridorObserved(LatticeCorridorPlanner(scfg=_SCFG[0], mode="observed", cfg=CorridorConfig(goal_cut_guard=1.0),
                                                        lcfg=l3_config(**abl[name])), name)
     if name == "observed_l3_notrack": # config (d): (b) without obstacle tracking
-        return CorridorObserved(LatticeCorridorPlanner(mode="observed", cfg=CorridorConfig(goal_cut_guard=1.0),
+        return CorridorObserved(LatticeCorridorPlanner(scfg=_SCFG[0], mode="observed", cfg=CorridorConfig(goal_cut_guard=1.0),
                                                        lcfg=l3_config(tracking=False)), name)
     if name == "funnel_priv":
-        return CorridorPrivileged(CorridorPlanner(mode="privileged"), name)
+        return CorridorPrivileged(CorridorPlanner(scfg=_SCFG[0], mode="privileged"), name)
     if name == "funnel_obs":
-        return CorridorObserved(CorridorPlanner(mode="observed"), name)
+        return CorridorObserved(CorridorPlanner(scfg=_SCFG[0], mode="observed"), name)
     raise ValueError(name)
 
 
@@ -221,7 +222,15 @@ def run_one(job: tuple) -> dict:
     preset = job[6] if len(job) > 6 else None
     slow_mode = job[7] if len(job) > 7 else "brake"
     scene = _scene(seed, preset)
+    if preset:                                           # planners use the layout's width (per-event parameter)
+        from gfsem.sim.sem import sem_scene_config
+        _SCFG[0] = sem_scene_config(preset)
+    else:
+        _SCFG[0] = None
     P = make_planner(name)
+    if hasattr(P, "rc"):                                 # GoalFlow's raster: edge fill at the layout's width
+        from dataclasses import replace as _rp
+        P.rc = _rp(P.rc, track_width=_SCFG[0].track_width if _SCFG[0] is not None else 12.0)
     if hasattr(P, "lidar"):
         P.lidar = LidarConfig.with_mount(mount)          # GoalFlow's visibility guard uses the run's mount
     gf = name.startswith("goalflow")
