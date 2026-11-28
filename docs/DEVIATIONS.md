@@ -1082,6 +1082,17 @@ only near the edges. Equivalence check: the same 5 seeds regenerated must give b
 whole generator ~1.6-1.8 x (one scene 9.1 s -> ~5.5 s). Full generation without it: ~10.8 s per scene single process,
 ~49 CPU-hours for 16,500 scenes, ~8.5-9 h at 6 workers on the Mac.
 
+**Edge pre-check implemented (Can's go, 2026-11-28; `CollisionWorld(edge_precheck=True)`, used only for the privileged
+teacher's true track edges).** Per pose one edge query at the footprint centre; the 4-corner exit test runs only if the
+centre is outside an edge or within half-diagonal + edge step + 0.1 m of it. Acceptance: old vs new clearance on 100,001
+random poses (5 generic + 3 x 2 preset scenes, both inflations; half of the poses within 2.5 m of an edge or beyond it):
+0 mismatches; the 5 seeds 600000-600004 regenerate identical shards (every array equal, NaN patterns included);
+generator 51.7 s -> 32.0 s for the 5 seeds (1.6 x). A first version applied it to every planner and broke the
+regression (observed edges are noisy polylines where the nearest-point side test is not consistent: (a)+filter seed
+11 L4 changed, slow regression failed); restricted to privileged mode, all checks pass again: 5 frozen observed
+episodes and 3 logged teacher episodes reproduce exactly, 37 fast tests and the slow planner regression pass.
+`scripts/compare_shards.py` treats equal NaNs (rays without a return) as equal.
+
 Data-generator integration (competition branch, seed dispatch for scenes 600000-799999, stored sensor position,
 `juno_train` / `juno_val` splits) is written but not run (part 2 held by the stop rule); also written: Kaggle notebook
 `kaggle/gen_juno_data.ipynb`, `scripts/gen_seed_shard.py` / `compare_shards.py` (identity check), `--shards` /

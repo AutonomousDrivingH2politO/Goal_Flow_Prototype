@@ -48,8 +48,12 @@ def arc(poses: np.ndarray, k: np.ndarray, l: float) -> np.ndarray:
 
 class CollisionWorld:
     def __init__(self, centres: np.ndarray, radii: np.ndarray, left: np.ndarray, right: np.ndarray,
-                 veh: VehicleConfig, edge_ds: float = 0.25):
+                 veh: VehicleConfig, edge_ds: float = 0.25, edge_precheck: bool = False):
         self.veh = veh
+        self.edge_ds = edge_ds
+        # edge pre-check: only for true (smooth) track edges, i.e. the privileged teacher; observed edges are noisy
+        # polylines where the nearest-point side test is not consistent, so they keep the 4-corner test everywhere
+        self.edge_precheck = edge_precheck
         self.x_rng = veh.body_x
         self.xc = (self.x_rng[0] + self.x_rng[1]) / 2
         self.half_diag = math.hypot((self.x_rng[1] - self.x_rng[0]) / 2, veh.width / 2)
@@ -93,13 +97,35 @@ class CollisionWorld:
             dist = np.where(inside, -1.0, dist) - self.R[jj] - inflation
             dist = np.where(valid, dist, np.inf)
             out = dist.min(1)
-        if self.edges:
+        if self.edges and not self.edge_precheck:
             cs = footprint_corners(poses, self.x_rng, self.veh.width).reshape(-1, 2)
             exit_ = np.zeros(len(cs), bool)
             for tree, e, n in self.edges:
                 _, i = tree.query(cs)
                 exit_ |= ((cs - e[i]) * n[i]).sum(1) < 0
             out = np.where(exit_.reshape(N, 4).any(1), -1.0, out)
+        elif self.edges:
+            # Pre-check (2026-11-28, profiling): one query per pose at the footprint centre; if the centre is inside
+            # the edge and farther from every edge point than the half-diagonal + the edge resampling step + 0.1 m,
+            # no corner can be outside that edge, so the 4-corner test runs only for poses near the edges. Same
+            # result as testing all corners (equivalence: byte-identical shards, random-pose test).
+            c, s = np.cos(poses[:, 2]), np.sin(poses[:, 2])
+            cen = poses[:, :2] + self.xc * np.stack([c, s], -1)
+            far = self.half_diag + self.edge_ds + 0.1
+            near = np.zeros(N, bool)
+            for tree, e, n in self.edges:
+                dc, ic = tree.query(cen)
+                near |= ~((dc > far) & (((cen - e[ic]) * n[ic]).sum(1) > 0))
+            exit_pose = np.zeros(N, bool)
+            if near.any():
+                idx = np.nonzero(near)[0]
+                cs = footprint_corners(poses[idx], self.x_rng, self.veh.width).reshape(-1, 2)
+                exit_ = np.zeros(len(cs), bool)
+                for tree, e, n in self.edges:
+                    _, i = tree.query(cs)
+                    exit_ |= ((cs - e[i]) * n[i]).sum(1) < 0
+                exit_pose[idx] = exit_.reshape(len(idx), 4).any(1)
+            out = np.where(exit_pose, -1.0, out)
         return out
 
     def collides(self, poses: np.ndarray, inflation: float) -> np.ndarray:

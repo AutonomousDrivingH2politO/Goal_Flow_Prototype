@@ -202,7 +202,8 @@ class LatticeCorridorPlanner(CorridorPlanner):
     # ---------------------------------------------------------------- helpers
     def world(self, G) -> CollisionWorld:
         nC = G["nC"]
-        return CollisionWorld(G["V"][:nC], G["rad"][:nC], G["left"], G["right"], self.veh)
+        return CollisionWorld(G["V"][:nC], G["rad"][:nC], G["left"], G["right"], self.veh,
+                              edge_precheck=self.mode == "privileged")    # true edges only (equivalence-checked)
 
     def _goal_side(self, G, pts):
         gL, gR = G["goal"]
