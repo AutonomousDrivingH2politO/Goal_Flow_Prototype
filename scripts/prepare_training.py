@@ -82,7 +82,7 @@ def build_memmap(split: str, root: Path):
     base = {k: 0 for k in OFFSET_KEYS}
     for f in files:
         a = np.load(f)
-        for k in PER_FRAME:
+        for k in PER_FRAME + (("sensor",) if "sensor" in a else ()):   # sensor position: shards since 2026-11-28
             cols.setdefault(k, []).append(a[k])
         for k in RAGGED:
             cols.setdefault(k, []).append(a[k])

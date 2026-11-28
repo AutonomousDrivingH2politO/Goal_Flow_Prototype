@@ -74,7 +74,8 @@ class SimFrames(Dataset):
             return self.scene_index.get(seed)
         s = self._scenes.get(seed)
         if s is None:
-            s = generate_scene(int(seed), self.cfg.scene, self.cfg.vehicle)
+            from .sim_dataset import scene_for_seed
+            s = scene_for_seed(int(seed), self.cfg.scene, self.cfg.vehicle)
             if len(self._scenes) > 256:
                 self._scenes.clear()
             self._scenes[seed] = s

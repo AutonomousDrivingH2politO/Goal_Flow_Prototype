@@ -275,7 +275,8 @@ def run_episode_sem(scene: Scene, planner, noise: NoiseLevel | str = "L0", cfg: 
                 m["speed_changes"] += 1
             prev_mode, mode = mode, new_mode
             if record:
-                records.append(dict(t=t, pose=true_pose.copy(), belief=belief.copy(), mode=mode, path=np.array(res.path)))
+                records.append(dict(t=t, pose=true_pose.copy(), belief=belief.copy(), mode=mode, obs=obs,
+                                    path=np.array(res.path), v=float(st.v)))
         belief_now = st.pose + drift
         if len(path_odom):
             delta, idx = pure_pursuit(belief_now[0], belief_now[1], belief_now[2], path_odom,

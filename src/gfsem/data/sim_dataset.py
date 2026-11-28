@@ -33,7 +33,27 @@ from ..sim.lidar import Observation, privileged_view, scan
 from ..sim.scene import Scene, generate_scene
 from ..sim.vehicle import VehicleState, pure_pursuit, step
 
-SPLITS = {"train": (100_000, 15_000), "val": (200_000, 1_500), "test": (300_000, 1_500)}
+SPLITS = {"train": (100_000, 15_000), "val": (200_000, 1_500), "test": (300_000, 1_500),
+          # Juno-conditions track (DEVIATIONS 2026-11-28): competition scenes, Juno speed control, roof mount, EMX beams,
+          # distance-based targets; 50/50 widths by seed parity
+          "juno_train": (600_000, 15_000), "juno_val": (700_000, 1_500)}
+
+
+def is_juno_seed(seed: int) -> bool:
+    """Seeds of the Juno-conditions data splits (600000-799999)."""
+    return 600_000 <= int(seed) < 800_000
+
+
+def juno_preset(seed: int) -> str:
+    return "sem_course_w12" if int(seed) % 2 == 0 else "sem_course_w14"
+
+
+def scene_for_seed(seed: int, cfg=None, veh=None):
+    """The scene a seed stands for: competition scenes for the Juno-conditions splits, else the generic scene."""
+    if is_juno_seed(seed):
+        from ..sim.sem import generate_sem_scene
+        return generate_sem_scene(int(seed), juno_preset(seed))
+    return generate_scene(int(seed), cfg, veh)
 
 
 def data_root() -> Path:
@@ -58,6 +78,9 @@ class DatasetConfig:
     # over arc_len along the driven / tracked future (speed-independent geometry).
     waypoints: str = "time"
     arc_len: float = 12.0
+    # Juno-conditions data: competition scene by seed parity, teacher under slow_not_stop with Juno's valve dynamics
+    # (speeds ~1.1-2.45 m/s), stop line, roof mount, EMX beam pattern (0.08 deg) on the L0-L4 mix.
+    competition: bool = False
 
 
 def resample_arc(poses_w: np.ndarray, start_xy: np.ndarray, T: int, arc_len: float) -> np.ndarray:
@@ -112,11 +135,18 @@ def _sig_hash(sig: tuple) -> int:
     return zlib.crc32(repr(sig).encode()) & 0x7FFFFFFF
 
 
+def _v_track(st, cfg, dcfg) -> float:
+    """Speed for tracking alternative / recovery futures: the scene's target speed (time-based targets, as before) or
+    the current speed (distance-based targets; geometry nearly speed-independent)."""
+    return max(float(st.v), 1.0) if dcfg.waypoints == "distance" else cfg.scene.target_speed
+
+
 def _obs_arrays(o: Observation) -> dict:
     return dict(points=o.points.astype(np.float32), labels=o.labels.astype(np.uint8),
                 scan=o.scan_ranges.astype(np.float16), edge=o.edge_points.astype(np.float32),
                 edge_side=o.edge_side.astype(np.int8), goal=o.goal_line.astype(np.float32),
-                ego=o.ego_state.astype(np.float32), odom=o.pose_odom.astype(np.float32))
+                ego=o.ego_state.astype(np.float32), odom=o.pose_odom.astype(np.float32),
+                sensor=np.asarray(o.sensor_xy, np.float32))
 
 
 def generate_scene_frames(seed: int, cfg: SimConfig | None = None, dcfg: DatasetConfig | None = None) -> dict:
@@ -125,9 +155,22 @@ def generate_scene_frames(seed: int, cfg: SimConfig | None = None, dcfg: Dataset
     rng = np.random.default_rng([seed, 11])
     names, w = zip(*dcfg.noise_mix)
     level = str(rng.choice(names, p=np.array(w) / sum(w)))
-    scene = generate_scene(seed, cfg.scene, cfg.vehicle)
-    teacher = LatticeCorridorPlanner(cfg.vehicle, cfg.scene, mode="privileged")
-    ep = run_episode(scene, CorridorPrivileged(teacher), level, cfg, record=True)
+    noise = NOISE_LEVELS[level]
+    if dcfg.competition:
+        from dataclasses import replace as _replace
+        from ..sim.config import ControllerConfig, LidarConfig
+        from ..sim.sem import SemConfig, generate_sem_scene, run_episode_sem, sem_scene_config
+        preset = juno_preset(seed)
+        cfg = SimConfig(scene=sem_scene_config(preset), lidar=LidarConfig.with_mount("roof"),
+                        control=ControllerConfig(speed_mode="juno_bangbang"))
+        noise = _replace(noise, h_step_deg=0.08)                       # EMX beam pattern on the L0-L4 mix
+        scene = generate_sem_scene(seed, preset)
+        teacher = LatticeCorridorPlanner(cfg.vehicle, cfg.scene, mode="privileged")
+        ep, sem_m = run_episode_sem(scene, CorridorPrivileged(teacher), noise, cfg, SemConfig(), record=True)
+    else:
+        scene = generate_scene(seed, cfg.scene, cfg.vehicle)
+        teacher = LatticeCorridorPlanner(cfg.vehicle, cfg.scene, mode="privileged")
+        ep = run_episode(scene, CorridorPrivileged(teacher), level, cfg, record=True)
     traj = ep.trajectory  # (T,5) states after each dt step
     if ep.outcome == "stopped":   # the car stays where it stopped: pad so braking frames get a future
         last = traj[-1].copy()
@@ -172,9 +215,9 @@ def generate_scene_frames(seed: int, cfg: SimConfig | None = None, dcfg: Dataset
                 else:
                     pose, st = pp, st_r
                     view = privileged_view(scene, pose)
-                    obs = scan(scene, pose, NOISE_LEVELS[level], obs_rng, cfg.lidar, speed=st.v)
+                    obs = scan(scene, pose, noise, obs_rng, cfg.lidar, speed=st.v)
                     modes_w.append(track_future(poses_from_frame(res.path, pose)[:, :2], st, cfg, dcfg,
-                                                cfg.scene.target_speed))
+                                                _v_track(st, cfg, dcfg)))
         if not recovery:
             if dcfg.waypoints == "distance":          # driven future resampled by arc length
                 modes_w.append(resample_arc(traj[k:, :3], np.asarray(pose[:2], float), dcfg.horizon_steps,
@@ -191,7 +234,7 @@ def generate_scene_frames(seed: int, cfg: SimConfig | None = None, dcfg: Dataset
                 i0 = int(np.argmin(d))
                 if d[i0] > dcfg.alt_dev_max or len(a) - i0 < 4:
                     continue
-                modes_w.append(track_future(a[i0:, :2], st, cfg, dcfg, cfg.scene.target_speed))
+                modes_w.append(track_future(a[i0:, :2], st, cfg, dcfg, _v_track(st, cfg, dcfg)))
         # ego-frame targets, dedupe by homotopy signature (true obstacles near the 4 s future)
         cen = view["centres"]
         targets, sigs = [], []
@@ -209,7 +252,8 @@ def generate_scene_frames(seed: int, cfg: SimConfig | None = None, dcfg: Dataset
                            obs=_obs_arrays(obs)))
     return dict(seed=seed, level=level, feasible=scene.feasible, outcome=ep.outcome,
                 frames=frames, n_homotopy=len(n_modes_scene),
-                kappa_levels=list(teacher.kappa_log))
+                kappa_levels=list(teacher.kappa_log),
+                **({"sem": sem_m, "speeds": traj[:, 3].astype(np.float32)} if dcfg.competition else {}))
 
 
 def _perturb(scene: Scene, pose, rng, dcfg: DatasetConfig, cfg: SimConfig):
@@ -230,7 +274,7 @@ def _perturb(scene: Scene, pose, rng, dcfg: DatasetConfig, cfg: SimConfig):
 
 def pack_shard(scenes: list[dict]) -> dict:
     """Flatten a list of scene dicts into arrays with offsets."""
-    cols = {k: [] for k in ("points", "labels", "scan", "edge", "edge_side", "goal", "ego", "odom")}
+    cols = {k: [] for k in ("points", "labels", "scan", "edge", "edge_side", "goal", "ego", "odom", "sensor")}
     off = {"points": [0], "edge": [0], "targets": [0]}
     meta = {k: [] for k in ("seed", "t", "pose", "recovery", "level")}
     T, S = [], []
@@ -257,7 +301,7 @@ def pack_shard(scenes: list[dict]) -> dict:
         edge=np.concatenate(cols["edge"]), edge_side=np.concatenate(cols["edge_side"]),
         edge_off=np.array(off["edge"], np.int64),
         scan=np.stack(cols["scan"]), goal=np.stack(cols["goal"]), ego=np.stack(cols["ego"]),
-        odom=np.stack(cols["odom"]),
+        odom=np.stack(cols["odom"]), sensor=np.stack(cols["sensor"]),
         targets=np.concatenate(T), sigs=np.concatenate(S), targets_off=np.array(off["targets"], np.int64),
         seed=np.array(meta["seed"], np.int64), t=np.array(meta["t"], np.float32),
         pose=np.stack(meta["pose"]), recovery=np.array(meta["recovery"], bool),
@@ -281,7 +325,8 @@ def n_shards(split: str, dcfg: DatasetConfig) -> int:
 
 
 def build_shard(split: str, shard: int, out_dir: Path, dcfg: DatasetConfig | None = None) -> dict:
-    dcfg = dcfg or DatasetConfig()
+    if dcfg is None:
+        dcfg = DatasetConfig(competition=True, waypoints="distance") if split.startswith("juno_") else DatasetConfig()
     t0 = time.time()
     scenes = [generate_scene_frames(s, dcfg=dcfg) for s in shard_seeds(split, shard, dcfg)]
     arr = pack_shard(scenes)
@@ -312,7 +357,8 @@ def observation_from_shard(arr: dict, i: int, lidar=None) -> Observation:
         scan_ranges=arr["scan"][i].astype(np.float32),
         edge_points=arr["edge"][e0:e1], edge_side=arr["edge_side"][e0:e1],
         goal_line=arr["goal"][i], ego_state=arr["ego"][i],
-        sensor_xy=(lc.mount_x, lc.mount_y), ray_angle0=float(ang[0]), ray_step=float(ang[1] - ang[0]),
+        sensor_xy=(tuple(float(v) for v in arr["sensor"][i]) if "sensor" in arr else (lc.mount_x, lc.mount_y)),
+        ray_angle0=float(ang[0]), ray_step=float(ang[1] - ang[0]),
         blind_zone=lc.blind_zone, pose_odom=arr["odom"][i])
 
 

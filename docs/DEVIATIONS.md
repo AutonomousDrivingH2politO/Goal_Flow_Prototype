@@ -1022,6 +1022,30 @@ edge markers. Implemented (`src/gfsem/sim/sem.py`; existing code paths unchanged
   more than a few feasible scenes (more than 2 of the feasible ones per preset and level), or if the stop-line or stall
   logic misbehaves (a stop outside 0-3.5 m, a stall caused by the stop-line hold, or an episode that never resumes).
 
+**Smoke check result (2026-11-28; `reports/lidar_demo/sem_course/smoke/`): pre-registered stop rule triggered, no data
+generated.** Teacher: 38 / 38 feasible scenes succeed in both presets (the evaluation runs the privileged teacher at L0
+only), no collisions, every stop 0-3.5 m before the line (median 1.14-1.16 m). Infeasible share 2 / 40 in both presets
+(same pin layouts by seed). (a)+filter: w12 L0 38 / 38, L4 38 / 38; w14 L0 34 / 38 with 4 collisions, L4 38 / 38. Three
+problems, all in the new code, none in the frozen configs:
+1. **Edge-fill width (cause of the w14 collisions):** the observed planners (`scfg.track_width`) and GoalFlow's raster
+   (`RasterConfig.track_width`) fill unseen edges with a nominal 12 m width; on the 14 m preset the filled edge lies 2 m
+   inside the real one, so the planner sees a narrower track (w14 L0: 12.3 s per episode at 4 km/h vs 1.2 s on w12).
+   Proposed fix: planners and the raster use the preset's width (known from the event layout); training data carry the
+   width per frame (from the seed's preset).
+2. **Creeping after an emergency stop (all 6 infeasible-scene episodes end in a collision instead of a 30 s stall):**
+   the emergency check uses the stopping distance at the current speed and is skipped below 0.05 m/s, so a stopped car
+   in "slow" mode accelerates again and closes in on the blockage scan by scan until the delayed brake is too late.
+   Proposed fix: check over the stopping distance at max(current speed, 4 km/h), also when stopped, so a blocked path
+   keeps the car stopped (then the 30 s limit ends the episode as a stall: a correct brake on infeasible scenes).
+3. **Stop-line accounting (2 stops "outside 0-3.5 m", at -5.9 and -8.6 m):** any standstill in brake mode before the
+   line was counted as the stop-line stop, including emergency stops. Proposed fix: count it only when the stop-line
+   braking caused it; after an emergency stop the stop-line logic continues.
+Data-generator integration (competition branch, seed dispatch for scenes 600000-799999, stored sensor position,
+`juno_train` / `juno_val` splits) is written but not run (part 2 held by the stop rule); also written: Kaggle notebook
+`kaggle/gen_juno_data.ipynb`, `scripts/gen_seed_shard.py` / `compare_shards.py` (identity check), `--shards` /
+`--platform` in `gen_sim_dataset.py` (platform per shard, OS and architecture only), `scripts/door_widths.py`,
+`scripts/check_juno_data.py`.
+
 **Phase 0 finding (mechanism, confirmed).** Waypoints are time-based: targets are the teacher's driven future, 16 poses
 at 0.25 s at the scene's 3 m/s (`DatasetConfig.horizon_dt`, `track_future`), and the rollout drives each candidate at
 its own timestamps with the speed from its spacing (`models/rollout.py`). Diagnostic replay (`scripts/diagnose_speed_
