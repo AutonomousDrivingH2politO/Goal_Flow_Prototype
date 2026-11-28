@@ -978,6 +978,19 @@ evaluation on dev seeds, then (after Can's go) the fresh test range once.
   every 30 min). Stage A (<= 2 h) + B (<= 3 h) fit one 12 h session. Can uploads the datasets (private), runs the
   notebook and downloads the outputs into `runs/l2_juno_seed0/`. GPU type, versions and wall time recorded here.
 
+**Amendment 2 (Can, 2026-11-28; source: Can, the two layouts are the options for the event; supersedes the course
+length, width and dev-seed entries above):**
+- **Two presets on the generic track: `sem_course_w12` and `sem_course_w14`.** Obstacle sector 25 m long (fixed;
+  replaces 25-30 m) and 12 m or 14 m wide (the generic track's width). Pin count stays an estimate: 8-12, uniform per
+  seed. Everything else as in A (pins only, radius 0.225 m, height 1.10 m; edge-marker cones; stop line with board and
+  post; 3.5 m stop rule; 30 s stall limit). The real Silesia track stays a later item (not needed for these presets).
+- **New classical baselines (C):** both presets, **dev seeds 800000-800499** x L0-L4 (this resolves the dev-seed
+  question), reported side by side with the share of infeasible layouts and the door-width distribution per preset. The
+  GoalFlow opponent is re-picked **per preset** from these runs alone, before any GoalFlow result.
+- **GoalFlow data and training:** 50/50 mix of the two widths by seed (even seed -> w12, odd seed -> w14), train
+  600000-614999, val 700000-701499.
+- **GoalFlow evaluation (dev 800000-800499) and the final test (500000-500499):** both presets, reported separately.
+
 **Phase 0 finding (mechanism, confirmed).** Waypoints are time-based: targets are the teacher's driven future, 16 poses
 at 0.25 s at the scene's 3 m/s (`DatasetConfig.horizon_dt`, `track_future`), and the rollout drives each candidate at
 its own timestamps with the speed from its spacing (`models/rollout.py`). Diagnostic replay (`scripts/diagnose_speed_
