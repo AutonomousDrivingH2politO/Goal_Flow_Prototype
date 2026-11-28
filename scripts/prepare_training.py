@@ -107,8 +107,9 @@ def main():
     ap.add_argument("--scenes", action="store_true")
     ap.add_argument("--memmap", action="store_true")
     ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("--root", type=Path, default=None, help="data folder (default: data/sim; Juno data: data/sim_juno)")
     a = ap.parse_args()
-    root = data_root()
+    root = a.root or data_root()
     for split in a.splits.split(","):
         if a.scenes:
             build_scene_index(split, root, a.workers)

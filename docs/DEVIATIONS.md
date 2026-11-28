@@ -1093,6 +1093,21 @@ regression (observed edges are noisy polylines where the nearest-point side test
 episodes and 3 logged teacher episodes reproduce exactly, 37 fast tests and the slow planner regression pass.
 `scripts/compare_shards.py` treats equal NaNs (rays without a return) as equal.
 
+**Phase 3 started (Can's go, 2026-11-29 00:16):** Mac, commit 069ca0b, `scripts/run_phase3_data.sh` (juno_train
+600000-614999 = shards 0-299, then juno_val 700000-701499 = shards 0-29; 6 workers; resumable; lock
+`data/sim_juno/RUNNING.lock`; platform "mac" per shard in `data/sim_juno/manifest.jsonl`). Decision rule for Kaggle (Can):
+identity check fails -> Mac only; Kaggle only if it brings the total wall time below ~3 h together with the Mac, and then
+only on shard ranges the Mac has not reached. After generation: `prepare_training.py --root data/sim_juno --splits
+juno_train,juno_val --scenes --memmap`, `scripts/prepare_kaggle_upload.py` (two private datasets: data, init; manifest
+with SHA-256), notebook `kaggle/train_juno.ipynb`.
+**Training setup (pre-registered settings, D(c)):** `gfsem.train --init runs/l2_full_seed0` (new option: vocabulary and
+normaliser kept from the seed-0 run, all weights loaded from its goalflow_B_best.pt; checked on 2 CPU steps: vocabulary
+identical, ADE 0.152 m after init) `--waypoints distance --stages A,B --hours-A 2.0 --hours-B 3.0 --bs 64 --accum-A 2
+--lr 3e-4 --wd 0.01 --w5 0.1 --eval-minutes 30 --patience 4 --ckpt-minutes 30 --resume`. Kaggle environment fixed to
+the Mac's numeric libraries: numpy 1.26.4, scipy 1.15.3, OpenCV 4.11.0.86 (headless; the raster uses cv2.fillPoly /
+cv2.line); PyTorch = Kaggle's CUDA build (Mac: torch 2.14.1 on MPS, Python 3.10.13); the notebook prints Python, library
+versions and GPU; all recorded here after the run.
+
 Data-generator integration (competition branch, seed dispatch for scenes 600000-799999, stored sensor position,
 `juno_train` / `juno_val` splits) is written but not run (part 2 held by the stop rule); also written: Kaggle notebook
 `kaggle/gen_juno_data.ipynb`, `scripts/gen_seed_shard.py` / `compare_shards.py` (identity check), `--shards` /

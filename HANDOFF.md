@@ -57,6 +57,9 @@ presets `sem_course_w12` / `sem_course_w14` on the generic track (25 m sector, p
 separately. **Phase 1 (code) done 2026-11-28:** `src/gfsem/sim/sem.py`, `track_loader.py` (optional polyline file),
 distance-based waypoints behind `--waypoints` / `RolloutConfig(mode="distance")`, `eval_corridor.py --scene-preset
 --slow-mode`; existing configs reproduce their logged rows; renders in `reports/lidar_demo/sem_course/renders/`.
+**Phase 3 RUNNING since 2026-11-29 00:16** (Mac, 069ca0b): `scripts/run_phase3_data.sh` -> `data/sim_juno/`
+(juno_train 300 shards then juno_val 30; 6 workers; lock `data/sim_juno/RUNNING.lock` holds the chain's PID; log
+`gen.log`, `chain.log`; ~5 h). Then memmaps + scene index, Kaggle upload folder, `kaggle/train_juno.ipynb`.
 **Smoke rerun after the fixes passed; part 2 generator check done (5 seeds); profile: edge exit test 55% of generation
 time, a pre-check proposed (not implemented). Waiting for Can's review; Kaggle throughput / identity test by Can.**
 Earlier: **smoke check 2026-11-28: stop rule triggered** (DEVIATIONS "Smoke check result": edge-fill width 12 m on the 14 m

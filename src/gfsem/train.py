@@ -399,6 +399,9 @@ def main(argv=None):
     ap.add_argument("--steps", type=int, default=300)
     ap.add_argument("--bs", type=int, default=32)
     ap.add_argument("--lr", type=float, default=3e-4)
+    ap.add_argument("--init", type=Path, default=None,
+                    help="initialise from this run (vocabulary, normaliser and goalflow_B_best.pt weights; nothing "
+                         "re-initialised; Juno-conditions retraining)")
     ap.add_argument("--waypoints", default="time", choices=("time", "distance"),
                     help="target parameterisation for the rollout in stage B evaluation (Juno-conditions track)")
     ap.add_argument("--wd", type=float, default=0.01)
@@ -444,6 +447,14 @@ def main(argv=None):
         vocab = np.load(args.out / "vocab.npy")
         nl = np.load(args.out / "norm.npy")
         norm = Normalizer(tuple(nl[0]), tuple(nl[1]))
+    elif args.init is not None:                 # keep the initial run's vocabulary and normaliser (no rebuild)
+        ck0 = torch.load(args.init / "goalflow_B_best.pt", map_location="cpu", weights_only=False)
+        vocab = np.asarray(ck0["vocab"], np.float32)
+        nl = np.load(args.init / "norm.npy")
+        norm = Normalizer(tuple(nl[0]), tuple(nl[1]))
+        np.save(args.out / "vocab.npy", vocab)
+        np.save(args.out / "norm.npy", nl)
+        print(f"init from {args.init}: vocabulary and normaliser kept", flush=True)
     else:
         targets = base.all_targets()
         vocab = kmeans_vocabulary(targets[:, -1, :], args.vocab_n, seed=args.seed)
@@ -466,6 +477,9 @@ def main(argv=None):
 
     cfg = ModelConfig(D=args.D, sigma=args.sigma, t_dist=args.t_dist, aux_head=args.aux)
     model = GoalFlow(cfg, vocab, norm).to(dev)
+    if args.init is not None:                   # all weights from the initial run (stage-specific state resumes on top)
+        model.load_state_dict(torch.load(args.init / "goalflow_B_best.pt", map_location=dev, weights_only=False)["state"])
+        print(f"init: weights loaded from {args.init / 'goalflow_B_best.pt'}", flush=True)
     reg_model = None
     n_par = sum(p.numel() for n, p in model.named_parameters() if not n.startswith("reg."))
     print(f"GoalFlow parameters: {n_par / 1e6:.2f} M", flush=True)
