@@ -216,7 +216,7 @@ def evaluate(model: GoalFlow, loader, stage: str, args, dev, max_batches: int = 
             acc.setdefault("dac_acc", []).append(float(((dac > 0).float() == b["dac"]).float().mean()))
         if stage == "reg":
             p_raw = model.norm.inverse(model.reg(*model.perceive(b["bev"], b["ego"])[:2]))
-            p_exec = rollout(p_raw, b["ego"][:, 0], b["ego"][:, 1], RolloutConfig())
+            p_exec = rollout(p_raw, b["ego"][:, 0], b["ego"][:, 1], RolloutConfig(mode=args.waypoints))
             _traj_metrics(acc, p_exec, p_raw, modes, mask)
             acc.setdefault("kappa_ok_raw", []).append(float(kappa_feasible(p_raw).float().mean()))
             acc.setdefault("kappa_ok_raw_1.1", []).append(float(kappa_feasible(p_raw, tol=1.1).float().mean()))
@@ -399,6 +399,8 @@ def main(argv=None):
     ap.add_argument("--steps", type=int, default=300)
     ap.add_argument("--bs", type=int, default=32)
     ap.add_argument("--lr", type=float, default=3e-4)
+    ap.add_argument("--waypoints", default="time", choices=("time", "distance"),
+                    help="target parameterisation for the rollout in stage B evaluation (Juno-conditions track)")
     ap.add_argument("--wd", type=float, default=0.01)
     ap.add_argument("--vocab-n", type=int, default=1024)
     ap.add_argument("--T", type=float, default=0.5, help="distance-score temperature [m]")

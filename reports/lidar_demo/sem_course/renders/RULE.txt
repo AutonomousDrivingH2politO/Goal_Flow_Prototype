@@ -1,0 +1,5 @@
+Rule: per preset, the first 3 feasible dev seeds from 800000 (oracle-feasible), noise L0, roof mount;
+LiDAR scan taken on the centreline 6 m before the obstacle sector. Chosen before rendering.
+
+sem_course_w12: seeds [800001, 800002, 800003]
+sem_course_w14: seeds [800001, 800002, 800003]

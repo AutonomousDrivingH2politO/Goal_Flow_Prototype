@@ -71,6 +71,7 @@ def obstacle_classes_from_yaml(path: Path = VEHICLE_YAML) -> dict[str, ObstacleC
 
 # Integer class ids used everywhere (labels, rasters, datasets).
 BOLLARD, CONE = 1, 2
+OTHER = 3                    # non-pin trackside object (stop-sign post / board); camera class "other"
 
 
 @dataclass(frozen=True)

@@ -51,10 +51,15 @@ pre-registered. **Running (approved): final test-seed run**, seeds 400000-400499
 94.9 / 93.2 / 91.3 / 86.0 %; goalflow_final: collisions 0 / 0 / 0 / 0.2 / 0.2 %, success 87.9 / 89.0 / 86.3 / 81.0 /
 73.4 %, below the opponent, (c) (except L4, n.s.) and (a)+filter at every level.
 
-**Juno-conditions track (research; Phase 0 done 2026-11-28, PR #7):** mechanism confirmed and the full plan
-pre-registered in DEVIATIONS ("Juno-conditions track", incl. the amendment: phases 0-5). Amendment 2: presets
-sem_course_w12 / sem_course_w14 on the generic track (25 m sector), dev seeds 800000-800499, both reported separately;
-the Silesia export is no longer blocking. Each phase waits for Can's approval. Nothing running.
+**Juno-conditions track (research; PR #7; plan in DEVIATIONS "Juno-conditions track", Amendment 2 status):**
+presets `sem_course_w12` / `sem_course_w14` on the generic track (25 m sector, pins only, edge-marker cones, stop line
++ board, 30 s stall limit), `slow_not_stop` for every planner, dev seeds 800000-800499, both presets reported
+separately. **Phase 1 (code) done 2026-11-28:** `src/gfsem/sim/sem.py`, `track_loader.py` (optional polyline file),
+distance-based waypoints behind `--waypoints` / `RolloutConfig(mode="distance")`, `eval_corridor.py --scene-preset
+--slow-mode`; existing configs reproduce their logged rows; renders in `reports/lidar_demo/sem_course/renders/`.
+**Next (approved order, each stops for review):** 2 smoke check (teacher + (a)+filter, seeds 800000-800039 x L0/L4,
+both presets) -> 3 data generation + memmap + Kaggle upload folder -> 4 Kaggle training while the Mac runs the full
+baselines -> 5 opponent per preset recorded before any GoalFlow evaluation. Nothing running.
 
 **Follow-ups DONE 07:56 (DEVIATIONS "Follow-up results"):** nofix not ported (2 vs 1 collisions pooled, L3 1 vs 0;
 within noise, rule applied as registered); (a)+filter and nofix unaffected by juno_bangbang (0 collisions); GoalFlow

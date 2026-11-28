@@ -22,6 +22,11 @@ class Scene:
     feasible: bool
     layout: str              # "rows", "scatter", "wall"
     oracle_path: np.ndarray | None = None  # (K,3) poses of one feasible lattice path
+    # sem_course presets only (sim/sem.py): trackside objects the LiDAR sees but that are not obstacles (edge-marker
+    # cones just outside the edge; stop-sign post and board), dict of centres / radii / heights / bottoms / classes;
+    # and the stop line's arc position. None for every other scene.
+    side: dict | None = None
+    s_stop: float | None = None
 
     @property
     def goal_line(self) -> np.ndarray:

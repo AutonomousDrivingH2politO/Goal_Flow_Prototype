@@ -64,7 +64,7 @@ class GoalFlowPlanner:
                  safety_margin: float = 0.12, goal_jitter: float = 0.0, refine_steps: int = 0,
                  circle_filter: bool = False, circle_gate: float = 0.6, filter_off: bool = False,
                  log_scans: bool = False, entry_scans: int = 1, lambda3: float = 0.0, edge_w: float = 0.0,
-                 mem_fix: bool = False):
+                 mem_fix: bool = False, waypoints: str = "time"):
         from ..models.common import pick_device
         from ..train import load
         self.dev = pick_device(device)
@@ -90,6 +90,8 @@ class GoalFlowPlanner:
         # remembered circle is dropped when this scan's free rays cover its footprint, only where the lowest beam
         # would hit an obstacle of its class (else the free channel passes over a near-field cone it cannot see)
         self.mem_fix = mem_fix
+        from ..models.rollout import RolloutConfig
+        self.roll = RolloutConfig(mode=waypoints)        # "distance": arc-length waypoints (Juno-conditions track)
         from ..sim.config import LidarConfig
         self.lidar = LidarConfig()                       # mount for the visibility guard (eval sets the run's mount)
         from ..sim.config import VehicleConfig
@@ -271,7 +273,7 @@ class GoalFlowPlanner:
                 kw.update(edge_w=self.edge_w, edge_points=[_densify_edges(obs)])
             if self.refine_steps > 0:
                 kw.update(refine_steps=self.refine_steps)
-            r = self.model.plan(bev, ego, M=self.M, n_steps=1, goal_K=self.goal_K, safety=not self.filter_off,
+            r = self.model.plan(bev, ego, M=self.M, n_steps=1, goal_K=self.goal_K, roll=self.roll, safety=not self.filter_off,
                                 safety_points=[self.filter_points], safety_margin=self.safety_margin, **kw)
             if self.filter_off:
                 from ..models.goalflow import observed_collision_exact
@@ -280,11 +282,11 @@ class GoalFlowPlanner:
         elif self.exact_filter:
             if hits is None:
                 self.filter_points = np.asarray(obs.points, float).reshape(-1, 2)
-            r = self.model.plan(bev, ego, M=self.M, n_steps=1, goal_K=self.goal_K, safety=True,
+            r = self.model.plan(bev, ego, M=self.M, n_steps=1, goal_K=self.goal_K, roll=self.roll, safety=True,
                                 safety_points=[self.filter_points], safety_margin=self.safety_margin,
                                 goal_jitter=self.goal_jitter, refine_steps=self.refine_steps)
         else:
-            r = self.model.plan(bev, ego, M=self.M, n_steps=1, goal_K=self.goal_K, safety=True, safety_slack=0.0,
+            r = self.model.plan(bev, ego, M=self.M, n_steps=1, goal_K=self.goal_K, roll=self.roll, safety=True, safety_slack=0.0,
                                 safety_hits=hits)
         no_safe = bool(r["no_safe"][0])
         if self.log_scans and "safe" in r:

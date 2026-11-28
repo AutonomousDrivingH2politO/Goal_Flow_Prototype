@@ -54,11 +54,47 @@ class DatasetConfig:
     rec_heading_deg: float = 15.0
     noise_mix: tuple = (("L0", 0.15), ("L1", 0.25), ("L2", 0.25), ("L3", 0.2), ("L4", 0.15))
     scenes_per_shard: int = 50
+    # "time" (all data so far): 16 poses at 0.25 s. "distance" (Juno-conditions track): 16 poses at equal arc length
+    # over arc_len along the driven / tracked future (speed-independent geometry).
+    waypoints: str = "time"
+    arc_len: float = 12.0
+
+
+def resample_arc(poses_w: np.ndarray, start_xy: np.ndarray, T: int, arc_len: float) -> np.ndarray:
+    """(T, 3) poses at arc length arc_len * k / T (k = 1..T) along ``poses_w`` measured from ``start_xy``; a path
+    shorter than arc_len is extended straight along its last heading."""
+    P = np.vstack([np.r_[start_xy, poses_w[0, 2]], poses_w])
+    seg = np.hypot(*np.diff(P[:, :2], axis=0).T)
+    cum = np.r_[0.0, np.cumsum(seg)]
+    st_k = arc_len * np.arange(1, T + 1) / T
+    if cum[-1] < arc_len:
+        h = P[-1, 2]
+        extra = arc_len - cum[-1] + 0.5
+        P = np.vstack([P, [P[-1, 0] + extra * np.cos(h), P[-1, 1] + extra * np.sin(h), h]])
+        cum = np.r_[cum, cum[-1] + extra]
+    x = np.interp(st_k, cum, P[:, 0])
+    y = np.interp(st_k, cum, P[:, 1])
+    yaw = np.interp(st_k, cum, np.unwrap(P[:, 2]))
+    return np.c_[x, y, yaw]
 
 
 def track_future(path_w: np.ndarray, st: VehicleState, cfg: SimConfig, dcfg: DatasetConfig,
                  v_target: float) -> np.ndarray:
-    """Simulate pure pursuit on ``path_w`` (world) from ``st``; return 16 future poses (world)."""
+    """Simulate pure pursuit on ``path_w`` (world) from ``st``; return 16 future poses (world): at 0.25 s steps, or
+    at equal arc length over arc_len when ``dcfg.waypoints == "distance"``."""
+    if dcfg.waypoints == "distance":
+        s = st.copy()
+        out, dist, idx = [], 0.0, 0
+        v = max(v_target, 0.5)
+        for _ in range(int((dcfg.arc_len + 1.0) / (v * cfg.control.dt)) + 2):
+            delta, idx = pure_pursuit(s.x, s.y, s.yaw, path_w, cfg.control.lookahead, cfg.vehicle.wheelbase, idx)
+            n = step(s, v, delta, cfg.control.dt, cfg.vehicle)
+            dist += float(np.hypot(n.x - s.x, n.y - s.y))
+            s = n
+            out.append((s.x, s.y, s.yaw))
+            if dist >= dcfg.arc_len + 0.5:
+                break
+        return resample_arc(np.array(out), np.array([st.x, st.y]), dcfg.horizon_steps, dcfg.arc_len)
     s = st.copy()
     dt = cfg.control.dt
     per = int(round(dcfg.horizon_dt / dt))
@@ -109,7 +145,10 @@ def generate_scene_frames(seed: int, cfg: SimConfig | None = None, dcfg: Dataset
     for fi, rec in enumerate(ep.records[:: per_f // cfg.control.replan_every]):
         t = rec["t"]
         k = int(round(t / dt))
-        if k + dcfg.horizon_steps * per_h - 1 >= len(traj):
+        if dcfg.waypoints == "distance":
+            if np.hypot(*np.diff(traj[k:, :2], axis=0).T).sum() < dcfg.arc_len:
+                break                               # no full 12 m future
+        elif k + dcfg.horizon_steps * per_h - 1 >= len(traj):
             break                                   # no full 4 s future
         pose = rec["pose"]
         prev = traj[k - 1] if k > 0 else np.array([*pose, cfg.scene.spawn_speed, 0.0])
@@ -137,7 +176,11 @@ def generate_scene_frames(seed: int, cfg: SimConfig | None = None, dcfg: Dataset
                     modes_w.append(track_future(poses_from_frame(res.path, pose)[:, :2], st, cfg, dcfg,
                                                 cfg.scene.target_speed))
         if not recovery:
-            modes_w.append(traj[k + per_h - 1:k + dcfg.horizon_steps * per_h:per_h, :3].copy())
+            if dcfg.waypoints == "distance":          # driven future resampled by arc length
+                modes_w.append(resample_arc(traj[k:, :3], np.asarray(pose[:2], float), dcfg.horizon_steps,
+                                            dcfg.arc_len))
+            else:
+                modes_w.append(traj[k + per_h - 1:k + dcfg.horizon_steps * per_h:per_h, :3].copy())
             # alternatives from the top-K distinct routes
             if fi % dcfg.alt_every == 0:
                 pl = LatticeCorridorPlanner(cfg.vehicle, cfg.scene, lcfg=alt_cfg, mode="privileged")

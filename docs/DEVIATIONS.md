@@ -991,6 +991,37 @@ length, width and dev-seed entries above):**
   600000-614999, val 700000-701499.
 - **GoalFlow evaluation (dev 800000-800499) and the final test (500000-500499):** both presets, reported separately.
 
+**Phase 1 implementation and order (Can, 2026-11-28).** Cones confirmed: pins only as obstacles; orange cones only as
+edge markers. Implemented (`src/gfsem/sim/sem.py`; existing code paths unchanged by default):
+- Presets: `sem_scene_config` sets track width 12 / 14 m, sector 25 m, 8-12 pins, no obstacle cones; the generic
+  track's width and curvature range (`track_width`, `kappa_max_track`, `p_straight`) are the parameters. Pins come from
+  the existing generator (same seed -> same pin layout in both presets, so the presets are paired by seed); edge markers
+  (centre 0.27 m outside the edge, 50% of scenes, 1-6), the stop line (0.4-0.6 of the sector) and the stop-sign post +
+  board (6 links of 0.05 m) come from a separate random stream. The LiDAR sees them (`visible_hits` with bottom
+  heights); collisions and the teacher use the pins only (contact with an edge object = track exit).
+- `run_episode_sem`: standing start, Juno valve dynamics with modes nominal / slow / brake (`JunoPolicySpeed`), the
+  slow_not_stop rules, the stop line from the map through the believed pose (target: front bumper 1.0 m before the line,
+  hold 1.0 s; ok if the stop is 0-3.5 m before the line), the 30 s stationary limit (outcome "stalled"), 120 s limit.
+  Emergency-brake circles: the planner's own filter circles ((a)+filter, GoalFlow), the true pins for the teacher, else
+  this scan's `cluster_obstacles`. Metrics per episode: time_slow, dist_slow, emergency_brakes, braking_events,
+  speed_changes, stop_reached, stop_ok, stop_pos, stalled, collision_mode (+ min_clearance, flips as before).
+- Distance-based waypoints behind a flag: `RolloutConfig(mode="distance")` (drive at the current speed, 16 stations
+  over 12 m), `DatasetConfig(waypoints="distance")` (driven and tracked futures resampled by arc length; frames need
+  12 m of future), `gfsem.train --waypoints`, `GoalFlowPlanner(waypoints=...)`. Unit check: executed arc 12.0 m at 1.2 /
+  2.0 / 2.4 m/s.
+- Optional polyline track (`src/gfsem/sim/track_loader.py`): JSON / CSV of centreline, left / right widths and edge
+  types (e.g. a teammate's CARLA export); same interface as the generic track; nothing waits on it.
+- Regression: 7 episodes of frozen configs across the changed paths (corridor, (a)+filter, nofix, juno_bangbang, EMX,
+  goalflow_final constant and juno) reproduce their logged rows exactly; 37 fast tests and the slow planner regression
+  pass. Renders: `reports/lidar_demo/sem_course/renders/` (rule in RULE.txt: first 3 feasible seeds from 800000, L0).
+- **Order swapped (Can):** 2 smoke check -> 3 GoalFlow data + memmap + Kaggle upload folder -> 4 Kaggle training while
+  the Mac runs the full Phase 2 baselines -> 5 opponent per preset recorded before any GoalFlow evaluation.
+- **Smoke check (pre-registered):** seeds 800000-800039 x L0 and L4, both presets, privileged teacher and (a)+filter with
+  slow_not_stop (light braking). Reported: teacher success and collisions, infeasible share, door-width distribution,
+  stop-line stops within 3.5 m, 30 s stalls, time at 4 km/h. **Stop instead of generating data** if the teacher fails on
+  more than a few feasible scenes (more than 2 of the feasible ones per preset and level), or if the stop-line or stall
+  logic misbehaves (a stop outside 0-3.5 m, a stall caused by the stop-line hold, or an episode that never resumes).
+
 **Phase 0 finding (mechanism, confirmed).** Waypoints are time-based: targets are the teacher's driven future, 16 poses
 at 0.25 s at the scene's 3 m/s (`DatasetConfig.horizon_dt`, `track_future`), and the rollout drives each candidate at
 its own timestamps with the speed from its spacing (`models/rollout.py`). Diagnostic replay (`scripts/diagnose_speed_
