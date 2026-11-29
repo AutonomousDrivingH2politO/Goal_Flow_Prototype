@@ -61,7 +61,7 @@ distance-based waypoints behind `--waypoints` / `RolloutConfig(mode="distance")`
 shards in 314 min (069ca0b), 1,254,628 train + 125,029 val frames; memmaps `data/sim_juno/mm_juno_{train,val}`, scene
 index `scenes_juno_{train,val}.npz`; private upload folders `data/kaggle_upload/gfsem-juno-{data,init}` (8.05 GB + 0.04
 GB, SHA-256 manifest; replace KAGGLE_USERNAME before a CLI upload). Training: `kaggle/train_juno.ipynb` (Python 3.10
-venv with the Mac's versions; GPU T4 x2, one process per GPU, effective batch 64; gradient equivalence checked, max
+venv with the Mac's versions; GPU T4 x2, training commit 75f6019, one process per GPU, effective batch 64; gradient equivalence checked, max
 diff 0.0). **Next: Can uploads the datasets and runs the notebook; Mac runs the full Phase 2 baselines after Can's go.
 Nothing running.**
 Earlier: **smoke check 2026-11-28: stop rule triggered** (DEVIATIONS "Smoke check result": edge-fill width 12 m on the 14 m
