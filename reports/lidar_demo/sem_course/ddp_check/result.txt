@@ -1,0 +1,2 @@
+stage A: 4676610 gradient entries, max |diff| 0.000e+00 (max |grad| 1.722e-01)
+stage B: 5442050 gradient entries, max |diff| 0.000e+00 (max |grad| 6.480e-01)

@@ -6,6 +6,13 @@
 Stages: A = encoder + goal scorer (L_goal [+ aux]); B = generator with A frozen (L1 flow);
 joint = everything; reg = regression baseline with its own encoder (L1).
 AdamW, lr 3e-4 cosine, wd 0.01. Device: cuda > mps > cpu (fp32 on MPS, AMP on CUDA).
+
+Multi-GPU (DEVIATIONS "Juno-conditions track", Kaggle T4 x2): launch with
+``python -m torch.distributed.run --standalone --nproc_per_node N -m gfsem.train ...``. Each rank takes
+``bs / N`` frames per optimizer step (micro-batches: ``accum / N`` per rank, at least 1), gradients are averaged over
+the ranks before unscaling and clipping (all losses are per-sample means, so this equals the single-GPU gradient of the
+whole ``bs`` batch; same effective batch size), BatchNorm running statistics are averaged after each step, and rank 0
+alone evaluates, decides (time budget, eval / checkpoint times, early stop; broadcast to all ranks), logs and saves.
 """
 from __future__ import annotations
 
@@ -66,9 +73,76 @@ def to(batch: dict, dev) -> dict:
 
 
 def infinite(loader):
+    epoch = 0
     while True:
+        if hasattr(loader.sampler, "set_epoch"):        # DistributedSampler: a new disjoint split each epoch
+            loader.sampler.set_epoch(epoch)
         for b in loader:
             yield b
+        epoch += 1
+
+
+# ---- data parallelism (torchrun); no-ops on a single device ----
+def _world() -> int:
+    import torch.distributed as dist
+    return dist.get_world_size() if dist.is_available() and dist.is_initialized() else 1
+
+
+def _rank() -> int:
+    import torch.distributed as dist
+    return dist.get_rank() if dist.is_available() and dist.is_initialized() else 0
+
+
+def _bcast(values: list[float], dev) -> list[float]:
+    """Rank 0's values on every rank."""
+    if _world() == 1:
+        return values
+    import torch.distributed as dist
+    t = torch.tensor(values, dtype=torch.float64, device=dev)
+    dist.broadcast(t, 0)
+    return t.tolist()
+
+
+def _sync_model(model, dev):
+    """Rank 0's parameters and buffers on every rank."""
+    if _world() == 1:
+        return
+    import torch.distributed as dist
+    for t in list(model.parameters()) + list(model.buffers()):
+        dist.broadcast(t.data, 0)
+
+
+def _allreduce_grads(params):
+    """Average gradients over ranks (one flat buffer); inf/NaN propagate, so GradScaler skips on all ranks alike."""
+    if _world() == 1:
+        return
+    import torch.distributed as dist
+    grads = [p.grad for p in params if p.grad is not None]
+    if not grads:
+        return
+    flat = torch.cat([g.reshape(-1) for g in grads])
+    dist.all_reduce(flat)
+    flat /= _world()
+    i = 0
+    for g in grads:
+        g.copy_(flat[i:i + g.numel()].view_as(g))
+        i += g.numel()
+
+
+def _average_buffers(model):
+    if _world() == 1:
+        return
+    import torch.distributed as dist
+    for b in model.buffers():
+        if b.is_floating_point():
+            dist.all_reduce(b.data)
+            b.data /= _world()
+
+
+def _barrier():
+    if _world() > 1:
+        import torch.distributed as dist
+        dist.barrier()
 
 
 def stage_params(model: GoalFlow, stage: str):
@@ -259,6 +333,8 @@ def train_stage(model: GoalFlow, stage: str, train_dl, val_dl, args, dev, log: L
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: cosine(s, total[0]))
     use_amp = dev.type == "cuda"
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
+    world, rank0 = _world(), _rank() == 0
+    has_val = getattr(args, "has_val", val_dl is not None)
     model.train()
     if stage == "B":            # frozen perception: keep BatchNorm statistics fixed
         model.bev.eval()
@@ -286,9 +362,10 @@ def train_stage(model: GoalFlow, stage: str, train_dl, val_dl, args, dev, log: L
         print(f"[{stage}] resumed at step {step}/{total[0]} (best {BEST_METRIC[stage]} {best:.3f})", flush=True)
         if stage == "B":
             model.bev.eval()
+    _sync_model(model, dev)                   # identical start on every rank
     while step < total[0]:
         b = to(next(it), dev)
-        accum = getattr(args, f"accum_{stage}", None) or 1
+        accum = max(1, (getattr(args, f"accum_{stage}", None) or 1) // world)   # per rank; batch is already bs / world
         opt.zero_grad(set_to_none=True)
         if accum > 1:   # gradient accumulation: same effective batch, 1/accum of the activation memory
             n = b["bev"].shape[0]
@@ -308,19 +385,35 @@ def train_stage(model: GoalFlow, stage: str, train_dl, val_dl, args, dev, log: L
             with torch.autocast(device_type="cuda", enabled=use_amp):
                 loss, parts = losses(model, b, stage, args)
             scaler.scale(loss).backward()
+        _allreduce_grads(params)
         scaler.unscale_(opt)
         torch.nn.utils.clip_grad_norm_(params, 1.0)
         scaler.step(opt)
         scaler.update()
         sched.step()
+        _average_buffers(model)
+        if world > 1 and step == 20 and dev.type == "cuda":                # both GPUs in use: per-GPU peak memory after the first steps
+            import torch.distributed as dist
+            mem = [None] * world
+            dist.all_gather_object(mem, (str(dev), torch.cuda.get_device_name(dev),
+                                         round(torch.cuda.max_memory_allocated(dev) / 2 ** 30, 2)))
+            print(f"[{stage}] {world} ranks, per-GPU peak memory after 20 steps: " +
+                  ", ".join(f"{d} ({n}) {m} GB" for d, n, m in mem), flush=True)
         if budget_h and step == 10:
             t_meas = time.time()
         if budget_h and step == 60 and t_meas is not None:
             sps = (time.time() - t_meas) / 50
             fit = int(budget_h * 3600 / max(sps, 1e-3))
-            total[0] = max(100, min(steps, fit))
+            total[0] = int(_bcast([max(100, min(steps, fit))], dev)[0])     # rank 0 decides
             print(f"[{stage}] {sps:.2f} s/step -> {total[0]} steps fit the {budget_h:.1f} h budget", flush=True)
         if step % args.log_every == 0 or step == total[0] - 1:
+            if world > 1:                            # whole-batch mean over the ranks
+                import torch.distributed as dist
+                keys = sorted(parts)
+                t = torch.tensor([float(loss.detach())] + [float(parts[k]) for k in keys], device=dev)
+                dist.all_reduce(t)
+                t /= world
+                loss, parts = t[0], {k: t[i + 1] for i, k in enumerate(keys)}
             row = dict(loss=float(loss.detach()), lr=sched.get_last_lr()[0], **{k: float(v) for k, v in parts.items()})
             log.log(stage, step, **row)
             hist.append(dict(step=step, **row))
@@ -328,33 +421,43 @@ def train_stage(model: GoalFlow, stage: str, train_dl, val_dl, args, dev, log: L
             print(f"[{stage}] step {step:6d}/{total[0]} loss {float(loss.detach()):.4f} " +
                   " ".join(f"{k} {float(v):.4f}" for k, v in parts.items()) +
                   f"  ({el:.0f}s, {el / (step + 1):.2f}s/step)", flush=True)
-        due = val_dl is not None and (step + 1) % args.eval_every == 0 or (args.eval_minutes and time.time() - t_eval > 60 * args.eval_minutes)
-        if val_dl is not None and (due or step == total[0] - 1):
+        due = has_val and (step + 1) % args.eval_every == 0 or (args.eval_minutes and time.time() - t_eval > 60 * args.eval_minutes)
+        ckpt_due = time.time() - t_ckpt > 60 * args.ckpt_minutes
+        due, ckpt_due = (bool(x) for x in _bcast([float(bool(due)), float(ckpt_due)], dev))   # rank 0's clock decides
+        if has_val and (due or step == total[0] - 1):
             due = True
             t_eval = time.time()
-            ev = evaluate(model, val_dl, stage, args, dev, max_batches=args.val_batches)
-            log.log(f"{stage}_val", step, **ev)
-            print(f"[{stage}] val @ {step + 1}: " + " ".join(f"{k} {v:.3f}" for k, v in ev.items()), flush=True)
-            m = ev.get(BEST_METRIC[stage], float("inf"))
-            if m < best:
-                best, bad = m, 0
-                if best_path is not None:
-                    save(model, best_path, args, vocab)
-                    print(f"[{stage}] new best {BEST_METRIC[stage]} {m:.3f} -> {best_path.name}", flush=True)
-            else:
-                bad += 1
+            stop = 0.0
+            if rank0:
+                ev = evaluate(model, val_dl, stage, args, dev, max_batches=args.val_batches)
+                log.log(f"{stage}_val", step, **ev)
+                print(f"[{stage}] val @ {step + 1}: " + " ".join(f"{k} {v:.3f}" for k, v in ev.items()), flush=True)
+                m = ev.get(BEST_METRIC[stage], float("inf"))
+                if m < best:
+                    best, bad = m, 0
+                    if best_path is not None:
+                        save(model, best_path, args, vocab)
+                        print(f"[{stage}] new best {BEST_METRIC[stage]} {m:.3f} -> {best_path.name}", flush=True)
+                else:
+                    bad += 1
+                if args.patience and bad >= args.patience:
+                    print(f"[{stage}] early stop: no {BEST_METRIC[stage]} improvement in {bad} evaluations", flush=True)
+                    stop = 1.0
+            best, bad, stop = _bcast([best, float(bad), stop], dev)
+            bad = int(bad)
             if stage == "B":
                 model.bev.eval()
-            if args.patience and bad >= args.patience:
-                print(f"[{stage}] early stop: no {BEST_METRIC[stage]} improvement in {bad} evaluations", flush=True)
+            if stop:
                 step += 1
                 break
         step += 1
-        if state_path is not None and (time.time() - t_ckpt > 60 * args.ckpt_minutes or due):
-            save_state(state_path, model, opt, sched, step, total[0], best, bad, args, vocab, BEST_METRIC[stage])
+        if state_path is not None and (ckpt_due or due):
+            if rank0:
+                save_state(state_path, model, opt, sched, step, total[0], best, bad, args, vocab, BEST_METRIC[stage])
             t_ckpt = time.time()
-    if state_path is not None:
+    if state_path is not None and rank0:
         save_state(state_path, model, opt, sched, step, total[0], best, bad, args, vocab, BEST_METRIC[stage])
+    _barrier()                                # files written before any rank reads them
     return hist
 
 
@@ -422,12 +525,33 @@ def main(argv=None):
     ap.add_argument("--plots", type=int, default=6)
     args = ap.parse_args(argv)
 
-    torch.manual_seed(args.seed)
+    if int(os.environ.get("WORLD_SIZE", "1")) > 1:          # launched by torch.distributed.run
+        import datetime
+        import sys
+        import torch.distributed as dist
+        local = int(os.environ["LOCAL_RANK"])
+        if torch.cuda.is_available():
+            torch.cuda.set_device(local)
+            dev = torch.device("cuda", local)
+        else:                                               # CPU (gloo): only for the equivalence test
+            dev = torch.device("cpu")
+        dist.init_process_group("nccl" if dev.type == "cuda" else "gloo", timeout=datetime.timedelta(hours=2))
+        if args.bs % dist.get_world_size():
+            raise SystemExit(f"--bs {args.bs} not divisible by {dist.get_world_size()} ranks")
+        if dist.get_rank() > 0:
+            sys.stdout = open(os.devnull, "w")              # rank 0 prints; errors still reach stderr
+    else:
+        dev = pick_device(args.device)
+    world, rank = _world(), _rank()
+    torch.manual_seed(args.seed + rank)          # flow noise / goal dropout differ per rank; weights synced from rank 0
     np.random.seed(args.seed)
     torch.set_num_threads(args.threads)
-    dev = pick_device(args.device)
     args.out.mkdir(parents=True, exist_ok=True)
     print(f"device {dev}", flush=True)
+    if dev.type == "cuda":
+        print(f"visible GPUs {torch.cuda.device_count()} "
+              f"({', '.join(torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count()))}); "
+              f"ranks {world}; per-rank batch {args.bs // world} (effective {args.bs})", flush=True)
 
     def source(spec):
         if spec is None:
@@ -452,8 +576,9 @@ def main(argv=None):
         vocab = np.asarray(ck0["vocab"], np.float32)
         nl = np.load(args.init / "norm.npy")
         norm = Normalizer(tuple(nl[0]), tuple(nl[1]))
-        np.save(args.out / "vocab.npy", vocab)
-        np.save(args.out / "norm.npy", nl)
+        if rank == 0:
+            np.save(args.out / "vocab.npy", vocab)
+            np.save(args.out / "norm.npy", nl)
         print(f"init from {args.init}: vocabulary and normaliser kept", flush=True)
     else:
         targets = base.all_targets()
@@ -466,11 +591,18 @@ def main(argv=None):
 
     train_ds = SimFrames(tr_shards, vocab=vocab, aux=args.aux, scene_index=si)
     val_ds = SimFrames(va_shards, vocab=vocab, aux=args.aux, scene_index=si) if va_shards else None
-    mk = dict(batch_size=args.bs, num_workers=args.workers, persistent_workers=args.workers > 0,
+    mk = dict(batch_size=args.bs // world, num_workers=args.workers, persistent_workers=args.workers > 0,
               multiprocessing_context="spawn" if args.workers > 0 else None)
-    train_dl = DataLoader(train_ds, shuffle=True, drop_last=True, **mk)
+    if world > 1:
+        from torch.utils.data.distributed import DistributedSampler
+        train_dl = DataLoader(train_ds, sampler=DistributedSampler(train_ds, world, rank, shuffle=True, seed=args.seed,
+                                                                   drop_last=True), drop_last=True, **mk)
+    else:
+        train_dl = DataLoader(train_ds, shuffle=True, drop_last=True, **mk)
+    mk["batch_size"] = args.bs
+    args.has_val = val_ds is not None
     val_dl = None
-    if val_ds is not None:
+    if val_ds is not None and rank == 0:        # rank 0 evaluates alone
         from torch.utils.data import Subset
         sub = np.random.default_rng(1234).choice(len(val_ds), min(args.val_frames, len(val_ds)), replace=False)
         val_dl = DataLoader(Subset(val_ds, sorted(sub.tolist())), shuffle=False, **mk)
@@ -483,8 +615,8 @@ def main(argv=None):
     reg_model = None
     n_par = sum(p.numel() for n, p in model.named_parameters() if not n.startswith("reg."))
     print(f"GoalFlow parameters: {n_par / 1e6:.2f} M", flush=True)
-    log = Logger(args.out)
-    summary = dict(params_M=n_par / 1e6, device=str(dev), frames=len(base), vocab=len(vocab), stages={})
+    log = Logger(args.out) if rank == 0 else type("NoLog", (), {"log": lambda *a, **k: None})()
+    summary = dict(params_M=n_par / 1e6, device=str(dev), world_size=world, frames=len(base), vocab=len(vocab), stages={})
     stages = args.stages.split(",")
     t_all = time.time()
     for st in stages:
@@ -500,7 +632,9 @@ def main(argv=None):
             reg_model = GoalFlow(ModelConfig(D=args.D, regression=True), vocab, norm).to(dev)
             hist = train_stage(reg_model, "reg", train_dl, val_dl, args, dev, log, steps, best, vocab,
                                args.out / "state_reg.pt")
-            save(reg_model, ck, args, vocab)
+            if rank == 0:
+                save(reg_model, ck, args, vocab)
+            _barrier()
             reg_model = load(best if best.exists() else ck, dev)
         else:
             if args.resume and ck.exists():
@@ -510,11 +644,16 @@ def main(argv=None):
                 continue
             hist = train_stage(model, st, train_dl, val_dl, args, dev, log, steps, best, vocab,
                                args.out / f"state_{st}.pt")
-            save(model, ck, args, vocab)
+            if rank == 0:
+                save(model, ck, args, vocab)
+            _barrier()
             if best.exists():          # continue from the best checkpoint of this stage
                 model.load_state_dict(torch.load(best, map_location=dev, weights_only=False)["state"])
         summary["stages"][st] = dict(first=hist[0] if hist else None, last=hist[-1] if hist else None,
                                      seconds=round(time.time() - t_stage))
+    if rank > 0:                                 # rank 0 writes the final report
+        _barrier()
+        return
     # final report, in the agreed order: goal multimodality, curvature feasibility, ADE
     if val_dl is not None:
         report = {}
@@ -531,6 +670,7 @@ def main(argv=None):
         from .viz import plot_samples
         plot_samples(model, val_ds or train_ds, args.out / "samples", n=args.plots, device=dev, reg_model=reg_model)
     print(json.dumps(summary, indent=1, default=float))
+    _barrier()
 
 
 if __name__ == "__main__":

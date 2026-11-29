@@ -1117,7 +1117,36 @@ and was built from source (the workers' tracebacks show numpy 1.x paths, while t
 the kernel's already-imported 2.1.3). Consequence for training: `kaggle/train_juno.ipynb` now builds a Python 3.10 venv
 with uv and installs the Mac's exact versions (numpy 1.26.4, scipy 1.15.3, OpenCV 4.11.0.86 headless, PyYAML 6.0.4,
 matplotlib 3.10.9, torch 2.14.1 from PyPI = CUDA build); training and the version print run with the venv's Python,
-not the image's. GPU: T4.
+not the image's.
+**Two GPUs (Can, 2026-11-29: Kaggle GPU T4 x2).** `gfsem.train` runs data-parallel when launched with
+`python -m torch.distributed.run --standalone --nproc_per_node 2` (one process per GPU, NCCL, CUDA AMP as before). Same
+pre-registered settings: effective batch 64 per optimizer step (each rank 32 frames; stage A's accum 2 becomes one
+32-frame micro-batch per rank, i.e. the same micro-batch size and BatchNorm batch as on one GPU; stage B 32 per rank
+instead of one 64-frame batch, with perception and its BatchNorm frozen), AdamW 3e-4, cosine over the step total fitted
+to the same hour budgets (A 2.0 h, B 3.0 h), evaluation every 30 min on validation, patience 4, same selection
+metrics. Mechanism: gradients are averaged over the ranks in one all-reduce before GradScaler unscaling and clipping
+(every loss is a per-sample mean, so the average of the two half-batch gradients equals the 64-frame gradient; an
+inf/NaN reaches both ranks, so a skipped step is skipped on both); BatchNorm running statistics are averaged after each
+step; the training split is divided by a DistributedSampler (new split every epoch); flow noise and goal dropout use
+seed + rank; weights are broadcast from rank 0 at the start of each stage. Rank 0 alone evaluates, logs, saves, and
+decides the step total, evaluation and checkpoint times and early stopping (broadcast to rank 1). Chosen over
+DistributedDataParallel / DataParallel because training calls the model's parts stage by stage (perceive, scorer,
+flow loss) rather than `forward`, which both wrappers need to hook into. With two GPUs more steps fit the same hour
+budgets; that is the only intended difference. The log prints the visible GPUs and each GPU's peak memory after 20
+steps. Data loading: 2 workers and 1 thread per rank (Kaggle has 4 CPUs). Check before the run:
+`scripts/check_ddp_equivalence.py` compares two CPU ranks (gloo) with the single-device gradient (stage A accum 2,
+stage B) on a fixed batch from the seed-0 weights. **Result (2026-11-29):** 16-frame batch from the old validation
+memmap: stage A 4,676,610 gradient entries, max |diff| 0.0; stage B 5,442,050 entries, max |diff| 0.0 (bit-identical;
+`reports/lidar_demo/sem_course/ddp_check/result.txt`). A first version showed 7.7e-4 in stage B because the test ran
+stage A first in train mode, which updates the BatchNorm running statistics differently on the two paths (twice on one
+device, once per half per rank) and stage B reads them frozen; the test now starts each stage from the seed-0 weights.
+End-to-end `gfsem.train` on 2 CPU ranks (gloo, old validation data, A and B with 24 steps each): runs, evaluates and
+saves on rank 0; `--resume` skips finished stages; early stop and the time-budget step total are taken by both ranks
+(both stop at the same step); single-device run unchanged in behaviour; 37 fast tests pass. On Kaggle the per-GPU
+memory line confirms both T4s are used.
+**Phase 3 data generation done (2026-11-29 05:31):** 330/330 shards (juno_train 0-299, juno_val 0-29), Mac only,
+commit 069ca0b, 6 workers, 314 min wall time, 3.3 GB of shards, 1,254,628 train + 125,029 val frames, no errors; platform "mac" for every shard in
+`data/sim_juno/manifest.jsonl`.
 
 Data-generator integration (competition branch, seed dispatch for scenes 600000-799999, stored sensor position,
 `juno_train` / `juno_val` splits) is written but not run (part 2 held by the stop rule); also written: Kaggle notebook
