@@ -1107,6 +1107,17 @@ identical, ADE 0.152 m after init) `--waypoints distance --stages A,B --hours-A 
 the Mac's numeric libraries: numpy 1.26.4, scipy 1.15.3, OpenCV 4.11.0.86 (headless; the raster uses cv2.fillPoly /
 cv2.line); PyTorch = Kaggle's CUDA build (Mac: torch 2.14.1 on MPS, Python 3.10.13); the notebook prints Python, library
 versions and GPU; all recorded here after the run.
+**Kaggle data test and decision (2026-11-29, Can's 30-min run, commit 069ca0b, 4 CPUs):** 6 shards in 30 min, 50,179
+frames/h (Mac: ~250,000 frames/h with 6 workers), 0.22 GB per 1000 seeds. Identity check on seeds 600000-600002 vs the
+Mac: all keys bitwise equal except `targets` (max |diff| 8.9e-16, float64 rounding; NaN pattern equal), so not
+byte-identical -> decision rule: **Mac only**. (Throughput alone would also rule it out: at the time of the result the
+Mac had ~95 min left, which no Kaggle share could shorten meaningfully.) Cause of the rounding difference, as far as
+seen: the Kaggle image runs Python 3.13 with numpy 2.1.3 preinstalled; the pinned numpy 1.26.4 has no Python 3.13 wheel
+and was built from source (the workers' tracebacks show numpy 1.x paths, while the notebook's version line printed
+the kernel's already-imported 2.1.3). Consequence for training: `kaggle/train_juno.ipynb` now builds a Python 3.10 venv
+with uv and installs the Mac's exact versions (numpy 1.26.4, scipy 1.15.3, OpenCV 4.11.0.86 headless, PyYAML 6.0.4,
+matplotlib 3.10.9, torch 2.14.1 from PyPI = CUDA build); training and the version print run with the venv's Python,
+not the image's. GPU: T4.
 
 Data-generator integration (competition branch, seed dispatch for scenes 600000-799999, stored sensor position,
 `juno_train` / `juno_val` splits) is written but not run (part 2 held by the stop rule); also written: Kaggle notebook
