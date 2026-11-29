@@ -1147,6 +1147,19 @@ memory line confirms both T4s are used.
 **Phase 3 data generation done (2026-11-29 05:31):** 330/330 shards (juno_train 0-299, juno_val 0-29), Mac only,
 commit 069ca0b, 6 workers, 314 min wall time, 3.3 GB of shards, 1,254,628 train + 125,029 val frames, no errors; platform "mac" for every shard in
 `data/sim_juno/manifest.jsonl`.
+**Phase 2 baselines: pre-registration amendment (Can, 2026-11-29, before the run).** Beam pattern: **EMX 0.08 deg
+horizontal step on top of each level's L0-L4 noise** (`eval_corridor.py --beams emx`), for every planner here and for
+the later GoalFlow evaluation, so both match the training data and the real sensor (the plain L0-L4 ladder keeps its
+0.2 deg step). Check: with `--beams default` the new option reproduces the smoke run's (a)+filter rows exactly (w14,
+L4, seeds 800000-800011: every outcome, clearance and stop metric equal; only planner wall time and the `speed_mode` label
+differ, the preset path always drives juno_bangbang); with `--beams emx` outcomes change (1 stall fewer of 12).
+Runs (`scripts/run_phase2_baselines.sh`, Mac, 6 workers, one config at a time, `reports/lidar_demo/sem_course/
+baselines/<preset>_<config>/`): dev seeds 800000-800499 x L0-L4, both presets (w12, w14), roof mount, juno_bangbang,
+slow_not_stop with light braking (variant ii), EMX beams: (a)+filter (`observed_stubfix_filter`), (a)
+(`observed_stubfix`), (b) (`observed_l3`), (c) (`observed_l3_noedge`), the privileged teacher (L0; infeasible share),
+then the coasting sensitivity run (variant i) for (a)+filter. Reported per preset side by side with the infeasible
+share and door widths. The GoalFlow opponent per preset and level is picked from these runs alone by the existing rule
+and recorded here before any GoalFlow evaluation.
 
 Data-generator integration (competition branch, seed dispatch for scenes 600000-799999, stored sensor position,
 `juno_train` / `juno_val` splits) is written but not run (part 2 held by the stop rule); also written: Kaggle notebook

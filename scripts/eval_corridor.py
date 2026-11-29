@@ -221,6 +221,12 @@ def run_one(job: tuple) -> dict:
     spawn_speed = job[5] if len(job) > 5 else None
     preset = job[6] if len(job) > 6 else None
     slow_mode = job[7] if len(job) > 7 else "brake"
+    beams = job[8] if len(job) > 8 else "default"
+    noise = level
+    if beams == "emx":                                   # EMX beam pattern (0.08 deg) on the level's noise
+        from dataclasses import replace as _rpn
+        from gfsem.sim.config import NOISE_LEVELS
+        noise = _rpn(NOISE_LEVELS[level], h_step_deg=0.08)
     scene = _scene(seed, preset)
     if preset:                                           # planners use the layout's width (per-event parameter)
         from gfsem.sim.sem import sem_scene_config
@@ -256,9 +262,9 @@ def run_one(job: tuple) -> dict:
             from gfsem.sim.sem import SemConfig, run_episode_sem
             simcfg = SimConfig(lidar=LidarConfig.with_mount(mount),
                                control=ControllerConfig(speed_mode="juno_bangbang"), scene=scfg)
-            r, sem_m = run_episode_sem(scene, P, level, simcfg, SemConfig(slow_mode=slow_mode), record=gf)
+            r, sem_m = run_episode_sem(scene, P, noise, simcfg, SemConfig(slow_mode=slow_mode), record=gf)
         else:
-            r = run_episode(scene, P, level, simcfg, record=gf)
+            r = run_episode(scene, P, noise, simcfg, record=gf)
     finally:
         del P.plan
 
@@ -267,6 +273,7 @@ def run_one(job: tuple) -> dict:
     row["speed_mode"] = speed_mode
     row["brake_at_end"] = _last_brake[0]               # last planner command before the end (contact) was a brake
     row["scene_preset"] = preset or ""
+    row["beams"] = beams
     if sem_m is not None:
         row["slow_mode"] = slow_mode
         row.update({k: (round(v, 3) if isinstance(v, float) else v) for k, v in sem_m.items()})
@@ -401,6 +408,8 @@ def main():
     ap.add_argument("--spawn-speed", type=float, default=None, help="spawn and initial target speed (default: scene)")
     ap.add_argument("--scene-preset", default=None, choices=(None, "sem_course_w12", "sem_course_w14"),
                     help="competition scenes + slow_not_stop + stop line + 30 s stall limit (sim/sem.py)")
+    ap.add_argument("--beams", default="default", choices=("default", "emx"),
+                    help="horizontal beam step: the level's (0.2 deg) or the EMX's 0.08 deg on the level's noise")
     ap.add_argument("--slow-mode", default="brake", choices=("brake", "coast"), help="slowing to 4 km/h (slow_not_stop)")
     ap.add_argument("--speed-mode", default="constant", choices=("constant", "juno_bangbang", "juno_bangbang_nobrakedelay"),
                     help="constant 3 m/s (all results so far) or Juno's bang-bang valve control (placeholders)")
@@ -413,7 +422,8 @@ def main():
     jobs = []
     for name in a.planners.split(","):
         for lvl in (["L0"] if name in PRIVILEGED else levels):
-            jobs += [(name, s, lvl, a.mount, a.speed_mode, a.spawn_speed, a.scene_preset, a.slow_mode) for s in seeds]
+            jobs += [(name, s, lvl, a.mount, a.speed_mode, a.spawn_speed, a.scene_preset, a.slow_mode, a.beams)
+                     for s in seeds]
     a.out.mkdir(parents=True, exist_ok=True)
     # one run per output folder (house rule): refuse if a live process holds the lock; replace a stale one
     import os
