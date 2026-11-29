@@ -1182,10 +1182,33 @@ comparison (a)+filter vs (a): filter-only failures (mostly stalls) w12 L4 25 vs 
 13 vs 2 (p = 0.007), w14 L3 6 vs 0 (p = 0.031); not significant at L0-L2. Under slow_not_stop + Juno dynamics
 (a)+filter is therefore *worse* than (a) at L3-L4 (no collisions to prevent: (a) has 0 at every level and preset).
 Coasting vs light braking for (a)+filter: no significant difference at any level (p >= 0.22).
-**Opponent proposal (existing rule, these runs alone; for Can to confirm before any GoalFlow evaluation):** (a) at
-every level on both presets. Ties where the rule does not decide (equal success and collisions): w12 L0 (a) = (b),
+**Opponent (existing rule, these runs alone) — CONFIRMED by Can 2026-11-29, before any GoalFlow evaluation:** (a) at
+every level on both presets, ties included. Ties where the rule does not decide (equal success and collisions): w12 L0 (a) = (b),
 w12 L1 (a) = (b) = (c), w14 L2 (a) = (c); proposed (a) there too (one opponent throughout, never worse than the tied
 configs). Small margins: w14 L0 and L4 (1 scene each over (b)). (c) and (a)+filter reported alongside as before.
+**Open question (not a decision; Can 2026-11-29):** under Juno conditions (slow_not_stop, juno_bangbang, EMX beams)
+(a)+filter stalls significantly more than (a) at L3-L4, with no collisions for the filter to prevent ((a) has none).
+Whether the car planner drops the filter is decided on the test seeds (500000-500499), by a rule written here before
+those runs. No planner config is changed until then.
+**New per-episode fields before any GoalFlow evaluation (Can, 2026-11-29; bookkeeping only, behaviour unchanged).**
+In the competition loop (`sim/sem.py`), for outcomes stalled / timeout:
+- `final_cause`: what held the car at the end (last scan), separate from `fail_cause` (which lists every cause logged
+  at any replan): `filter_refusal` (last planner result a brake by the safety filter), `planner_refusal` (any other
+  brake: under slow_not_stop the car then follows the last accepted plan and the speed policy stops it),
+  `emergency_check_with_plan` (plan in hand, emergency check braking), `other` (e.g. stop-line hold, not braking);
+  `final_detail` gives the planner's last brake reason, mode, emergency and stop-line state.
+- Stall diagnostics for every planner: `stall_followed_true_clearance` (true clearance, Juno's box vs the true pins,
+  of the held path over the emergency check's stopping distance at the last scan; >= 0.12 m means the observed circles
+  blocked a truly clear path), `stall_circle_offset` / `stall_circle_radius` (the observed circle that blocked it:
+  distance to the nearest true pin, radius). GoalFlow's own candidate diagnostics (`stall_best_true_clearance`,
+  `stall_blocker_*`) now also fill on `stalled` (condition fixed earlier today); before, they never applied to the
+  classical planners at all.
+Check (`reports/lidar_demo/sem_course/smoke_final_cause/`, (a), w12 L4, 20 dev seeds: (a)'s 7 feasible failures + the
+13 lowest other seeds): every logged column reproduces the baseline rows except `correct_brake` on no-route seed 800000
+(now True, the earlier fix); 4 stalls, all `planner_refusal` with the emergency check braking; held-path true
+clearance -0.007 (800000, no route) / -0.335 (800292): truly blocked; 0.325 (800169) / 0.236 (800433): truly clear, held
+by an observed circle 1.11 m / 0.43 m from the nearest pin; exits and successes leave the fields empty. 37 fast tests
+pass.
 **Diagnostic replay (Can; dev seeds, no config change):** (a)+filter, w12 L4, the first 3 feasible stalled seeds,
 replayed as frozen (reproduces the logged rows exactly) and with the near-field circle memory off (memory_range 0; the
 filter and the emergency check see only this scan's circles): 800060 and 800061 succeed with memory off (22.6 / 24.9 s,

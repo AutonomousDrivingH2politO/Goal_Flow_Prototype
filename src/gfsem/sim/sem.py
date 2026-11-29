@@ -209,12 +209,16 @@ def run_episode_sem(scene: Scene, planner, noise: NoiseLevel | str = "L0", cfg: 
     plan_time = 0.0
     m = dict(time_slow=0.0, dist_slow=0.0, emergency_brakes=0, stopline_brakes=0, light_brake_events=0,
              braking_events=0, speed_changes=0,
-             stop_reached=False, stop_ok=False, stop_pos=float("nan"), stalled=False, collision_mode="")
+             stop_reached=False, stop_ok=False, stop_pos=float("nan"), stalled=False, collision_mode="",
+             final_cause="", final_detail="", stall_followed_true_clearance=float("nan"),
+             stall_circle_offset=float("nan"), stall_circle_radius=float("nan"))
     stationary = 0.0
     stop_state = "approach" if scene.s_stop is not None else "done"
     hold = 0.0
     emergency = False
     stop_brake = False
+    last_brake_reason = None                  # reason of the last planner result if it was a brake, else None
+    last_chk = None                           # last scan's emergency check: (followed path, circles, clearances, poses)
     was_braking = False
     prev_cmd = None
     traj, records = [], []
@@ -237,6 +241,8 @@ def run_episode_sem(scene: Scene, planner, noise: NoiseLevel | str = "L0", cfg: 
             res = planner.plan(obs, scene, true_pose, st)
             plan_time += time.perf_counter() - t0
             n_replans += 1
+            info = getattr(res, "info", None) or {}
+            last_brake_reason = None if (not res.brake and len(res.path)) else str(info.get("reason") or info.get("trigger") or "brake")
             if not res.brake and len(res.path):
                 path_odom = poses_from_frame(res.path, belief)
                 idx = 0
@@ -259,6 +265,7 @@ def run_episode_sem(scene: Scene, planner, noise: NoiseLevel | str = "L0", cfg: 
             v_chk = max(v, sem.v_slow)
             d_stop = v_chk * (sem.scan_latency + jc.brake_delay) + v_chk * v_chk / (2 * jc.d_brake)
             emergency = False
+            last_chk = None
             if len(path_odom):
                 ex = _executed(path_odom, belief, v_chk, st.steer, d_stop + 0.3, ctl, veh, idx)
                 circ = _circles(planner, obs, scene, true_pose, ccfg, scfg)
@@ -266,6 +273,7 @@ def run_episode_sem(scene: Scene, planner, noise: NoiseLevel | str = "L0", cfg: 
                     ex_e = np.c_[to_frame(ex[:, :2], belief), ex[:, 2] - belief[2]]
                     clr = box_circle_clearance(ex_e, circ[:, :2], circ[:, 2], x_rng, veh.width)
                     emergency = bool((clr < sem.margin).any())
+                    last_chk = (ex_e, circ, clr, belief.copy(), true_pose.copy())
             # stop line (from the map through the believed pose, like the goal line)
             stop_brake = False
             if stop_state == "approach":
@@ -354,6 +362,35 @@ def run_episode_sem(scene: Scene, planner, noise: NoiseLevel | str = "L0", cfg: 
             outcome = "success"
             t = (k + 1) * ctl.dt
             break
+    if outcome in ("stalled", "timeout"):
+        # what held the car at the end (last scan): the planner (or its safety filter) refusing while the speed policy
+        # stopped the car on the last accepted plan, or a plan in hand with the emergency check braking, or other
+        # (e.g. stop-line hold, not braking); separate from fail_cause, which lists every cause logged at any replan
+        if last_brake_reason == "safety filter":
+            m["final_cause"] = "filter_refusal"
+        elif last_brake_reason is not None:
+            m["final_cause"] = "planner_refusal"
+        elif emergency:
+            m["final_cause"] = "emergency_check_with_plan"
+        else:
+            m["final_cause"] = "other"
+        m["final_detail"] = (f"planner: {last_brake_reason or 'plan'}; mode {mode}; emergency {emergency}; "
+                             f"stop line {stop_brake} ({stop_state})")
+        if last_chk is not None:              # stall diagnostics (all planners): is the held path truly blocked?
+            ex_e, circ, clr, bel, tp = last_chk
+            ex_true = np.c_[to_frame(from_frame(ex_e[:, :2], bel), tp), ex_e[:, 2] + bel[2] - tp[2]]
+            pins = to_frame(scene.centres, tp) if scene.n else np.zeros((0, 2))
+            if scene.n:
+                tc = box_circle_clearance(ex_true, pins, scene.radii, x_rng, veh.width)
+                m["stall_followed_true_clearance"] = round(float(np.min(tc)), 3)
+            per_circle = np.asarray(clr).min(axis=0)
+            j = int(np.argmin(per_circle))        # the observed circle closest to the held path (the blocker if < margin)
+            if per_circle[j] < sem.margin:
+                cj = from_frame(circ[j:j + 1, :2], bel)
+                cj_true = to_frame(cj, tp)
+                m["stall_circle_offset"] = (round(float(np.hypot(*(pins - cj_true).T).min()), 3) if scene.n
+                                            else float("nan"))
+                m["stall_circle_radius"] = round(float(circ[j, 2]), 3)
     r = EpisodeResult(scene.seed, getattr(planner, "name", "planner"), noise.name, scene.feasible, outcome, t,
                       float(min_clr), flips, peak_lat, peak_jerk, n_replans, n_brake,
                       1000 * plan_time / max(n_replans, 1), np.array(traj) if record else None, records)
