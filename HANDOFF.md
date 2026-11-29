@@ -57,6 +57,10 @@ presets `sem_course_w12` / `sem_course_w14` on the generic track (25 m sector, p
 separately. **Phase 1 (code) done 2026-11-28:** `src/gfsem/sim/sem.py`, `track_loader.py` (optional polyline file),
 distance-based waypoints behind `--waypoints` / `RolloutConfig(mode="distance")`, `eval_corridor.py --scene-preset
 --slow-mode`; existing configs reproduce their logged rows; renders in `reports/lidar_demo/sem_course/renders/`.
+**Phase 2 baselines DONE 2026-11-29 22:15** (`reports/lidar_demo/sem_course/baselines/COMPARISON.md`): opponent
+proposal (a) at every level on both presets (3 ties, see DEVIATIONS); (a)+filter worse than (a) at L3-L4 (filter-only
+stalls); summaries rebuilt after the stalled-column fix. **Waiting for Can: opponent confirmation; Kaggle training.
+Nothing running.**
 **Phase 3 DONE 2026-11-29** (Mac only; Kaggle CPU failed the identity rule: `targets` differ by 8.9e-16): 330/330
 shards in 314 min (069ca0b), 1,254,628 train + 125,029 val frames; memmaps `data/sim_juno/mm_juno_{train,val}`, scene
 index `scenes_juno_{train,val}.npz`; private upload folders `data/kaggle_upload/gfsem-juno-{data,init}` (8.05 GB + 0.04

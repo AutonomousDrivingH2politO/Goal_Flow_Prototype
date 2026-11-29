@@ -84,7 +84,8 @@ class EpisodeResult:
 
     @property
     def correct_brake(self) -> bool:
-        return (not self.feasible) and self.outcome in ("stopped", "timeout")
+        # "stalled": the competition loop's 30 s stall limit (sim/sem.py), the correct end of a no-route scene there
+        return (not self.feasible) and self.outcome in ("stopped", "timeout", "stalled")
 
     def row(self) -> dict:
         d = {k: getattr(self, k) for k in ("seed", "planner", "noise", "feasible", "outcome", "time",

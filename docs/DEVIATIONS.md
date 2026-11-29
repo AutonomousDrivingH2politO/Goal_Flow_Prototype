@@ -1160,6 +1160,37 @@ slow_not_stop with light braking (variant ii), EMX beams: (a)+filter (`observed_
 then the coasting sensitivity run (variant i) for (a)+filter. Reported per preset side by side with the infeasible
 share and door widths. The GoalFlow opponent per preset and level is picked from these runs alone by the existing rule
 and recorded here before any GoalFlow evaluation.
+**Phase 2 baselines done (2026-11-29 22:15):** 12 runs (4 configs x 2 presets x 2500 episodes, teacher x 2, coasting x
+2), all exit 0, 8.5 h, commit 658bf61; `reports/lidar_demo/sem_course/baselines/COMPARISON.md`.
+Layouts (dev seeds, `door_widths_dev.json`): both presets 22/500 oracle-infeasible (4.4%; the same seeds, pins are
+paired by seed), teacher 478/478 feasible; doors per scene 15.9 (w12) / 15.6 (w14), door width p10 / p50 / p90 2.09 /
+3.68 / 5.40 m (w12) and 2.14 / 3.88 / 5.86 m (w14).
+**Summary bug (found by Can) and fix.** The `stalled` column of `summary.md` counted outcomes `stopped` / `timeout`
+(the generic loop's) and missed the competition loop's `stalled` (30 s limit), so it read 0.0 in every preset run;
+`correct_brake` (closed_loop.py) and the "correct brake (no-route)" column had the same omission (0.0% where no-route
+scenes correctly ended stalled), and so did the condition for the stall diagnostics columns. All now use
+("stopped", "timeout", "stalled"); the generic loop never produces "stalled", so earlier results are unaffected. All 12
+summaries were rebuilt from the CSVs (`scripts/resummarise.py`; no reruns; the old ones kept as
+`summary_before_resummarise.md`): only the stalled and no-route columns changed, plus one planning-time max (148.9 ->
+148.8 ms, rounding of plan_times.csv). The w14 coasting run started after the fix and was already correct. The stall
+diagnostics columns stay empty in these CSVs (not recomputable without rerunning).
+**Failure causes.** `fail_cause` lists every cause logged at any replan, not what ended the episode: "lattice found no
+curvature-feasible path in any route corridor" appears in ~60% of successful episodes too, so it does not attribute
+failures. Better attributions in COMPARISON.md: the end state of each stall (almost all stalls end with the planner or,
+for (a)+filter, planner/filter refusing; 1-9 per config end with a plan held by the emergency check), and the paired
+comparison (a)+filter vs (a): filter-only failures (mostly stalls) w12 L4 25 vs 4 (a)-only (McNemar p < 0.001), w14 L4
+13 vs 2 (p = 0.007), w14 L3 6 vs 0 (p = 0.031); not significant at L0-L2. Under slow_not_stop + Juno dynamics
+(a)+filter is therefore *worse* than (a) at L3-L4 (no collisions to prevent: (a) has 0 at every level and preset).
+Coasting vs light braking for (a)+filter: no significant difference at any level (p >= 0.22).
+**Opponent proposal (existing rule, these runs alone; for Can to confirm before any GoalFlow evaluation):** (a) at
+every level on both presets. Ties where the rule does not decide (equal success and collisions): w12 L0 (a) = (b),
+w12 L1 (a) = (b) = (c), w14 L2 (a) = (c); proposed (a) there too (one opponent throughout, never worse than the tied
+configs). Small margins: w14 L0 and L4 (1 scene each over (b)). (c) and (a)+filter reported alongside as before.
+**Diagnostic replay (Can; dev seeds, no config change):** (a)+filter, w12 L4, the first 3 feasible stalled seeds,
+replayed as frozen (reproduces the logged rows exactly) and with the near-field circle memory off (memory_range 0; the
+filter and the emergency check see only this scan's circles): 800060 and 800061 succeed with memory off (22.6 / 24.9 s,
+min true clearance 0.31 / 0.25 m, 0 emergency brakes vs 4 / 1 with memory), 800043 stalls identically with memory on
+or off (33 emergency brakes; memory not involved). `reports/lidar_demo/sem_course/replay_memoff/`. Diagnostic only.
 
 Data-generator integration (competition branch, seed dispatch for scenes 600000-799999, stored sensor position,
 `juno_train` / `juno_val` splits) is written but not run (part 2 held by the stop rule); also written: Kaggle notebook

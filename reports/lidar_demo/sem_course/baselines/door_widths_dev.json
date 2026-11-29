@@ -1,0 +1,41 @@
+{
+ "generic (current generator)": {
+  "scenes": 40,
+  "infeasible_share": 0.025,
+  "pins_mean": 12.68,
+  "gaps_per_scene": 31.35,
+  "door_share": 0.736,
+  "doors_per_scene": 23.07,
+  "door_width_p10_p50_p90": [
+   2.05,
+   3.69,
+   5.37
+  ]
+ },
+ "sem_course_w12": {
+  "scenes": 500,
+  "infeasible_share": 0.044,
+  "pins_mean": 9.98,
+  "gaps_per_scene": 22.79,
+  "door_share": 0.697,
+  "doors_per_scene": 15.88,
+  "door_width_p10_p50_p90": [
+   2.09,
+   3.68,
+   5.4
+  ]
+ },
+ "sem_course_w14": {
+  "scenes": 500,
+  "infeasible_share": 0.044,
+  "pins_mean": 9.99,
+  "gaps_per_scene": 22.6,
+  "door_share": 0.692,
+  "doors_per_scene": 15.63,
+  "door_width_p10_p50_p90": [
+   2.14,
+   3.88,
+   5.86
+  ]
+ }
+}
