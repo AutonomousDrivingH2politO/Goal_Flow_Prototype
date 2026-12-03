@@ -26,8 +26,8 @@ class SceneLite:
 
 
 def scene_record(seed: int) -> dict:
-    from ..sim.scene import generate_scene
-    sc = generate_scene(seed)
+    from .sim_dataset import scene_for_seed
+    sc = scene_for_seed(seed)                    # competition scenes for the Juno-conditions seeds
     t = sc.track
     return dict(seed=seed, kappa=t.kappa, width=t.width, s_min=t.s_min, s_max=t.s_max, s_goal=sc.s_goal,
                 feasible=sc.feasible, centres=sc.centres.astype(np.float32), radii=sc.radii.astype(np.float32),

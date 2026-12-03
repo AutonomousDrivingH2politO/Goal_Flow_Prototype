@@ -74,7 +74,8 @@ class SimFrames(Dataset):
             return self.scene_index.get(seed)
         s = self._scenes.get(seed)
         if s is None:
-            s = generate_scene(int(seed), self.cfg.scene, self.cfg.vehicle)
+            from .sim_dataset import scene_for_seed
+            s = scene_for_seed(int(seed), self.cfg.scene, self.cfg.vehicle)
             if len(self._scenes) > 256:
                 self._scenes.clear()
             self._scenes[seed] = s
@@ -117,7 +118,11 @@ class SimFrames(Dataset):
         k, j = self.index[i]
         a = self.shards[k]
         obs = observation_from_shard(a, j, self.cfg.lidar)
-        bev = rasterize(obs, self.rc)
+        rc = self.rc
+        if "width" in a and float(a["width"][j]) != rc.track_width:    # layout width per frame (Juno-conditions data)
+            from dataclasses import replace as _rp
+            rc = _rp(rc, track_width=float(a["width"][j]))
+        bev = rasterize(obs, rc)
         T, sigs = targets_from_shard(a, j)
         m = 0 if self.driven_only else int(torch.randint(len(T), (1,)).item())
         traj = T[m]

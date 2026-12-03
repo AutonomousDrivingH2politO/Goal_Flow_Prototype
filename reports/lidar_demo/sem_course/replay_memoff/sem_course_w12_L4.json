@@ -1,0 +1,107 @@
+[
+ {
+  "seed": 800043,
+  "logged": {
+   "outcome": "stalled",
+   "time": "73.60000000000001",
+   "min_clearance": "0.5688470658214756",
+   "fail_cause": "lattice found no curvature-feasible path in any route corridor",
+   "emergency_brakes": "33",
+   "time_slow": "4.8",
+   "stop_ok": "True"
+  },
+  "reproduces_logged": true,
+  "memory_on": {
+   "outcome": "stalled",
+   "time": 73.60000000000001,
+   "min_clearance": 0.5688470658214756,
+   "fail_cause": "lattice found no curvature-feasible path in any route corridor",
+   "emergency_brakes": 33,
+   "time_slow": 4.8,
+   "stop_ok": true,
+   "stall_best_true_clearance": null,
+   "stall_blocker_offset": null
+  },
+  "memory_off": {
+   "outcome": "stalled",
+   "time": 73.60000000000001,
+   "min_clearance": 0.5688470658214756,
+   "fail_cause": "lattice found no curvature-feasible path in any route corridor",
+   "emergency_brakes": 33,
+   "time_slow": 4.8,
+   "stop_ok": true,
+   "stall_best_true_clearance": null,
+   "stall_blocker_offset": null
+  }
+ },
+ {
+  "seed": 800060,
+  "logged": {
+   "outcome": "stalled",
+   "time": "43.75",
+   "min_clearance": "0.3573452098445252",
+   "fail_cause": "lattice found no curvature-feasible path in any route corridor",
+   "emergency_brakes": "4",
+   "time_slow": "1.8",
+   "stop_ok": "True"
+  },
+  "reproduces_logged": true,
+  "memory_on": {
+   "outcome": "stalled",
+   "time": 43.75,
+   "min_clearance": 0.3573452098445252,
+   "fail_cause": "lattice found no curvature-feasible path in any route corridor",
+   "emergency_brakes": 4,
+   "time_slow": 1.8,
+   "stop_ok": true,
+   "stall_best_true_clearance": null,
+   "stall_blocker_offset": null
+  },
+  "memory_off": {
+   "outcome": "success",
+   "time": 22.55,
+   "min_clearance": 0.31499432395694493,
+   "fail_cause": "lattice found no curvature-feasible path in any route corridor",
+   "emergency_brakes": 0,
+   "time_slow": 0.9,
+   "stop_ok": true,
+   "stall_best_true_clearance": null,
+   "stall_blocker_offset": null
+  }
+ },
+ {
+  "seed": 800061,
+  "logged": {
+   "outcome": "stalled",
+   "time": "44.25",
+   "min_clearance": "0.3681775392826069",
+   "fail_cause": "lattice found no curvature-feasible path in any route corridor",
+   "emergency_brakes": "1",
+   "time_slow": "0.5",
+   "stop_ok": "True"
+  },
+  "reproduces_logged": true,
+  "memory_on": {
+   "outcome": "stalled",
+   "time": 44.25,
+   "min_clearance": 0.3681775392826069,
+   "fail_cause": "lattice found no curvature-feasible path in any route corridor",
+   "emergency_brakes": 1,
+   "time_slow": 0.5,
+   "stop_ok": true,
+   "stall_best_true_clearance": null,
+   "stall_blocker_offset": null
+  },
+  "memory_off": {
+   "outcome": "success",
+   "time": 24.85,
+   "min_clearance": 0.2519467312909607,
+   "fail_cause": "lattice found no curvature-feasible path in any route corridor",
+   "emergency_brakes": 0,
+   "time_slow": 3.1,
+   "stop_ok": true,
+   "stall_best_true_clearance": null,
+   "stall_blocker_offset": null
+  }
+ }
+]

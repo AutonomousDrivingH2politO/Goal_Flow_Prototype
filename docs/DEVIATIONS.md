@@ -943,6 +943,367 @@ candidate" brakes made worse by the 0.3 s delay; the constant 2.0 m/s run (insta
 (3 m/s; speed out of range). The classical planners are unaffected by either. GoalFlow would need training data at
 Juno's 1.6-2.4 m/s before it could run with the real speed control.
 
+### Juno-conditions track: sem_course, slow_not_stop, GoalFlow retraining (PRE-REGISTERED 2026-11-28, before any data or run)
+
+Research track; (a)+filter stays the car planner. Frozen configs and all earlier results stay untouched. Phases, each
+started only on Can's approval: 1 data generation (+ the code below and the new baselines), 2 training (Kaggle), 3
+evaluation. Every value marked *estimate* is a parameter until confirmed.
+
+**Amendment (consolidated prompt, 2026-11-28; supersedes the phase list above where they differ).** Phases, each
+started only on Can's approval: 0 analysis + pre-registration (this section); 1 track export + loader + sem_course
+scenes + slow_not_stop, with a regression check that existing configs reproduce their logged rows exactly and renders of
+3 scenes on the real track (fixed rule: the first 3 feasible dev seeds at L0, recorded in the folder's RULE.txt); 2 new
+classical baselines (C); 3 GoalFlow data generation (Mac); 4 training (Kaggle, Can runs the notebook); 5 GoalFlow
+evaluation on dev seeds, then (after Can's go) the fresh test range once.
+- **Real track (Silesia Ring).** Source to be exported from the team's Blender model (or the CARLA map's OpenDRIVE file
+  if one exists): centreline and left / right edge polylines with edge type per segment (white line / curb / grass) and
+  width along the track, committed as a versioned polyline file with its source noted (no proprietary model files).
+  **Status at Phase 0: no Blender model or OpenDRIVE file is on this Mac;** the only track files found are recorded GNSS
+  waypoints in the AD-SEM repo near 45.15 N, 8.35 E (not the Silesia Ring; driven paths without edges or widths; not
+  used, not copied). Phase 1 needs the export from Can or a teammate; a Blender export script (`bpy`, centreline + edge
+  curves to the polyline format) is written in Phase 1 for them to run. Until the track exists, the generic track stays
+  the default (earlier results reproduce) and sem_course runs on the generic track are not started. The loader adds a
+  polyline track (Frenet s, d along the centreline; width and edge type per station); the obstacle sector (25-30 m) and
+  the stop line are placed on a straight-enough part of the ring (rule fixed when the polylines exist). Reported once
+  loaded: width range, tightest curvature vs Juno's 9.1 m minimum radius, and whether any curve itself needs more than
+  10 deg steering.
+- **Seed ranges.** C and D(e) name dev seeds 0-499 for evaluation; under the sem_course preset these seed numbers
+  generate new scenes (a scene is a function of preset and seed), so earlier generic-scene results are not reused. Train
+  600000-614999, val 700000-701499, fresh test 500000-500499 (never used). (If Can prefers a separate dev range for the
+  new scenes, 800000-800499 is reserved for it.)
+- **Kaggle (E).** Phase 3 ends with `scripts/prepare_kaggle_upload.py` (copies the memmap dataset, scene index and the
+  seed-0 checkpoint / vocabulary / norm into an upload folder outside git, with a manifest and checksums) and a private
+  notebook `kaggle/train_juno.ipynb` (installs the repo at the training commit from the fork, runs `gfsem.train` with the
+  settings above on cuda with AMP, resumes from the latest checkpoint in /kaggle/working, writes checkpoints and logs
+  every 30 min). Stage A (<= 2 h) + B (<= 3 h) fit one 12 h session. Can uploads the datasets (private), runs the
+  notebook and downloads the outputs into `runs/l2_juno_seed0/`. GPU type, versions and wall time recorded here.
+
+**Amendment 2 (Can, 2026-11-28; source: Can, the two layouts are the options for the event; supersedes the course
+length, width and dev-seed entries above):**
+- **Two presets on the generic track: `sem_course_w12` and `sem_course_w14`.** Obstacle sector 25 m long (fixed;
+  replaces 25-30 m) and 12 m or 14 m wide (the generic track's width). Pin count stays an estimate: 8-12, uniform per
+  seed. Everything else as in A (pins only, radius 0.225 m, height 1.10 m; edge-marker cones; stop line with board and
+  post; 3.5 m stop rule; 30 s stall limit). The real Silesia track stays a later item (not needed for these presets).
+- **New classical baselines (C):** both presets, **dev seeds 800000-800499** x L0-L4 (this resolves the dev-seed
+  question), reported side by side with the share of infeasible layouts and the door-width distribution per preset. The
+  GoalFlow opponent is re-picked **per preset** from these runs alone, before any GoalFlow result.
+- **GoalFlow data and training:** 50/50 mix of the two widths by seed (even seed -> w12, odd seed -> w14), train
+  600000-614999, val 700000-701499.
+- **GoalFlow evaluation (dev 800000-800499) and the final test (500000-500499):** both presets, reported separately.
+
+**Phase 1 implementation and order (Can, 2026-11-28).** Cones confirmed: pins only as obstacles; orange cones only as
+edge markers. Implemented (`src/gfsem/sim/sem.py`; existing code paths unchanged by default):
+- Presets: `sem_scene_config` sets track width 12 / 14 m, sector 25 m, 8-12 pins, no obstacle cones; the generic
+  track's width and curvature range (`track_width`, `kappa_max_track`, `p_straight`) are the parameters. Pins come from
+  the existing generator (same seed -> same pin layout in both presets, so the presets are paired by seed); edge markers
+  (centre 0.27 m outside the edge, 50% of scenes, 1-6), the stop line (0.4-0.6 of the sector) and the stop-sign post +
+  board (6 links of 0.05 m) come from a separate random stream. The LiDAR sees them (`visible_hits` with bottom
+  heights); collisions and the teacher use the pins only (contact with an edge object = track exit).
+- `run_episode_sem`: standing start, Juno valve dynamics with modes nominal / slow / brake (`JunoPolicySpeed`), the
+  slow_not_stop rules, the stop line from the map through the believed pose (target: front bumper 1.0 m before the line,
+  hold 1.0 s; ok if the stop is 0-3.5 m before the line), the 30 s stationary limit (outcome "stalled"), 120 s limit.
+  Emergency-brake circles: the planner's own filter circles ((a)+filter, GoalFlow), the true pins for the teacher, else
+  this scan's `cluster_obstacles`. Metrics per episode: time_slow, dist_slow, emergency_brakes, braking_events,
+  speed_changes, stop_reached, stop_ok, stop_pos, stalled, collision_mode (+ min_clearance, flips as before).
+- Distance-based waypoints behind a flag: `RolloutConfig(mode="distance")` (drive at the current speed, 16 stations
+  over 12 m), `DatasetConfig(waypoints="distance")` (driven and tracked futures resampled by arc length; frames need
+  12 m of future), `gfsem.train --waypoints`, `GoalFlowPlanner(waypoints=...)`. Unit check: executed arc 12.0 m at 1.2 /
+  2.0 / 2.4 m/s.
+- Optional polyline track (`src/gfsem/sim/track_loader.py`): JSON / CSV of centreline, left / right widths and edge
+  types (e.g. a teammate's CARLA export); same interface as the generic track; nothing waits on it.
+- Regression: 7 episodes of frozen configs across the changed paths (corridor, (a)+filter, nofix, juno_bangbang, EMX,
+  goalflow_final constant and juno) reproduce their logged rows exactly; 37 fast tests and the slow planner regression
+  pass. Renders: `reports/lidar_demo/sem_course/renders/` (rule in RULE.txt: first 3 feasible seeds from 800000, L0).
+- **Order swapped (Can):** 2 smoke check -> 3 GoalFlow data + memmap + Kaggle upload folder -> 4 Kaggle training while
+  the Mac runs the full Phase 2 baselines -> 5 opponent per preset recorded before any GoalFlow evaluation.
+- **Smoke check (pre-registered):** seeds 800000-800039 x L0 and L4, both presets, privileged teacher and (a)+filter with
+  slow_not_stop (light braking). Reported: teacher success and collisions, infeasible share, door-width distribution,
+  stop-line stops within 3.5 m, 30 s stalls, time at 4 km/h. **Stop instead of generating data** if the teacher fails on
+  more than a few feasible scenes (more than 2 of the feasible ones per preset and level), or if the stop-line or stall
+  logic misbehaves (a stop outside 0-3.5 m, a stall caused by the stop-line hold, or an episode that never resumes).
+
+**Smoke check result (2026-11-28; `reports/lidar_demo/sem_course/smoke/`): pre-registered stop rule triggered, no data
+generated.** Teacher: 38 / 38 feasible scenes succeed in both presets (the evaluation runs the privileged teacher at L0
+only), no collisions, every stop 0-3.5 m before the line (median 1.14-1.16 m). Infeasible share 2 / 40 in both presets
+(same pin layouts by seed). (a)+filter: w12 L0 38 / 38, L4 38 / 38; w14 L0 34 / 38 with 4 collisions, L4 38 / 38. Three
+problems, all in the new code, none in the frozen configs:
+1. **Edge-fill width (cause of the w14 collisions):** the observed planners (`scfg.track_width`) and GoalFlow's raster
+   (`RasterConfig.track_width`) fill unseen edges with a nominal 12 m width; on the 14 m preset the filled edge lies 2 m
+   inside the real one, so the planner sees a narrower track (w14 L0: 12.3 s per episode at 4 km/h vs 1.2 s on w12).
+   Proposed fix: planners and the raster use the preset's width (known from the event layout); training data carry the
+   width per frame (from the seed's preset).
+2. **Creeping after an emergency stop (all 6 infeasible-scene episodes end in a collision instead of a 30 s stall):**
+   the emergency check uses the stopping distance at the current speed and is skipped below 0.05 m/s, so a stopped car
+   in "slow" mode accelerates again and closes in on the blockage scan by scan until the delayed brake is too late.
+   Proposed fix: check over the stopping distance at max(current speed, 4 km/h), also when stopped, so a blocked path
+   keeps the car stopped (then the 30 s limit ends the episode as a stall: a correct brake on infeasible scenes).
+3. **Stop-line accounting (2 stops "outside 0-3.5 m", at -5.9 and -8.6 m):** any standstill in brake mode before the
+   line was counted as the stop-line stop, including emergency stops. Proposed fix: count it only when the stop-line
+   braking caused it; after an emergency stop the stop-line logic continues.
+**Fixes applied (Can's go, 2026-11-28), first smoke run kept in `reports/lidar_demo/sem_course/smoke_v1/`:** (1) the
+corridor planners get the preset's scene config and GoalFlow's raster the preset's width (`eval_corridor.py`); training
+data carry the layout width per frame (`width` in the shards, used when rasterising in `SimFrames`); (2) the emergency
+check runs over the stopping distance at max(current speed, 4 km/h), also when stopped (the stop-line braking still uses
+the current speed); (3) a standstill counts as the stop-line stop only when the stop-line logic caused it; the logic
+keeps running after an emergency stop. Braking events are split into speed-policy light braking
+(`light_brake_events`), emergency brakes (`emergency_brakes`) and stop-line stops (`stopline_brakes`); `braking_events`
+stays the total of actuator onsets. Regression after the fixes: the 7 frozen-config episodes reproduce their logged
+rows exactly, 37 fast tests and the slow planner regression pass (the stored sensor position is rounded back from
+float32 so shards rebuild the exact mount).
+**Lessons for the AD-SEM port:** the track width is a per-event parameter (12 or 14 m here), not a constant, wherever an
+unseen edge is filled; and the emergency check must stay active at standstill, over the distance the car needs at its
+creep speed, or a stopped car closes in on a blockage scan by scan.
+
+**Smoke rerun after the fixes (2026-11-28; `reports/lidar_demo/sem_course/smoke/`): passes the pre-registered rule.**
+Teacher 38 / 38 feasible scenes in both presets (L0), no collisions; infeasible scenes end as 30 s stalls (correct
+brakes), no longer collisions; every recorded stop 0-3.5 m before the line (the misses are infeasible scenes that stall
+before reaching it); no stall caused by the stop-line hold, every episode resumed after its stop (stalls on feasible
+scenes come after resuming: (a)'s own near-field failures in front of a pin row, then the emergency brake holds). Success /
+collisions / stalls of 38 feasible, (a)+filter: w12 L0 38 / 0 / 0, L4 36 / 0 / 2; w14 L0 37 / 0 / 1, L4 36 / 0 / 2. Time at
+4 km/h 0.9-2.2 s per episode; per episode light brakes 0.6-11, emergency brakes 0.05-0.25, stop-line stops 1.3-1.5.
+Door widths (`door_widths.json`, sector gaps >= 1.665 m): generic 23.1 doors per scene (median width 3.69 m, 2.5%
+infeasible), w12 14.9 (3.68 m, 5%), w14 15.2 (3.84 m, 5%).
+
+**Part 2, generator check (seeds 600000-600004; `reports/lidar_demo/sem_course/data_check/`):** all 5 feasible, teacher
+success, stop-line stop ok (1.04-1.15 m before the line); targets exactly 12.0 m (16 points); teacher speed while moving
+median 2.0 m/s, p95 2.4, max 2.45 (p5 0.6-0.75 from the standing start and the stop); recovery frames 25-31% (target
+30%; existing data 28.7%); modes per frame 1.11 and multi-mode frames 10.6% pooled (existing data 1.15 / 12.4%). Frames
+per scene 82-101 (existing 44: slower speed, standing start, stop), so the data per seed is ~3.5 x larger: 0.23 GB per
+1,000 seeds compressed (EMX 1501-ray scans), ~3.8 GB for train + val, ~1.4 M frames.
+**Profile (cProfile, 5 seeds, 58 s single process; one-scene split):** lattice search 71% of the time, almost all in
+`CollisionWorld.clearance`; inside it the track-edge exit test (KD-tree nearest-point queries for the 4 footprint
+corners of every candidate pose against both edge polylines, ~21.6 M queries per scene) takes 55% of all generation
+time; obstacle clearance 9%, route A* 9%, LiDAR ray casting 2%, scene generation / oracle 9% (half of it the check
+script's own second scene build), I/O negligible. **Proposed (not implemented):** a pre-check per pose: query the edge
+trees once for the footprint centre and skip the 4-corner test when the centre is farther from every edge point than
+the footprint's half-diagonal + the edge resampling step + 0.1 m (no corner can then be outside); the full test runs
+only near the edges. Equivalence check: the same 5 seeds regenerated must give byte-identical shards
+(`scripts/compare_shards.py`), plus old-vs-new clearance arrays on 10^5 random poses. Expected: edge part ~3-4 x faster,
+whole generator ~1.6-1.8 x (one scene 9.1 s -> ~5.5 s). Full generation without it: ~10.8 s per scene single process,
+~49 CPU-hours for 16,500 scenes, ~8.5-9 h at 6 workers on the Mac.
+
+**Edge pre-check implemented (Can's go, 2026-11-28; `CollisionWorld(edge_precheck=True)`, used only for the privileged
+teacher's true track edges).** Per pose one edge query at the footprint centre; the 4-corner exit test runs only if the
+centre is outside an edge or within half-diagonal + edge step + 0.1 m of it. Acceptance: old vs new clearance on 100,001
+random poses (5 generic + 3 x 2 preset scenes, both inflations; half of the poses within 2.5 m of an edge or beyond it):
+0 mismatches; the 5 seeds 600000-600004 regenerate identical shards (every array equal, NaN patterns included);
+generator 51.7 s -> 32.0 s for the 5 seeds (1.6 x). A first version applied it to every planner and broke the
+regression (observed edges are noisy polylines where the nearest-point side test is not consistent: (a)+filter seed
+11 L4 changed, slow regression failed); restricted to privileged mode, all checks pass again: 5 frozen observed
+episodes and 3 logged teacher episodes reproduce exactly, 37 fast tests and the slow planner regression pass.
+`scripts/compare_shards.py` treats equal NaNs (rays without a return) as equal.
+
+**Phase 3 started (Can's go, 2026-11-29 00:16):** Mac, commit 069ca0b, `scripts/run_phase3_data.sh` (juno_train
+600000-614999 = shards 0-299, then juno_val 700000-701499 = shards 0-29; 6 workers; resumable; lock
+`data/sim_juno/RUNNING.lock`; platform "mac" per shard in `data/sim_juno/manifest.jsonl`). Decision rule for Kaggle (Can):
+identity check fails -> Mac only; Kaggle only if it brings the total wall time below ~3 h together with the Mac, and then
+only on shard ranges the Mac has not reached. After generation: `prepare_training.py --root data/sim_juno --splits
+juno_train,juno_val --scenes --memmap`, `scripts/prepare_kaggle_upload.py` (two private datasets: data, init; manifest
+with SHA-256), notebook `kaggle/train_juno.ipynb`.
+**Training setup (pre-registered settings, D(c)):** `gfsem.train --init runs/l2_full_seed0` (new option: vocabulary and
+normaliser kept from the seed-0 run, all weights loaded from its goalflow_B_best.pt; checked on 2 CPU steps: vocabulary
+identical, ADE 0.152 m after init) `--waypoints distance --stages A,B --hours-A 2.0 --hours-B 3.0 --bs 64 --accum-A 2
+--lr 3e-4 --wd 0.01 --w5 0.1 --eval-minutes 30 --patience 4 --ckpt-minutes 30 --resume`. Kaggle environment fixed to
+the Mac's numeric libraries: numpy 1.26.4, scipy 1.15.3, OpenCV 4.11.0.86 (headless; the raster uses cv2.fillPoly /
+cv2.line); PyTorch = Kaggle's CUDA build (Mac: torch 2.14.1 on MPS, Python 3.10.13); the notebook prints Python, library
+versions and GPU; all recorded here after the run.
+**Kaggle data test and decision (2026-11-29, Can's 30-min run, commit 069ca0b, 4 CPUs):** 6 shards in 30 min, 50,179
+frames/h (Mac: ~250,000 frames/h with 6 workers), 0.22 GB per 1000 seeds. Identity check on seeds 600000-600002 vs the
+Mac: all keys bitwise equal except `targets` (max |diff| 8.9e-16, float64 rounding; NaN pattern equal), so not
+byte-identical -> decision rule: **Mac only**. (Throughput alone would also rule it out: at the time of the result the
+Mac had ~95 min left, which no Kaggle share could shorten meaningfully.) Cause of the rounding difference, as far as
+seen: the Kaggle image runs Python 3.13 with numpy 2.1.3 preinstalled; the pinned numpy 1.26.4 has no Python 3.13 wheel
+and was built from source (the workers' tracebacks show numpy 1.x paths, while the notebook's version line printed
+the kernel's already-imported 2.1.3). Consequence for training: `kaggle/train_juno.ipynb` now builds a Python 3.10 venv
+with uv and installs the Mac's exact versions (numpy 1.26.4, scipy 1.15.3, OpenCV 4.11.0.86 headless, PyYAML 6.0.4,
+matplotlib 3.10.9, torch 2.14.1 from PyPI = CUDA build); training and the version print run with the venv's Python,
+not the image's.
+**Two GPUs (Can, 2026-11-29: Kaggle GPU T4 x2).** `gfsem.train` runs data-parallel when launched with
+`python -m torch.distributed.run --standalone --nproc_per_node 2` (one process per GPU, NCCL, CUDA AMP as before). Same
+pre-registered settings: effective batch 64 per optimizer step (each rank 32 frames; stage A's accum 2 becomes one
+32-frame micro-batch per rank, i.e. the same micro-batch size and BatchNorm batch as on one GPU; stage B 32 per rank
+instead of one 64-frame batch, with perception and its BatchNorm frozen), AdamW 3e-4, cosine over the step total fitted
+to the same hour budgets (A 2.0 h, B 3.0 h), evaluation every 30 min on validation, patience 4, same selection
+metrics. Mechanism: gradients are averaged over the ranks in one all-reduce before GradScaler unscaling and clipping
+(every loss is a per-sample mean, so the average of the two half-batch gradients equals the 64-frame gradient; an
+inf/NaN reaches both ranks, so a skipped step is skipped on both); BatchNorm running statistics are averaged after each
+step; the training split is divided by a DistributedSampler (new split every epoch); flow noise and goal dropout use
+seed + rank; weights are broadcast from rank 0 at the start of each stage. Rank 0 alone evaluates, logs, saves, and
+decides the step total, evaluation and checkpoint times and early stopping (broadcast to rank 1). Chosen over
+DistributedDataParallel / DataParallel because training calls the model's parts stage by stage (perceive, scorer,
+flow loss) rather than `forward`, which both wrappers need to hook into. With two GPUs more steps fit the same hour
+budgets; that is the only intended difference. The log prints the visible GPUs and each GPU's peak memory after 20
+steps. Data loading: 2 workers and 1 thread per rank (Kaggle has 4 CPUs). Check before the run:
+`scripts/check_ddp_equivalence.py` compares two CPU ranks (gloo) with the single-device gradient (stage A accum 2,
+stage B) on a fixed batch from the seed-0 weights. **Result (2026-11-29):** 16-frame batch from the old validation
+memmap: stage A 4,676,610 gradient entries, max |diff| 0.0; stage B 5,442,050 entries, max |diff| 0.0 (bit-identical;
+`reports/lidar_demo/sem_course/ddp_check/result.txt`). A first version showed 7.7e-4 in stage B because the test ran
+stage A first in train mode, which updates the BatchNorm running statistics differently on the two paths (twice on one
+device, once per half per rank) and stage B reads them frozen; the test now starts each stage from the seed-0 weights.
+End-to-end `gfsem.train` on 2 CPU ranks (gloo, old validation data, A and B with 24 steps each): runs, evaluates and
+saves on rank 0; `--resume` skips finished stages; early stop and the time-budget step total are taken by both ranks
+(both stop at the same step); single-device run unchanged in behaviour; 37 fast tests pass. On Kaggle the per-GPU
+memory line confirms both T4s are used.
+**Phase 3 data generation done (2026-11-29 05:31):** 330/330 shards (juno_train 0-299, juno_val 0-29), Mac only,
+commit 069ca0b, 6 workers, 314 min wall time, 3.3 GB of shards, 1,254,628 train + 125,029 val frames, no errors; platform "mac" for every shard in
+`data/sim_juno/manifest.jsonl`.
+**Phase 2 baselines: pre-registration amendment (Can, 2026-11-29, before the run).** Beam pattern: **EMX 0.08 deg
+horizontal step on top of each level's L0-L4 noise** (`eval_corridor.py --beams emx`), for every planner here and for
+the later GoalFlow evaluation, so both match the training data and the real sensor (the plain L0-L4 ladder keeps its
+0.2 deg step). Check: with `--beams default` the new option reproduces the smoke run's (a)+filter rows exactly (w14,
+L4, seeds 800000-800011: every outcome, clearance and stop metric equal; only planner wall time and the `speed_mode` label
+differ, the preset path always drives juno_bangbang); with `--beams emx` outcomes change (1 stall fewer of 12).
+Runs (`scripts/run_phase2_baselines.sh`, Mac, 6 workers, one config at a time, `reports/lidar_demo/sem_course/
+baselines/<preset>_<config>/`): dev seeds 800000-800499 x L0-L4, both presets (w12, w14), roof mount, juno_bangbang,
+slow_not_stop with light braking (variant ii), EMX beams: (a)+filter (`observed_stubfix_filter`), (a)
+(`observed_stubfix`), (b) (`observed_l3`), (c) (`observed_l3_noedge`), the privileged teacher (L0; infeasible share),
+then the coasting sensitivity run (variant i) for (a)+filter. Reported per preset side by side with the infeasible
+share and door widths. The GoalFlow opponent per preset and level is picked from these runs alone by the existing rule
+and recorded here before any GoalFlow evaluation.
+**Phase 2 baselines done (2026-11-29 22:15):** 12 runs (4 configs x 2 presets x 2500 episodes, teacher x 2, coasting x
+2), all exit 0, 8.5 h, commit 658bf61; `reports/lidar_demo/sem_course/baselines/COMPARISON.md`.
+Layouts (dev seeds, `door_widths_dev.json`): both presets 22/500 oracle-infeasible (4.4%; the same seeds, pins are
+paired by seed), teacher 478/478 feasible; doors per scene 15.9 (w12) / 15.6 (w14), door width p10 / p50 / p90 2.09 /
+3.68 / 5.40 m (w12) and 2.14 / 3.88 / 5.86 m (w14).
+**Summary bug (found by Can) and fix.** The `stalled` column of `summary.md` counted outcomes `stopped` / `timeout`
+(the generic loop's) and missed the competition loop's `stalled` (30 s limit), so it read 0.0 in every preset run;
+`correct_brake` (closed_loop.py) and the "correct brake (no-route)" column had the same omission (0.0% where no-route
+scenes correctly ended stalled), and so did the condition for the stall diagnostics columns. All now use
+("stopped", "timeout", "stalled"); the generic loop never produces "stalled", so earlier results are unaffected. All 12
+summaries were rebuilt from the CSVs (`scripts/resummarise.py`; no reruns; the old ones kept as
+`summary_before_resummarise.md`): only the stalled and no-route columns changed, plus one planning-time max (148.9 ->
+148.8 ms, rounding of plan_times.csv). The w14 coasting run started after the fix and was already correct. The stall
+diagnostics columns stay empty in these CSVs (not recomputable without rerunning).
+**Failure causes.** `fail_cause` lists every cause logged at any replan, not what ended the episode: "lattice found no
+curvature-feasible path in any route corridor" appears in ~60% of successful episodes too, so it does not attribute
+failures. Better attributions in COMPARISON.md: the end state of each stall (almost all stalls end with the planner or,
+for (a)+filter, planner/filter refusing; 1-9 per config end with a plan held by the emergency check), and the paired
+comparison (a)+filter vs (a): filter-only failures (mostly stalls) w12 L4 25 vs 4 (a)-only (McNemar p < 0.001), w14 L4
+13 vs 2 (p = 0.007), w14 L3 6 vs 0 (p = 0.031); not significant at L0-L2. Under slow_not_stop + Juno dynamics
+(a)+filter is therefore *worse* than (a) at L3-L4 (no collisions to prevent: (a) has 0 at every level and preset).
+Coasting vs light braking for (a)+filter: no significant difference at any level (p >= 0.22).
+**Opponent (existing rule, these runs alone) — CONFIRMED by Can 2026-11-29, before any GoalFlow evaluation:** (a) at
+every level on both presets, ties included. Ties where the rule does not decide (equal success and collisions): w12 L0 (a) = (b),
+w12 L1 (a) = (b) = (c), w14 L2 (a) = (c); proposed (a) there too (one opponent throughout, never worse than the tied
+configs). Small margins: w14 L0 and L4 (1 scene each over (b)). (c) and (a)+filter reported alongside as before.
+**Open question (not a decision; Can 2026-11-29):** under Juno conditions (slow_not_stop, juno_bangbang, EMX beams)
+(a)+filter stalls significantly more than (a) at L3-L4, with no collisions for the filter to prevent ((a) has none).
+Whether the car planner drops the filter is decided on the test seeds (500000-500499), by a rule written here before
+those runs. No planner config is changed until then.
+**New per-episode fields before any GoalFlow evaluation (Can, 2026-11-29; bookkeeping only, behaviour unchanged).**
+In the competition loop (`sim/sem.py`), for outcomes stalled / timeout:
+- `final_cause`: what held the car at the end (last scan), separate from `fail_cause` (which lists every cause logged
+  at any replan): `filter_refusal` (last planner result a brake by the safety filter), `planner_refusal` (any other
+  brake: under slow_not_stop the car then follows the last accepted plan and the speed policy stops it),
+  `emergency_check_with_plan` (plan in hand, emergency check braking), `other` (e.g. stop-line hold, not braking);
+  `final_detail` gives the planner's last brake reason, mode, emergency and stop-line state.
+- Stall diagnostics for every planner: `stall_followed_true_clearance` (true clearance, Juno's box vs the true pins,
+  of the held path over the emergency check's stopping distance at the last scan; >= 0.12 m means the observed circles
+  blocked a truly clear path), `stall_circle_offset` / `stall_circle_radius` (the observed circle that blocked it:
+  distance to the nearest true pin, radius). GoalFlow's own candidate diagnostics (`stall_best_true_clearance`,
+  `stall_blocker_*`) now also fill on `stalled` (condition fixed earlier today); before, they never applied to the
+  classical planners at all.
+Check (`reports/lidar_demo/sem_course/smoke_final_cause/`, (a), w12 L4, 20 dev seeds: (a)'s 7 feasible failures + the
+13 lowest other seeds): every logged column reproduces the baseline rows except `correct_brake` on no-route seed 800000
+(now True, the earlier fix); 4 stalls, all `planner_refusal` with the emergency check braking; held-path true
+clearance -0.007 (800000, no route) / -0.335 (800292): truly blocked; 0.325 (800169) / 0.236 (800433): truly clear, held
+by an observed circle 1.11 m / 0.43 m from the nearest pin; exits and successes leave the fields empty. 37 fast tests
+pass.
+**Diagnostic replay (Can; dev seeds, no config change):** (a)+filter, w12 L4, the first 3 feasible stalled seeds,
+replayed as frozen (reproduces the logged rows exactly) and with the near-field circle memory off (memory_range 0; the
+filter and the emergency check see only this scan's circles): 800060 and 800061 succeed with memory off (22.6 / 24.9 s,
+min true clearance 0.31 / 0.25 m, 0 emergency brakes vs 4 / 1 with memory), 800043 stalls identically with memory on
+or off (33 emergency brakes; memory not involved). `reports/lidar_demo/sem_course/replay_memoff/`. Diagnostic only.
+
+Data-generator integration (competition branch, seed dispatch for scenes 600000-799999, stored sensor position,
+`juno_train` / `juno_val` splits) is written but not run (part 2 held by the stop rule); also written: Kaggle notebook
+`kaggle/gen_juno_data.ipynb`, `scripts/gen_seed_shard.py` / `compare_shards.py` (identity check), `--shards` /
+`--platform` in `gen_sim_dataset.py` (platform per shard, OS and architecture only), `scripts/door_widths.py`,
+`scripts/check_juno_data.py`.
+
+**Phase 0 finding (mechanism, confirmed).** Waypoints are time-based: targets are the teacher's driven future, 16 poses
+at 0.25 s at the scene's 3 m/s (`DatasetConfig.horizon_dt`, `track_future`), and the rollout drives each candidate at
+its own timestamps with the speed from its spacing (`models/rollout.py`). Diagnostic replay (`scripts/diagnose_speed_
+mechanism.py`, goalflow_final, dev seeds 0-5 at L0; per-scan medians): at 3.0 m/s executed path 11.94 m, raw sample
+11.94 m, selected goals 11.92 m, brake rate 4.8%; at 2.0 m/s executed 7.91 m, raw 9.35 m, selected goals 8.48 m, brake
+rate 10.1%. The goal vocabulary's endpoints sit at 11.62-11.98 m (10th-90th percentile; median 11.88 m), so at 2 m/s
+the scorer is pushed to the vocabulary's rare short tail and the executed paths are a third shorter, below the ~10 m a
+10 deg car needs to change lane around a pin. The 0.3 s brake-delay collisions are separate (follow-up 3).
+
+**A. Scene preset `sem_course`** (source: Shell Eco-marathon 2026 Autonomous Competition Rules, Chapter IV, Art.
+406-408; Chapter II not yet published):
+- Obstacles: blue inflatable pins only, radius 0.225 m, height 1.10 m (the rules' 0.45 m diameter; identical to the
+  simulator's bollards, so earlier results remain valid for obstacle size). Static. No cones as obstacles.
+- Course length 25-30 m and 8-12 pins, uniform per seed (*estimates*); track width 12 m (*estimate*). Placement rules
+  otherwise as the current generator (rows / scatter / wall, min spacing, edge keep-out, ~5% no-route scenes);
+  feasibility by the privileged teacher (oracle). Door rule unchanged: gap - 2r >= 1.165 + 0.5 m, i.e. >= 2.115 m
+  between pin centres.
+- Edge markers: orange cones on or outside the edge only (never inside), in a share of scenes (where the line would be
+  unclear and at the track exit); boundary, not obstacles (contact = track exit). Placement: 0-6 per scene at the
+  edge (*estimate*), cone geometry as before.
+- Stop line: one per scene at a fixed fraction of the course (uniform 0.4-0.6 of the field length, *estimate*), with a
+  stop sign on a yellow board at the side: post (radius 0.03 m, ground to board top) outside the edge plus a 0.6 m wide
+  board whose lower edge is 0.5-1.0 m above the track (uniform) and 0.6 m tall. Simulator change: obstacles get a
+  bottom height (default 0), and a beam hits an obstacle only if its height at that range lies between bottom and top
+  (pins and cones unchanged). The board is modelled as a chain of 0.05 m circles; it has no camera class of its own
+  (label "other"), so perception and the filter are tested against a non-pin trackside object.
+- Mandatory stop: the car must stop completely within 3.5 m before the stop line, then continue (rule). All planners get
+  the same stop-line behaviour from the speed policy (B): target the stop, hold 1.0 s stationary, resume.
+- Stall limit: an episode fails if the car is stationary for more than 30 s at any point (rule 407f); this replaces the
+  40 s timeout for these scenes, and the mandatory stop counts toward it. Overall episode time limit 120 s.
+- Report before any planner run: share of infeasible scenes and the distribution of door widths, sem_course vs the
+  current generator (dev seeds 0-499).
+
+**B. Speed policy `slow_not_stop`** (all planners: classical, (a)+filter, GoalFlow; with juno_bangbang dynamics):
+- Safe plan with full margin -> nominal speed (the 6-8 km/h valve band).
+- Uncertain (the planner would brake: the filter rejects the new plan, no safe candidate, or no route found) -> target
+  4 km/h (1.11 m/s), keep following the last accepted plan (or the track direction if there is none), keep replanning.
+- Brake only if the executed path of the plan being followed (simulated at the current speed) comes within 0.12 m of an
+  observed obstacle circle inside the stopping distance at the current speed (v * (0.1 s scan + 0.3 s brake delay) +
+  v^2 / (2 * 3.0 m/s^2)). Planners without their own circle set ((a), (b), (c)) use `cluster_obstacles` of the scan.
+- Slowing from 8 to 4 km/h, two variants, both reported: (i) coasting with the valve closed (0.1 m/s^2, *assumption*;
+  ~11 s and ~18 m from 2.22 to 1.11 m/s) and (ii) light braking (0.5 m/s^2, *assumption*; ~2.2 s and ~3.7 m). Primary
+  = (ii); (i) as a sensitivity run for (a)+filter.
+- Metrics added: time and distance at 4 km/h; minimum true clearance per episode (p5 over episodes); emergency brakes
+  per episode; collisions split by speed level (nominal / slow / braking); braking events and speed changes per episode
+  (energy proxy: the competition is scored on efficiency); stop-line stop within 3.5 m (yes/no); stall-limit failures.
+
+**C. New baselines (before any GoalFlow result):** dev seeds 0-499 x L0-L4 with sem_course + slow_not_stop (variant ii)
++ roof mount + juno_bangbang: (a), (b), (c), (a)+filter (memory fix, as frozen). The per-level opponent for GoalFlow is
+re-picked from these runs alone by the existing rule (best classical config per level) and recorded here before any
+GoalFlow run under these conditions.
+
+**D. GoalFlow retraining:**
+- (a) Parameterisation: **distance-based** waypoints: 16 points at equal arc length over 12 m (0.75 m spacing) along the
+  teacher's driven path; speed handled separately (the speed policy commands speed; the rollout drives every candidate
+  at the commanded speed and returns executed positions at the same arc-length stations). Reasons: path geometry no
+  longer depends on speed, so 1.6-2.4 m/s and the 4 km/h slow mode see the same ~12 m horizon; the existing vocabulary
+  (endpoints at 11.6-12.0 m) stays valid, so the goal scorer and vocabulary need no rebuild. Rejected: time-based with a
+  1.6-2.4 m/s speed range, which makes goal distance speed-dependent (8-10 m paths at 2 m/s) and needs a rebuilt,
+  speed-conditioned vocabulary.
+- (b) Data: sem_course scenes, roof mount, EMX beam pattern (0.08 deg steps) with the L0-L4 noise mix as before (L0 15,
+  L1 25, L2 25, L3 20, L4 15%), teacher driving with juno_bangbang under slow_not_stop (speeds 1.1-2.45 m/s), stops at
+  the stop line, recovery frames as before (p 0.3, 1.0 m / 15 deg). New seeds: train 600000-614999 (300 shards x 50
+  scenes), val 700000-701499 (30 shards); output `data/sim_juno/` (the 100000+/200000+ files are not reused or
+  overwritten). Dev evaluation seeds 0-499 (sem_course); fresh test 500000-500499.
+- (c) Training: initialise encoder, goal scorer (incl. vocabulary and norm) and generator from
+  `runs/l2_full_seed0`; nothing is re-initialised (the parameterisation keeps the 16 x 2 output and the ~12 m endpoints);
+  fine-tune all weights. Output `runs/l2_juno_seed0` (seed0 never overwritten). Settings as the seed-0 run (AdamW 3e-4
+  cosine, wd 0.01, bs 64, accum-A 2, vocab 1024, w5 0.1) except budgets: stage A at most 2.0 h, stage B at most 3.0 h of
+  GPU time, eval every 30 min, early stop after 4 evaluations without improvement (patience 4), best checkpoint by the
+  existing metrics (A: l_goal; B: ADE_driven). No regression baseline. Compute: Kaggle GPU, CUDA AMP (torch.autocast
+  fp16 + GradScaler, as `gfsem.train` already does on CUDA); checkpoints and logs every 30 min to /kaggle/working;
+  resume from the latest checkpoint. Data and weights as PRIVATE Kaggle datasets only. GPU type, versions and wall time
+  recorded here after the run.
+- (d) Earlier braking, one change tested alone: a soft clearance critic on the circle set, -1.0 * clamp((0.25 - d) /
+  0.25, 0, 1) with d the box-to-circle distance along the executed path (same form as the edge critic, weight 1.0, no
+  normalisation), so GoalFlow prefers candidates with margin instead of keeping 0.12 m paths until they are rejected at
+  the last moment. The 0.12 m filter stays. Tested alone on dev seeds 0-99 x L0 / L2 / L4 vs the retrained model
+  without it; acceptance: collisions do not rise AND emergency brakes or stalls drop.
+- (e) Evaluation: dev seeds 0-499 x L0-L4, roof mount, juno_bangbang, slow_not_stop (ii), sem_course, vs (a)+filter and
+  the re-picked opponent under the same conditions (McNemar per level). Fresh test range 500000-500499, never touched,
+  used once at the end for the frozen retrained config and the baselines.
+
 ### Real-stack note: near-field visibility of the EMX (2026-11-25)
 
 With the sensor at the front axle (1.60 m ahead of the rear axle, 1.10 m high, pitched 7 deg down, lower beam

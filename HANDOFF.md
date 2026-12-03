@@ -51,6 +51,29 @@ pre-registered. **Running (approved): final test-seed run**, seeds 400000-400499
 94.9 / 93.2 / 91.3 / 86.0 %; goalflow_final: collisions 0 / 0 / 0 / 0.2 / 0.2 %, success 87.9 / 89.0 / 86.3 / 81.0 /
 73.4 %, below the opponent, (c) (except L4, n.s.) and (a)+filter at every level.
 
+**Juno-conditions track (research; PR #7; plan in DEVIATIONS "Juno-conditions track", Amendment 2 status):**
+presets `sem_course_w12` / `sem_course_w14` on the generic track (25 m sector, pins only, edge-marker cones, stop line
++ board, 30 s stall limit), `slow_not_stop` for every planner, dev seeds 800000-800499, both presets reported
+separately. **Phase 1 (code) done 2026-11-28:** `src/gfsem/sim/sem.py`, `track_loader.py` (optional polyline file),
+distance-based waypoints behind `--waypoints` / `RolloutConfig(mode="distance")`, `eval_corridor.py --scene-preset
+--slow-mode`; existing configs reproduce their logged rows; renders in `reports/lidar_demo/sem_course/renders/`.
+**Phase 2 baselines DONE 2026-11-29 22:15** (`reports/lidar_demo/sem_course/baselines/COMPARISON.md`): opponent
+proposal (a) at every level on both presets (3 ties, see DEVIATIONS); (a)+filter worse than (a) at L3-L4 (filter-only
+stalls); summaries rebuilt after the stalled-column fix. **Waiting for Can: opponent confirmation; Kaggle training.
+Nothing running.**
+**Phase 3 DONE 2026-11-29** (Mac only; Kaggle CPU failed the identity rule: `targets` differ by 8.9e-16): 330/330
+shards in 314 min (069ca0b), 1,254,628 train + 125,029 val frames; memmaps `data/sim_juno/mm_juno_{train,val}`, scene
+index `scenes_juno_{train,val}.npz`; private upload folders `data/kaggle_upload/gfsem-juno-{data,init}` (8.05 GB + 0.04
+GB, SHA-256 manifest; replace KAGGLE_USERNAME before a CLI upload). Training: `kaggle/train_juno.ipynb` (Python 3.10
+venv with the Mac's versions; GPU T4 x2, training commit 75f6019, one process per GPU, effective batch 64; gradient equivalence checked, max
+diff 0.0). **Next: Can uploads the datasets and runs the notebook; Mac runs the full Phase 2 baselines after Can's go.
+Nothing running.**
+Earlier: **smoke check 2026-11-28: stop rule triggered** (DEVIATIONS "Smoke check result": edge-fill width 12 m on the 14 m
+preset, creeping after emergency stops, stop-line accounting); fixes proposed, waiting for Can; data generation held.
+**Next (approved order, each stops for review):** 2 smoke check (teacher + (a)+filter, seeds 800000-800039 x L0/L4,
+both presets) -> 3 data generation + memmap + Kaggle upload folder -> 4 Kaggle training while the Mac runs the full
+baselines -> 5 opponent per preset recorded before any GoalFlow evaluation. Nothing running.
+
 **Follow-ups DONE 07:56 (DEVIATIONS "Follow-up results"):** nofix not ported (2 vs 1 collisions pooled, L3 1 vs 0;
 within noise, rule applied as registered); (a)+filter and nofix unaffected by juno_bangbang (0 collisions); GoalFlow
 juno: collisions from the brake delay (delay 0: 32 -> 1), success collapse from the speed below its 3 m/s training speed.

@@ -78,12 +78,17 @@ def parse_seeds(s: str) -> list[int]:
 
 
 @lru_cache(maxsize=4)
-def _scene(seed: int):
+def _scene(seed: int, preset: str | None = None):
+    if preset:                                           # competition presets (sim/sem.py)
+        from gfsem.sim.sem import generate_sem_scene
+        return generate_sem_scene(seed, preset)
     from gfsem.sim.scene import generate_scene
     return generate_scene(seed)
 
 
 _GF = None
+_PRESET = [None]                                         # scene preset of this run (for the summary)
+_SCFG = [None]                                           # scene config for the planners (preset width; None = default)
 LAMBDA3 = 1.29    # from the spread replay (median best-vs-3rd goal-group gap), DEVIATIONS 2026-11-27
 
 
@@ -125,37 +130,37 @@ def make_planner(name: str):
     from gfsem.planners.corridor_lattice import LatticeCorridorPlanner, l3_config
     from gfsem.sim.closed_loop import CorridorObserved, CorridorPrivileged
     if name == "teacher":
-        return CorridorPrivileged(LatticeCorridorPlanner(mode="privileged"), name)
+        return CorridorPrivileged(LatticeCorridorPlanner(scfg=_SCFG[0], mode="privileged"), name)
     if name == "observed":            # pre-L3 planner (reproduces 50e9ad9)
-        return CorridorObserved(LatticeCorridorPlanner(mode="observed"), name)
+        return CorridorObserved(LatticeCorridorPlanner(scfg=_SCFG[0], mode="observed"), name)
     if name == "observed_stubfix":    # config (a): pre-L3 + goal-line stub fix (A6)
-        return CorridorObserved(LatticeCorridorPlanner(mode="observed", cfg=CorridorConfig(goal_cut_guard=1.0)), name)
+        return CorridorObserved(LatticeCorridorPlanner(scfg=_SCFG[0], mode="observed", cfg=CorridorConfig(goal_cut_guard=1.0)), name)
     if name == "observed_stubfix_filter":   # (a) + GoalFlow's safety filter and near-field memory (DEVIATIONS)
         from gfsem.planners.safety_wrap import FilteredObserved
-        return FilteredObserved(LatticeCorridorPlanner(mode="observed", cfg=CorridorConfig(goal_cut_guard=1.0)), name)
+        return FilteredObserved(LatticeCorridorPlanner(scfg=_SCFG[0], mode="observed", cfg=CorridorConfig(goal_cut_guard=1.0)), name)
     if name == "observed_stubfix_filter_nofix":   # (a)+filter with the plain running-mean memory (follow-up 1)
         from gfsem.planners.safety_wrap import FilteredObserved
-        return FilteredObserved(LatticeCorridorPlanner(mode="observed", cfg=CorridorConfig(goal_cut_guard=1.0)), name,
+        return FilteredObserved(LatticeCorridorPlanner(scfg=_SCFG[0], mode="observed", cfg=CorridorConfig(goal_cut_guard=1.0)), name,
                                 mem_fix=False)
     if name == "observed_l3":         # config (b): stub fix + approved L3 set, no time budget
-        return CorridorObserved(LatticeCorridorPlanner(mode="observed", cfg=CorridorConfig(goal_cut_guard=1.0),
+        return CorridorObserved(LatticeCorridorPlanner(scfg=_SCFG[0], mode="observed", cfg=CorridorConfig(goal_cut_guard=1.0),
                                                        lcfg=l3_config()), name)
     if name == "observed_l3_noedge":  # config (c): (b) without edge memory (fair vs single-scan GoalFlow BEV)
-        return CorridorObserved(LatticeCorridorPlanner(mode="observed", cfg=CorridorConfig(goal_cut_guard=1.0),
+        return CorridorObserved(LatticeCorridorPlanner(scfg=_SCFG[0], mode="observed", cfg=CorridorConfig(goal_cut_guard=1.0),
                                                        lcfg=l3_config(edge_memory=False)), name)
     abl = {"observed_l3_nocache": dict(fail_cache_scans=0), "observed_l3_nohold": dict(hold_confirm=1),
            "observed_l3_nocache_nohold": dict(fail_cache_scans=0, hold_confirm=1),
            "observed_l3_nohyst": dict(keep_hysteresis=False, fallback=False)}
     if name in abl:                   # stall ablations of (b)
-        return CorridorObserved(LatticeCorridorPlanner(mode="observed", cfg=CorridorConfig(goal_cut_guard=1.0),
+        return CorridorObserved(LatticeCorridorPlanner(scfg=_SCFG[0], mode="observed", cfg=CorridorConfig(goal_cut_guard=1.0),
                                                        lcfg=l3_config(**abl[name])), name)
     if name == "observed_l3_notrack": # config (d): (b) without obstacle tracking
-        return CorridorObserved(LatticeCorridorPlanner(mode="observed", cfg=CorridorConfig(goal_cut_guard=1.0),
+        return CorridorObserved(LatticeCorridorPlanner(scfg=_SCFG[0], mode="observed", cfg=CorridorConfig(goal_cut_guard=1.0),
                                                        lcfg=l3_config(tracking=False)), name)
     if name == "funnel_priv":
-        return CorridorPrivileged(CorridorPlanner(mode="privileged"), name)
+        return CorridorPrivileged(CorridorPlanner(scfg=_SCFG[0], mode="privileged"), name)
     if name == "funnel_obs":
-        return CorridorObserved(CorridorPlanner(mode="observed"), name)
+        return CorridorObserved(CorridorPlanner(scfg=_SCFG[0], mode="observed"), name)
     raise ValueError(name)
 
 
@@ -214,8 +219,24 @@ def run_one(job: tuple) -> dict:
     mount = job[3] if len(job) > 3 else "front_axle"
     speed_mode = job[4] if len(job) > 4 else "constant"
     spawn_speed = job[5] if len(job) > 5 else None
-    scene = _scene(seed)
+    preset = job[6] if len(job) > 6 else None
+    slow_mode = job[7] if len(job) > 7 else "brake"
+    beams = job[8] if len(job) > 8 else "default"
+    noise = level
+    if beams == "emx":                                   # EMX beam pattern (0.08 deg) on the level's noise
+        from dataclasses import replace as _rpn
+        from gfsem.sim.config import NOISE_LEVELS
+        noise = _rpn(NOISE_LEVELS[level], h_step_deg=0.08)
+    scene = _scene(seed, preset)
+    if preset:                                           # planners use the layout's width (per-event parameter)
+        from gfsem.sim.sem import sem_scene_config
+        _SCFG[0] = sem_scene_config(preset)
+    else:
+        _SCFG[0] = None
     P = make_planner(name)
+    if hasattr(P, "rc"):                                 # GoalFlow's raster: edge fill at the layout's width
+        from dataclasses import replace as _rp
+        P.rc = _rp(P.rc, track_width=_SCFG[0].track_width if _SCFG[0] is not None else 12.0)
     if hasattr(P, "lidar"):
         P.lidar = LidarConfig.with_mount(mount)          # GoalFlow's visibility guard uses the run's mount
     gf = name.startswith("goalflow")
@@ -235,8 +256,15 @@ def run_one(job: tuple) -> dict:
         _last_brake[0] = bool(res.brake)
         return res
     P.plan = _rec_plan
+    sem_m = None
     try:
-        r = run_episode(scene, P, level, simcfg, record=gf)
+        if preset:                                       # slow_not_stop + Juno dynamics + stop line + 30 s stall limit
+            from gfsem.sim.sem import SemConfig, run_episode_sem
+            simcfg = SimConfig(lidar=LidarConfig.with_mount(mount),
+                               control=ControllerConfig(speed_mode="juno_bangbang"), scene=scfg)
+            r, sem_m = run_episode_sem(scene, P, noise, simcfg, SemConfig(slow_mode=slow_mode), record=gf)
+        else:
+            r = run_episode(scene, P, noise, simcfg, record=gf)
     finally:
         del P.plan
 
@@ -244,6 +272,11 @@ def run_one(job: tuple) -> dict:
     row["mount"] = mount
     row["speed_mode"] = speed_mode
     row["brake_at_end"] = _last_brake[0]               # last planner command before the end (contact) was a brake
+    row["scene_preset"] = preset or ""
+    row["beams"] = beams
+    if sem_m is not None:
+        row["slow_mode"] = slow_mode
+        row.update({k: (round(v, 3) if isinstance(v, float) else v) for k, v in sem_m.items()})
     inner = getattr(P, "p", P)
     stats = getattr(inner, "stats", [])
     if gf:
@@ -255,7 +288,7 @@ def run_one(job: tuple) -> dict:
         row["stall_best_true_clearance"] = ""
         row["stall_blocker_offset"] = ""
         row["stall_blocker_true_clearance"] = ""
-        if r.outcome in ("stopped", "timeout") and getattr(inner, "last_brake", None):
+        if r.outcome in STALL_OUTCOMES and getattr(inner, "last_brake", None):
             row.update(_stall_diag(inner.last_brake, scene, cfg.vehicle))
         row["scan_log"] = _scan_rows(inner, scene, cfg.vehicle) if getattr(inner, "log_scans", False) else []
     row["layout"] = scene.layout
@@ -274,6 +307,11 @@ def run_one(job: tuple) -> dict:
     return row
 
 
+# "stalled" column: the generic loop's stopped / timeout and the competition loop's 30 s stall limit (outcome "stalled";
+# before 2026-11-29 the column missed the latter and read 0.0 for every scene-preset run)
+STALL_OUTCOMES = ("stopped", "timeout", "stalled")
+
+
 def pct(x) -> str:
     return f"{100 * np.mean(x):.1f}" if len(x) else "-"
 
@@ -286,7 +324,10 @@ def summarise(rows: list[dict], out: Path, seeds: list[int], levels: list[str], 
     L.append("# Phase L0: corridor planners in closed loop\n")
     L.append(f"Seeds {seeds[0]}-{seeds[-1]} ({len(seeds)} scenes), generated by `generate_scene(seed)`; "
              f"wall time {elapsed / 60:.1f} min. Produced by `scripts/eval_corridor.py`.\n")
-    n_feas = sum(_scene(s).feasible for s in seeds) if len(seeds) <= 2000 else None
+    feas = {}                                            # per seed, from the rows (same as regenerating the scenes)
+    for r in rows:
+        feas[r["seed"]] = bool(r["feasible"])
+    n_feas = sum(feas.get(s, False) for s in seeds)
     L.append(f"Oracle-feasible scenes: {n_feas} of {len(seeds)}; the rest have no route "
              "(correct behaviour: stop without collision).\n")
     L.append("Feasible-scene outcomes (% of feasible scenes) and no-route braking (% of no-route scenes).\n")
@@ -304,8 +345,8 @@ def summarise(rows: list[dict], out: Path, seeds: list[int], levels: list[str], 
             L.append(
                 f"| {LABELS[name]} | {lvl} | {pct([r['success'] for r in f])} "
                 f"| {pct([r['outcome'] == 'collision' for r in f])} | {pct([r['outcome'] == 'exit' for r in f])} "
-                f"| {pct([r['outcome'] in ('stopped', 'timeout') for r in f])} "
-                f"| {pct([r['correct_brake'] for r in nf])} ({len(nf)}) "
+                f"| {pct([r['outcome'] in STALL_OUTCOMES for r in f])} "
+                f"| {pct([r['outcome'] in STALL_OUTCOMES for r in nf])} ({len(nf)}) "
                 f"| {np.mean([r['flips'] for r in rs]):.2f} "
                 f"| {np.percentile([r['min_clearance'] for r in rs if np.isfinite(r['min_clearance'])], 5):.2f} "
                 f"| {np.percentile([r['peak_lat_acc'] for r in rs], 95):.2f} "
@@ -373,17 +414,24 @@ def main():
     ap.add_argument("--l3", action="store_true", help="run 'observed' as config (b): stub fix + approved L3 set")
     ap.add_argument("--mount", default="front_axle", help="LiDAR mount preset (gfsem.sim.config.LIDAR_MOUNTS)")
     ap.add_argument("--spawn-speed", type=float, default=None, help="spawn and initial target speed (default: scene)")
+    ap.add_argument("--scene-preset", default=None, choices=(None, "sem_course_w12", "sem_course_w14"),
+                    help="competition scenes + slow_not_stop + stop line + 30 s stall limit (sim/sem.py)")
+    ap.add_argument("--beams", default="default", choices=("default", "emx"),
+                    help="horizontal beam step: the level's (0.2 deg) or the EMX's 0.08 deg on the level's noise")
+    ap.add_argument("--slow-mode", default="brake", choices=("brake", "coast"), help="slowing to 4 km/h (slow_not_stop)")
     ap.add_argument("--speed-mode", default="constant", choices=("constant", "juno_bangbang", "juno_bangbang_nobrakedelay"),
                     help="constant 3 m/s (all results so far) or Juno's bang-bang valve control (placeholders)")
     a = ap.parse_args()
     if a.l3:
         a.planners = ",".join("observed_l3" if p == "observed" else p for p in a.planners.split(","))
     seeds = parse_seeds(a.seeds)
+    _PRESET[0] = a.scene_preset
     levels = a.levels.split(",")
     jobs = []
     for name in a.planners.split(","):
         for lvl in (["L0"] if name in PRIVILEGED else levels):
-            jobs += [(name, s, lvl, a.mount, a.speed_mode, a.spawn_speed) for s in seeds]
+            jobs += [(name, s, lvl, a.mount, a.speed_mode, a.spawn_speed, a.scene_preset, a.slow_mode, a.beams)
+                     for s in seeds]
     a.out.mkdir(parents=True, exist_ok=True)
     # one run per output folder (house rule): refuse if a live process holds the lock; replace a stale one
     import os

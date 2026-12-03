@@ -6,7 +6,7 @@ from dataclasses import dataclass, field, replace
 
 import numpy as np
 
-from .config import BOLLARD, CONE, LidarConfig, NoiseLevel
+from .config import BOLLARD, CONE, OTHER, LidarConfig, NoiseLevel
 from .geometry import compose, from_frame, to_frame, wrap
 from .scene import Scene
 
@@ -52,13 +52,15 @@ def _ray_circle(o: np.ndarray, u: np.ndarray, c: np.ndarray, r: np.ndarray) -> n
     return np.where((disc >= 0) & (t > 0), t, np.inf)
 
 
-def visible_hits(t: np.ndarray, heights: np.ndarray, cfg: LidarConfig) -> np.ndarray:
+def visible_hits(t: np.ndarray, heights: np.ndarray, cfg: LidarConfig, bottoms: np.ndarray | None = None) -> np.ndarray:
     """Which (ray, obstacle) intersections produce a return, accounting for vertical beam span.
 
     Walk obstacles front to back along each ray, tracking the lowest beam elevation not yet
     blocked. An obstacle at range t is hit if that beam still meets it below its top. Ground
     blocks beams below atan(-h_mount / t). Bollards (top level with the sensor) then occlude
     everything behind them; cones only block the beams that strike them.
+    ``bottoms`` (optional, sem_course trackside objects): an obstacle whose lower edge is above the ground is hit only
+    by beams between its bottom and top, and does not raise the lowest unblocked beam (low beams pass under it).
     """
     R, M = t.shape
     hit = np.zeros((R, M), bool)
@@ -79,9 +81,16 @@ def visible_hits(t: np.ndarray, heights: np.ndarray, cfg: LidarConfig) -> np.nda
         hk = heights[j]
         e_eff = np.maximum(e_low, np.arctan2(-hm, tk_s))
         e_top = np.arctan2(hk - hm, tk_s)
-        h_ok = valid & (e_eff < e_top - 1e-9)   # beams level with a top do not count
-        hit[rows[h_ok], j[h_ok]] = True
-        e_low = np.where(h_ok, np.maximum(e_low, e_top), e_low)
+        if bottoms is None:
+            h_ok = valid & (e_eff < e_top - 1e-9)   # beams level with a top do not count
+            hit[rows[h_ok], j[h_ok]] = True
+            e_low = np.where(h_ok, np.maximum(e_low, e_top), e_low)
+        else:
+            bk = bottoms[j]
+            e_bot = np.arctan2(bk - hm, tk_s)
+            h_ok = valid & (np.maximum(e_eff, e_bot) < e_top - 1e-9) & (e_bot < e_max)
+            hit[rows[h_ok], j[h_ok]] = True
+            e_low = np.where(h_ok & (bk <= 0), np.maximum(e_low, e_top), e_low)
     return hit
 
 
@@ -103,11 +112,20 @@ def scan(scene: Scene, pose: np.ndarray, noise: NoiseLevel, rng: np.random.Gener
     ang = cfg.ray_angles
     u = np.stack([np.cos(sens[2] + ang), np.sin(sens[2] + ang)], -1)
 
-    # --- obstacles ---
-    near = np.hypot(*(scene.centres - o).T) < cfg.max_range + 1.0 if scene.n else np.zeros(0, bool)
+    # --- obstacles (plus sem_course trackside objects, which the LiDAR sees but which are not obstacles) ---
+    OC, OR, OH, OK_ = scene.centres, scene.radii, scene.heights, scene.classes
+    OB = None
+    side = getattr(scene, "side", None)
+    if side is not None and len(side["centres"]):
+        OC = np.concatenate([OC.reshape(-1, 2), side["centres"]])
+        OR, OH = np.concatenate([OR, side["radii"]]), np.concatenate([OH, side["heights"]])
+        OK_ = np.concatenate([OK_, side["classes"]])
+        OB = np.concatenate([np.zeros(scene.n), side["bottoms"]])
+    n_obj = len(OC)
+    near = np.hypot(*(OC - o).T) < cfg.max_range + 1.0 if n_obj else np.zeros(0, bool)
     idx = np.nonzero(near)[0]
-    t = _ray_circle(o, u, scene.centres[idx], scene.radii[idx])
-    hit = visible_hits(t, scene.heights[idx], cfg)
+    t = _ray_circle(o, u, OC[idx], OR[idx])
+    hit = visible_hits(t, OH[idx], cfg, None if OB is None else OB[idx])
     ri, oi = np.nonzero(hit)
     rng_t = t[ri, oi]
     bear = ang[ri].copy()
@@ -119,9 +137,11 @@ def scan(scene: Scene, pose: np.ndarray, noise: NoiseLevel, rng: np.random.Gener
         bear = bear + rng.normal(0, math.radians(noise.angle_sigma_deg), n)
     keep = rng.random(n) >= noise.dropout
     # Per-object camera class, wrong with p_mis (detection never depends on it).
-    true_cls = scene.classes.astype(np.uint8)
-    flip = rng.random(scene.n) < noise.p_mis
+    true_cls = OK_.astype(np.uint8)
+    flip = rng.random(n_obj) < noise.p_mis
     obs_cls = np.where(flip, np.where(true_cls == BOLLARD, CONE, BOLLARD), true_cls).astype(np.uint8)
+    if OB is not None:                                   # "other" objects keep their class (no pin / cone flip)
+        obs_cls = np.where(true_cls == OTHER, OTHER, obs_cls).astype(np.uint8)
 
     # clearing range per ray
     scan_r = np.full(cfg.n_rays, cfg.max_range, np.float32)
@@ -161,7 +181,7 @@ def scan(scene: Scene, pose: np.ndarray, noise: NoiseLevel, rng: np.random.Gener
     pts_e = pts_s + np.array([cfg.mount_x, cfg.mount_y])  # sensor has zero yaw offset
 
     # --- road edges (segmentation + ground intensity fusion stand-in) ---
-    bollard_t = np.where(scene.classes[idx][None, :] == BOLLARD, t, np.inf).min(1) \
+    bollard_t = np.where(OK_[idx][None, :] == BOLLARD, t, np.inf).min(1) \
         if len(idx) else np.full(cfg.n_rays, np.inf)
     e_pts, e_side = [], []
     s_rng = np.arange(s_ego - 2.0, s_ego + cfg.edge_range + 2.0, cfg.edge_spacing)

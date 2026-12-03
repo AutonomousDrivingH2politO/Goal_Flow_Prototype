@@ -35,6 +35,7 @@ class FilteredObserved:
         self.veh, self.ctl = VehicleConfig.from_yaml(), ControllerConfig()
         self.mem = _CircleMemory(mem_fix=mem_fix)       # mem_fix=False: plain running-mean memory (goalflow_final's)
         self.filter_brakes = 0
+        self.last_circles = None                         # this scan's filter circles (for slow_not_stop's emergency check)
 
     @property
     def lidar(self):
@@ -70,6 +71,7 @@ class FilteredObserved:
         from ..models.goalflow import observed_collision_exact
         res = self.p.plan_observation(obs, state.v, state.steer)
         circles = self.mem._circles(obs)                 # memory is updated every scan
+        self.last_circles = circles
         if res.brake or not len(res.path) or not len(circles):
             return res
         ex = self.executed_path(np.asarray(res.path, float), state.v, state.steer, float(res.speed))

@@ -24,6 +24,12 @@ class RolloutConfig:
     dt: float = 0.05
     wp_dt: float = 0.25
     v_max: float = 4.5          # speed cap for the rollout's speed command (1.5 x the 3 m/s target)
+    # "time" (all results so far): T waypoints at wp_dt, speed from their spacing. "distance" (Juno-conditions track,
+    # DEVIATIONS 2026-11-28): T waypoints at equal arc length over arc_len; each candidate is driven at the current
+    # speed (clamped to v_drive_min..v_max) and the executed positions are taken at the same arc-length stations.
+    mode: str = "time"
+    arc_len: float = 12.0
+    v_drive_min: float = 1.0
 
     @property
     def kappa_max(self) -> float:
@@ -55,6 +61,8 @@ def rollout(cands: torch.Tensor, v0: torch.Tensor, steer0: torch.Tensor,
     cands (N, T, 2) metric ego frame; v0, steer0 (N,). Returns executed positions (N, T, 2) at the
     candidates' own timestamps (k * wp_dt). The speed command follows each candidate's speed profile.
     """
+    if cfg.mode == "distance":
+        return rollout_distance(cands, v0, steer0, cfg)
     N, T, _ = cands.shape
     dev, dt = cands.device, cfg.dt
     P = torch.cat([torch.zeros(N, 1, 2, device=dev, dtype=cands.dtype), cands], 1)      # (N, T+1, 2)
@@ -105,6 +113,61 @@ def rollout(cands: torch.Tensor, v0: torch.Tensor, steer0: torch.Tensor,
             out.append(torch.stack([x, y], -1))
     E = torch.stack(out, 1)                                                              # (N, T, 2)
     return truncate_arc(E, arc_max)
+
+
+@torch.no_grad()
+def rollout_distance(cands: torch.Tensor, v0: torch.Tensor, steer0: torch.Tensor, cfg: RolloutConfig) -> torch.Tensor:
+    """Distance-based rollout: drive each candidate (N, T, 2; arc-length waypoints) with the same pure pursuit and
+    bicycle at constant speed v0 (clamped), record the path and return positions at arc length arc_len * k / T."""
+    N, T, _ = cands.shape
+    dev, dt = cands.device, cfg.dt
+    P = torch.cat([torch.zeros(N, 1, 2, device=dev, dtype=cands.dtype), cands], 1)
+    seg = P[:, 1:] - P[:, :-1]
+    last_dir = seg[:, -1] / seg[:, -1].norm(dim=-1, keepdim=True).clamp_min(1e-6)
+    arc_max = seg.norm(dim=-1).sum(-1)
+    v = v0.to(cands.dtype).clamp(cfg.v_drive_min, cfg.v_max)
+    st = steer0.to(cands.dtype).clone()
+    x = torch.zeros(N, device=dev, dtype=cands.dtype)
+    y, yaw = torch.zeros_like(x), torch.zeros_like(x)
+    near = torch.zeros(N, dtype=torch.long, device=dev)
+    idx_ar = torch.arange(T + 1, device=dev)[None]
+    smax, srate = math.radians(cfg.max_steer_deg), math.radians(cfg.max_steer_rate_deg) * dt
+    n_steps = int(math.ceil((cfg.arc_len + 0.5) / (float(v.min()) * dt)))
+    xs, ys, ss = [x], [y], [torch.zeros_like(x)]
+    s = torch.zeros_like(x)
+    for _ in range(n_steps):
+        pos = torch.stack([x, y], -1)
+        d = (P - pos[:, None]).norm(dim=-1)
+        win = (idx_ar >= near[:, None]) & (idx_ar <= near[:, None] + 4)
+        near = torch.where(win, d, torch.full_like(d, 1e9)).argmin(1)
+        ahead = (idx_ar >= near[:, None]) & (d >= cfg.lookahead)
+        has = ahead.any(1)
+        j = torch.where(ahead, idx_ar.expand(N, -1), torch.full_like(idx_ar.expand(N, -1), T + 1)).min(1).values
+        tgt = P[torch.arange(N, device=dev), j.clamp(max=T)]
+        ext = P[:, -1] + last_dir * (cfg.lookahead - d[:, -1]).clamp_min(0)[:, None]
+        tgt = torch.where(has[:, None], tgt, ext)
+        dx, dy = tgt[:, 0] - x, tgt[:, 1] - y
+        c, sn = torch.cos(yaw), torch.sin(yaw)
+        lx, ly = c * dx + sn * dy, -sn * dx + c * dy
+        ld2 = (lx * lx + ly * ly).clamp_min(1e-6)
+        st_cmd = torch.atan(cfg.wheelbase * 2 * ly / ld2)
+        st = (st + (st_cmd - st).clamp(-srate, srate)).clamp(-smax, smax)
+        yr = v * torch.tan(st) / cfg.wheelbase
+        ym = yaw + 0.5 * yr * dt
+        nx, ny = x + v * torch.cos(ym) * dt, y + v * torch.sin(ym) * dt
+        s = s + torch.hypot(nx - x, ny - y)
+        x, y, yaw = nx, ny, yaw + yr * dt
+        xs.append(x); ys.append(y); ss.append(s)
+        if bool((s >= cfg.arc_len).all()):
+            break
+    X, Y, S = torch.stack(xs, 1), torch.stack(ys, 1), torch.stack(ss, 1)            # (N, K)
+    st_k = cfg.arc_len * torch.arange(1, T + 1, device=dev, dtype=cands.dtype) / T     # (T,)
+    i = torch.searchsorted(S.contiguous(), st_k[None].expand(N, -1).contiguous()).clamp(1, S.shape[1] - 1)
+    s0, s1 = S.gather(1, i - 1), S.gather(1, i)
+    f = ((st_k[None] - s0) / (s1 - s0).clamp_min(1e-6)).clamp(0, 1)
+    ex = X.gather(1, i - 1) + f * (X.gather(1, i) - X.gather(1, i - 1))
+    ey = Y.gather(1, i - 1) + f * (Y.gather(1, i) - Y.gather(1, i - 1))
+    return truncate_arc(torch.stack([ex, ey], -1), arc_max)
 
 
 def truncate_arc(E: torch.Tensor, arc_max: torch.Tensor) -> torch.Tensor:
