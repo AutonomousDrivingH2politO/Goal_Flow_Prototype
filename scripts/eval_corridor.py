@@ -60,6 +60,7 @@ LABELS = {
     "goalflow_l3_circles_memfix": "goalflow_l3_circles + memory fix: re-observation replaces, free rays drop (a2)",
     "goalflow_l3_combined": "GoalFlow combined: circles + memory fix (a2) + track-edge critic (c)",
     "goalflow_final": "GoalFlow final (frozen): circles filter + near-field memory + track-edge critic",
+    "goalflow_juno": "GoalFlow Juno retrain (goalflow_final settings, distance waypoints; checkpoint in GFSEM_GF_CKPT)",
     "observed_l3_nocache": "(b) without the failed-search cache",
     "observed_l3_nohold": "(b) without hold",
     "observed_l3_nocache_nohold": "(b) without cache and hold",
@@ -116,6 +117,9 @@ def make_planner(name: str):
                    "goalflow_l3_combined": dict(circle_filter=True, safety_margin=0.12, mem_fix=True, edge_w=1.0),
                    # FROZEN final GoalFlow config (Can, 2026-11-27; DEVIATIONS): circles + track-edge critic, no memory fix
                    "goalflow_final": dict(circle_filter=True, safety_margin=0.12, edge_w=1.0),
+                   # Juno-conditions evaluation (DEVIATIONS 2026-12-04): goalflow_final's settings with a retrained
+                   # checkpoint (env GFSEM_GF_CKPT, set by --gf-ckpt before the workers start) and distance waypoints
+                   "goalflow_juno": dict(circle_filter=True, safety_margin=0.12, edge_w=1.0, waypoints="distance"),
                    # follow-up cause test (DEVIATIONS 2026-11-28): goalflow_final commanding 2.0 m/s (use --spawn-speed 2.0)
                    "goalflow_final_2ms": dict(circle_filter=True, safety_margin=0.12, edge_w=1.0, speed=2.0)}
     if name == "goalflow_l3_circles_lambda3":
@@ -123,7 +127,11 @@ def make_planner(name: str):
     if name in gf_variants:           # closed-loop GoalFlow, L3 configuration (one model per worker)
         if _GF is None:
             from gfsem.planners.goalflow_planner import GoalFlowPlanner
-            _GF = GoalFlowPlanner(**gf_variants[name])
+            kw = dict(gf_variants[name])
+            if name == "goalflow_juno":
+                import os
+                kw["ckpt"] = Path(os.environ["GFSEM_GF_CKPT"])
+            _GF = GoalFlowPlanner(**kw)
             _GF.name = name
         return _GF
     from gfsem.planners.corridor import CorridorConfig, CorridorPlanner
@@ -274,6 +282,9 @@ def run_one(job: tuple) -> dict:
     row["brake_at_end"] = _last_brake[0]               # last planner command before the end (contact) was a brake
     row["scene_preset"] = preset or ""
     row["beams"] = beams
+    if name == "goalflow_juno":
+        import os
+        row["checkpoint"] = os.environ.get("GFSEM_GF_CKPT_LABEL", os.environ.get("GFSEM_GF_CKPT", ""))
     if sem_m is not None:
         row["slow_mode"] = slow_mode
         row.update({k: (round(v, 3) if isinstance(v, float) else v) for k, v in sem_m.items()})
@@ -416,6 +427,8 @@ def main():
     ap.add_argument("--spawn-speed", type=float, default=None, help="spawn and initial target speed (default: scene)")
     ap.add_argument("--scene-preset", default=None, choices=(None, "sem_course_w12", "sem_course_w14"),
                     help="competition scenes + slow_not_stop + stop line + 30 s stall limit (sim/sem.py)")
+    ap.add_argument("--gf-ckpt", default=None, help="goalflow_juno: checkpoint file (goalflow_B_best.pt / goalflow_B.pt)")
+    ap.add_argument("--gf-ckpt-label", default=None, help="goalflow_juno: label written to each row (e.g. seed0/B_best)")
     ap.add_argument("--beams", default="default", choices=("default", "emx"),
                     help="horizontal beam step: the level's (0.2 deg) or the EMX's 0.08 deg on the level's noise")
     ap.add_argument("--slow-mode", default="brake", choices=("brake", "coast"), help="slowing to 4 km/h (slow_not_stop)")
@@ -426,6 +439,10 @@ def main():
         a.planners = ",".join("observed_l3" if p == "observed" else p for p in a.planners.split(","))
     seeds = parse_seeds(a.seeds)
     _PRESET[0] = a.scene_preset
+    if a.gf_ckpt:                                        # read by make_planner in every (spawned) worker
+        import os
+        os.environ["GFSEM_GF_CKPT"] = str(Path(a.gf_ckpt).resolve())
+        os.environ["GFSEM_GF_CKPT_LABEL"] = a.gf_ckpt_label or str(a.gf_ckpt)
     levels = a.levels.split(",")
     jobs = []
     for name in a.planners.split(","):
@@ -450,14 +467,46 @@ def main():
         lock.unlink(missing_ok=True)
 
 
+def _jsonable(v):
+    if isinstance(v, dict):
+        return {str(k): _jsonable(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_jsonable(x) for x in v]
+    if isinstance(v, (np.bool_,)):
+        return bool(v)
+    if isinstance(v, np.integer):
+        return int(v)
+    if isinstance(v, np.floating):
+        return float(v)
+    return v
+
+
 def _main_body(a, jobs, seeds, levels):
+    """Each finished episode is appended to rows.jsonl at once (flushed); a rerun into the same folder skips the
+    episodes already there (resumable shards). results.csv / summary.md are written when all jobs are done."""
+    import json
     t0 = time.time()
     rows = []
+    jl = a.out / "rows.jsonl"
+    if jl.exists():
+        for line in jl.read_text().splitlines():
+            try:
+                rows.append(json.loads(line))
+            except json.JSONDecodeError:                 # a line cut by a kill: dropped, the episode reruns
+                pass
+        done = {(r["planner"], r["seed"], r["noise"]) for r in rows}
+        jobs = [j for j in jobs if (j[0], j[1], j[2]) not in done]
+        print(f"resume: {len(rows)} episodes already in rows.jsonl, {len(jobs)} to run", flush=True)
+    if rows:                                              # rewrite cleanly (drops a cut last line)
+        jl.write_text("".join(json.dumps(r) + "\n" for r in rows))
     ctx = mp.get_context("spawn")
-    with ctx.Pool(a.workers) as pool:
-        for i, r in enumerate(pool.imap_unordered(run_one, jobs, chunksize=4)):
+    with ctx.Pool(a.workers) as pool, open(jl, "a") as fj:
+        for i, r in enumerate(pool.imap_unordered(run_one, jobs, chunksize=1)):
+            r = _jsonable(r)
+            fj.write(json.dumps(r) + "\n")
+            fj.flush()
             rows.append(r)
-            if (i + 1) % 200 == 0:
+            if (i + 1) % 50 == 0:
                 print(f"{i + 1}/{len(jobs)} episodes, {time.time() - t0:.0f}s", flush=True)
     elapsed = time.time() - t0
     rows.sort(key=lambda r: (r["planner"], r["noise"], r["seed"]))
