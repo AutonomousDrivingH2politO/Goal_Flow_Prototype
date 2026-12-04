@@ -1247,6 +1247,34 @@ best-by-ADE selection barely separates well-trained from barely-trained models (
   training process (fixes the end-of-run crash; checked locally: a run with fixed 3 + 3 steps writes the sample plots).
   One notebook version per seed: seed 1, then seed 2 after seed 1 is done.
 - Results: the three seeds individually, plus mean and range. No best-seed selection.
+**GoalFlow dev evaluation on Kaggle CPU (Can, 2026-12-04; change of plan: CPU-only notebooks, no GPU quota).** Order as
+agreed: goalflow_B_best for all seeds first, then goalflow_B. Notebook `kaggle/eval_juno.ipynb` (same pinned Python 3.10
+environment as training, torch 2.14.1 CPU wheel; eval code cloned at b7e25b1; checkpoints from the private dataset
+`gfsem-juno-eval-weights`, `scripts/prepare_kaggle_eval_weights.py`, never public). Planner `goalflow_juno` =
+goalflow_final's settings (circles filter 0.12 m + track-edge critic, no memory fix) + distance waypoints + the given
+checkpoint (label per row); conditions as the baselines (dev 800000-800499 x L0-L4, both presets, roof, juno_bangbang,
+light braking, EMX beams). Each episode is appended to `rows.jsonl` as it finishes; a rerun into the same folder skips
+finished episodes (checked locally: a run killed after 3 of 6 episodes and resumed gives the same rows as an
+uninterrupted run; the 6 rows equal the Mac baseline rows).
+- **No change since the baseline commit (658bf61) affects simulation or dynamics.** `git diff 658bf61..b7e25b1 -- src`:
+  `closed_loop.py` (the `correct_brake` property: a reported column), `sim/sem.py` (final_cause, final_detail and the
+  stall diagnostics, computed after the episode ends from state already there). `eval_corridor.py`: summary columns,
+  the GoalFlow-only stall-diagnostic condition, `goalflow_juno` / `--gf-ckpt`, rows.jsonl, chunksize 1 (scheduling
+  only: corridor planners are built per episode, GoalFlow reseeds every plan from (seed, scan index) and is reset per
+  episode). Checked: 20 + 6 episodes rerun with the new code reproduce the baseline rows in every column except plan_ms
+  and the fixed `correct_brake`.
+- **Planning latency is not modelled in the dynamics.** The plan computed at a scan is applied in the same simulation
+  step; planning wall time is only measured (`plan_ms`). Latency enters only as the 0.1 s `scan_latency` in the
+  stopping distances (emergency check, stop-line trigger); the 0.3 s brake delay and the valve dynamics are modelled.
+  The lattice search's wall-clock budget is off (`budget_s` 0) in every config, so results do not depend on CPU speed.
+- **Identity rule (pre-registered before the check):** (a) on w12 L4, the 20 dev seeds of the final-cause check
+  (800000-800012 + (a)'s 7 feasible failures), on Kaggle vs the stored Mac rows (`sem_course_w12_a/results.csv`), every
+  column except plan_ms and correct_brake (derived from feasible + outcome, both compared). All equal -> the Mac
+  baseline rows are reused for the comparison. Any mismatch -> (a) is rerun on Kaggle for both presets (same shard
+  plan) and GoalFlow is compared against those rows.
+- **Throughput test:** 30 min, goalflow_juno seed 0 B_best, w12 L4 (the slowest level), 4 workers. The shard plan
+  (preset x level x seed range, sized to finish within an 11 h session) is fixed from it and recorded here before any
+  shard runs.
 
 Data-generator integration (competition branch, seed dispatch for scenes 600000-799999, stored sensor position,
 `juno_train` / `juno_val` splits) is written but not run (part 2 held by the stop rule); also written: Kaggle notebook
