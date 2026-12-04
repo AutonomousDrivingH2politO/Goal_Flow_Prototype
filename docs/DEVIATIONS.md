@@ -1214,6 +1214,39 @@ replayed as frozen (reproduces the logged rows exactly) and with the near-field 
 filter and the emergency check see only this scan's circles): 800060 and 800061 succeed with memory off (22.6 / 24.9 s,
 min true clearance 0.31 / 0.25 m, 0 emergency brakes vs 4 / 1 with memory), 800043 stalls identically with memory on
 or off (33 emergency brakes; memory not involved). `reports/lidar_demo/sem_course/replay_memoff/`. Diagnostic only.
+**Seed-0 Juno training, as run (Kaggle, GPU T4 x2, commit 75f6019; recorded 2026-12-04).** Three notebook versions ran
+in parallel on 2026-12-03 (queued commits; ~13 GPU-h of quota). All three crashed only at the very end, in
+`plot_samples`: matplotlib rejected Kaggle's `MPLBACKEND` (`module://matplotlib_inline.backend_inline`); summary.json
+and all checkpoints had been written before. Log: 2 visible T4s, both used (peak memory after 20 steps 1.35 / 1.35 GB in
+A, 1.94 / 1.35 GB in B).
+
+| | registered: 377392911 | dup1 (first committed) | dup2 |
+|---|---|---|---|
+| start / end (UTC) | ~00:30 / 04:06 | ~01:20 / 05:17 | ~01:22 / 04:55 |
+| A fit speed -> A steps | 3.64 s/step -> 1976 | 3.03 -> 2373 | 15.69 -> 458 |
+| B steps | 19945 fitted, early stop 18554 | 21075, full | 18998 fitted, early stop 13034 |
+| best ADE_driven @ step | 1.168 @ 6251 | 1.195 @ 12653 | 1.177 @ 1444 |
+| kappa_ok_raw best -> last | 0.445 -> 0.747 | 0.661 -> 0.754 | (not in Can's copy) |
+
+**Registered seed-0 run: version 377392911**, fixed before the three were compared; `runs/l2_juno_seed0/` (downloaded
+2026-12-04; complete: goalflow_A_best / A / B_best / B, state_A / state_B, vocab.npy, norm.npy, summary.json, log.csv,
+train.log, kernel log; A 1976 steps, B early stop at 18554, best ADE_driven 1.168 at 6251 reproduce from its
+train.log). Both B checkpoints load in the closed-loop planner (distance waypoints) and plan a 12.0 m path on a dev
+scan. dup1 and dup2 are kept only as a same-seed reproducibility check: no closed-loop evaluation, no swapping.
+**Observations (as run).** Stage A's step total is fitted from steps 10-60, which run slowly on cold dataset reads
+(steady speed ~0.6 s/step), so A trained 458-2373 steps instead of ~2 h depending on the machine. Within a run,
+validation ADE_driven moves between 1.17 and 1.24 with no trend while kappa_ok_raw rises steadily (0.39 -> 0.75), so
+best-by-ADE selection barely separates well-trained from barely-trained models (dup2's best is at step 1444).
+**Pre-registration for seeds 1 and 2 and the GoalFlow evaluation (Can, 2026-12-04, before any closed-loop evaluation):**
+- Every seed is evaluated with goalflow_B_best.pt (primary) and goalflow_B.pt (last checkpoint, secondary); both are
+  reported, no swapping.
+- Seeds 1 and 2: same data, initialisation (runs/l2_full_seed0), waypoints, lr, wd, batch and early-stop rule as seed 0;
+  only `--seed` differs. Fixed step counts replace time fitting, matching the registered run: stage A 1976 steps,
+  stage B up to 19945 steps with the same early-stop rule (evaluation every 30 min, patience 4). Notebook
+  `kaggle/train_juno.ipynb`: `SEED` is the only per-run change (output `l2_juno_seed{SEED}`); `MPLBACKEND=Agg` in the
+  training process (fixes the end-of-run crash; checked locally: a run with fixed 3 + 3 steps writes the sample plots).
+  One notebook version per seed: seed 1, then seed 2 after seed 1 is done.
+- Results: the three seeds individually, plus mean and range. No best-seed selection.
 
 Data-generator integration (competition branch, seed dispatch for scenes 600000-799999, stored sensor position,
 `juno_train` / `juno_val` splits) is written but not run (part 2 held by the stop rule); also written: Kaggle notebook

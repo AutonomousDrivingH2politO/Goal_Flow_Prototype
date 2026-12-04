@@ -57,6 +57,10 @@ presets `sem_course_w12` / `sem_course_w14` on the generic track (25 m sector, p
 separately. **Phase 1 (code) done 2026-11-28:** `src/gfsem/sim/sem.py`, `track_loader.py` (optional polyline file),
 distance-based waypoints behind `--waypoints` / `RolloutConfig(mode="distance")`, `eval_corridor.py --scene-preset
 --slow-mode`; existing configs reproduce their logged rows; renders in `reports/lidar_demo/sem_course/renders/`.
+**Seed-0 Juno training DONE (Kaggle, 2026-12-03):** registered version 377392911 in `runs/l2_juno_seed0/` (complete,
+loads in the planner); dup1 / dup2 to be downloaded by Can (reproducibility check only). Seeds 1-2 pre-registered
+(fixed steps A 1976 / B <= 19945, best + last checkpoint, mean and range); notebook has `SEED`. **Next: Can runs seed 1
+then seed 2 on Kaggle; GoalFlow dev evaluation vs (a) waits for Can's go. Nothing running.**
 **Phase 2 baselines DONE 2026-11-29 22:15** (`reports/lidar_demo/sem_course/baselines/COMPARISON.md`): opponent
 proposal (a) at every level on both presets (3 ties, see DEVIATIONS); (a)+filter worse than (a) at L3-L4 (filter-only
 stalls); summaries rebuilt after the stalled-column fix. **Waiting for Can: opponent confirmation; Kaggle training.
