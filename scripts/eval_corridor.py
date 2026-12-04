@@ -220,7 +220,53 @@ def _scan_rows(planner, scene, veh) -> list:
     return out
 
 
+THREAD_VARS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS",
+               "OPENBLAS_CORETYPE")
+
+
+def _one_thread():
+    """Parallelism only through worker processes: torch on one thread in every worker (DEVIATIONS 2026-12-04)."""
+    try:
+        import torch
+        if torch.get_num_threads() != 1:
+            torch.set_num_threads(1)
+    except ImportError:
+        pass
+
+
+def _worker_env(_=None) -> dict:
+    _one_thread()
+    import torch
+    return {"torch_threads_in_worker": torch.get_num_threads(), **{v: os.environ.get(v) for v in THREAD_VARS}}
+
+
+def run_env(workers: int) -> dict:
+    """CPU model, library versions and thread settings (main process and one worker), for each run's output."""
+    import platform
+    import subprocess
+    import numpy
+    import scipy
+    info = {"time": time.strftime("%Y-%m-%d %H:%M:%S"), "python": sys.version.split()[0],
+            "platform": platform.platform(), "cpu_count": os.cpu_count(), "workers": workers,
+            "numpy": numpy.__version__, "scipy": scipy.__version__}
+    for mod in ("cv2", "torch"):
+        try:
+            info[mod] = __import__(mod).__version__
+        except ImportError:
+            info[mod] = None
+    try:
+        info["lscpu"] = subprocess.run(["lscpu"], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        info["lscpu"] = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True,
+                                       text=True).stdout.strip() if sys.platform == "darwin" else None
+    info["env_main"] = {v: os.environ.get(v) for v in THREAD_VARS}
+    with mp.get_context("spawn").Pool(1) as p:
+        info["env_worker"] = p.apply(_worker_env)
+    return info
+
+
 def run_one(job: tuple) -> dict:
+    _one_thread()
     from gfsem.sim.closed_loop import run_episode
     from gfsem.sim.config import LidarConfig, SimConfig
     name, seed, level = job[:3]
@@ -499,6 +545,8 @@ def _main_body(a, jobs, seeds, levels):
         print(f"resume: {len(rows)} episodes already in rows.jsonl, {len(jobs)} to run", flush=True)
     if rows:                                              # rewrite cleanly (drops a cut last line)
         jl.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    with open(a.out / "run_env.jsonl", "a") as fe:          # one line per (re)start of this output folder
+        fe.write(json.dumps(run_env(a.workers)) + "\n")
     ctx = mp.get_context("spawn")
     with ctx.Pool(a.workers) as pool, open(jl, "a") as fj:
         for i, r in enumerate(pool.imap_unordered(run_one, jobs, chunksize=1)):
