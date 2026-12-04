@@ -1249,7 +1249,7 @@ best-by-ADE selection barely separates well-trained from barely-trained models (
 - Results: the three seeds individually, plus mean and range. No best-seed selection.
 **GoalFlow dev evaluation on Kaggle CPU (Can, 2026-12-04; change of plan: CPU-only notebooks, no GPU quota).** Order as
 agreed: goalflow_B_best for all seeds first, then goalflow_B. Notebook `kaggle/eval_juno.ipynb` (same pinned Python 3.10
-environment as training, torch 2.14.1 CPU wheel; eval code cloned at b7e25b1; checkpoints from the private dataset
+environment as training, torch 2.14.1 CPU wheel; eval code cloned at 2490761 (first version b7e25b1); checkpoints from the private dataset
 `gfsem-juno-eval-weights`, `scripts/prepare_kaggle_eval_weights.py`, never public). Planner `goalflow_juno` =
 goalflow_final's settings (circles filter 0.12 m + track-edge critic, no memory fix) + distance waypoints + the given
 checkpoint (label per row); conditions as the baselines (dev 800000-800499 x L0-L4, both presets, roof, juno_bangbang,
@@ -1267,6 +1267,19 @@ uninterrupted run; the 6 rows equal the Mac baseline rows).
   step; planning wall time is only measured (`plan_ms`). Latency enters only as the 0.1 s `scan_latency` in the
   stopping distances (emergency check, stop-line trigger); the 0.3 s brake delay and the valve dynamics are modelled.
   The lattice search's wall-clock budget is off (`budget_s` 0) in every config, so results do not depend on CPU speed.
+- **Environment and threads (Can, 2026-12-04):** `eval_juno.ipynb` builds exactly `train_juno.ipynb`'s uv venv (Python
+  3.10, numpy 1.26.4, scipy 1.15.3, OpenCV 4.11.0.86 headless, PyYAML 6.0.4, matplotlib 3.10.9, torch 2.14.1 from PyPI)
+  and sets OMP_NUM_THREADS = OPENBLAS_NUM_THREADS = MKL_NUM_THREADS = 1 and OPENBLAS_CORETYPE = Haswell for every process;
+  `eval_corridor.py` calls torch.set_num_threads(1) in every worker; parallelism only through worker processes. Every
+  output folder gets `run_env.jsonl` (one line per (re)start: lscpu, Python / numpy / scipy / OpenCV / torch versions,
+  the thread variables in the main process and in a worker, torch threads in a worker); identity_result.json and
+  throughput_result.json include it.
+- **Identity rule, extended (Can, 2026-12-04; supersedes the next item where they differ):** (1) Kaggle vs Kaggle: the
+  20-episode (a) check is run in two separate Kaggle sessions (MODE='test' pushed twice) and must match exactly (every
+  column except plan_ms); any mismatch -> stop and report, no shards. (2) Kaggle vs Mac: as written below (exact ->
+  reuse the Mac rows; otherwise (a) is rerun on Kaggle with the same shard plan). `scripts/compare_identity.py` applies
+  both (checked locally on two Mac runs of the same 20 episodes, 2026-11-29 and 2026-12-04: equal in all 47 columns,
+  and equal to the baseline rows).
 - **Identity rule (pre-registered before the check):** (a) on w12 L4, the 20 dev seeds of the final-cause check
   (800000-800012 + (a)'s 7 feasible failures), on Kaggle vs the stored Mac rows (`sem_course_w12_a/results.csv`), every
   column except plan_ms and correct_brake (derived from feasible + outcome, both compared). All equal -> the Mac
