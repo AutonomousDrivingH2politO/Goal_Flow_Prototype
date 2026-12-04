@@ -1289,6 +1289,69 @@ uninterrupted run; the 6 rows equal the Mac baseline rows).
   (preset x level x seed range, sized to finish within an 11 h session) is fixed from it and recorded here before any
   shard runs.
 
+**Kaggle CPU results (2026-12-04; two `MODE='test'` sessions, versions 1 and 2).** Outputs are local only (`runs/kaggle_eval_test1`,
+`runs/kaggle_eval_test2`, gitignored).
+1. **Kaggle vs Kaggle: EXACT.** `scripts/compare_identity.py`: both sessions complete (20/20 episodes); equal in all 47
+   columns except plan_ms. Both ran on the same CPU (Intel Xeon @ 2.20 GHz, family 6, model 79, 4 vCPU) with
+   the pinned venv and one thread per process (run_env.jsonl).
+2. **Kaggle vs Mac: MISMATCH.** 286 differing values in 41 columns, identical lists for both sessions. They start
+   as last-digit differences (800000 peak_lat_acc 0.12521343121745404 vs 0.125213431217454) and diverge in closed
+   loop (800001: 215 vs 209 replans, min clearance 1.104 vs 1.317 m). Cause: floating-point results differ between
+   ARM (Mac, Apple M1 Pro) and x86 (Kaggle), despite the identical pinned environment and single-thread settings.
+   Under the rule above this means rerunning (a) on Kaggle; that is superseded by the move to the Mac below.
+3. **Throughput:** 24 GoalFlow episodes/h with 4 workers (session 2: 12 episodes in 30 min; planning about 1.9 s per
+   plan, single-threaded), about 22x slower than the Mac. About 30,000 GoalFlow episodes (3 seeds x 2 checkpoints x 2 presets x
+   2,500) are not feasible on Kaggle CPU.
+4. **Output size:** both notebooks built the venv and cloned the repo inside `/kaggle/working`, so every version's output
+   held the whole repo and the venv (paged CLI download; this CLI version cannot fetch later pages). Fixed: both notebooks build
+   them under `/tmp/gfsem`; `/kaggle/working` keeps only result folders, logs, checkpoints and run_env. Training resume is
+   unaffected (it copies `l2_juno_seed{SEED}/*` from the previous output, and `gfsem.train --resume` reads only `--out`).
+5. Session 1's throughput test crashed because the weights dataset was not yet ready when the kernel started (not a code issue).
+6. Glimpse only, not a result: of the 12 throughput episodes (seed 0 B_best, w12 L4), 10 succeeded and 2 stalled. 800000 has
+   no route (correct stop); 800005 stalled with a clear path (best true clearance 0.353 m), blocked by a perceived
+   circle about 1 m from any real pin.
+
+**GoalFlow dev evaluation on the Mac (Can, 2026-12-04; PRE-REGISTERED before any run; supersedes the Kaggle CPU plan).**
+- Same protocol as agreed: `goalflow_juno` (frozen goalflow_final settings + distance waypoints + the given checkpoint),
+  dev seeds 800000-800499 x L0-L4, roof mount, juno_bangbang, light braking (slow_mode brake), EMX beams, final_cause
+  and stall fields logged. Environment: the Mac's `.venv` (the baselines'), 6 workers, OMP / OPENBLAS / MKL threads 1,
+  torch one thread per worker.
+- Opponent: the existing Mac (a) baseline rows (same machine, so no identity issue and no (a) rerun). McNemar per level
+  and preset; (c) and (a)+filter reported alongside.
+- Planning latency is not modelled in the closed loop; this is stated next to every results table.
+- Kaggle stays for training only (GPU). `kaggle/eval_juno.ipynb` is kept for a possible GPU or HPC route, not used now.
+- Independent runs, 2,500 episodes each, about 5-6 h on the Mac:
+
+  | | B_best (primary) | B (secondary) |
+  |---|---|---|
+  | seed 0, w12 | R1 | R7 |
+  | seed 0, w14 | R2 | R8 |
+  | seed 1, w12 | R3 | R9 |
+  | seed 1, w14 | R4 | R10 |
+  | seed 2, w12 | R5 | R11 |
+  | seed 2, w14 | R6 | R12 |
+
+  Order R1-R6 before R7-R12. Seeds 1 and 2 run only once their weights are in `runs/l2_juno_seed1` / `seed2` and pass
+  the same completeness and load check as seed 0 (`scripts/check_juno_weights.py`: all files present; stage A 1976
+  steps, stage B at or before 19945; final validation present; B_best and B load, vocabulary equals vocab.npy, one
+  closed-loop dev episode each; writes `WEIGHTS_CHECK.json` with both checkpoints' SHA-256). Seed 0 passed on
+  2026-12-04; its train.log traceback is the known sample-plot crash after the final validation, and is the only
+  traceback tolerated.
+- Each run: `scripts/goalflow_eval.sh start R<k>`, detached in its own session and process group under `caffeinate -i`
+  (survives Claude Code closing and network loss). One folder per run,
+  `reports/lidar_demo/sem_course/goalflow_eval/R<k>_seed<s>_<ckpt>_<preset>/`, with rows.jsonl appended per finished
+  episode, run.log, run_env.jsonl and start/stop/end times (times.txt). Resumable from rows.jsonl without duplicates.
+  One run at a time: start refuses while any eval_corridor process exists; no run starts the next; each run needs Can's
+  go. Commands: `goalflow_eval/RUNBOOK.md`.
+- Kill / resume check through `scripts/goalflow_eval.sh` (2026-12-05; `scripts/test_goalflow_eval_resume.sh`, output
+  `goalflow_eval/_resume_test/`): R1's settings on 12 episodes (w12 L4, 800001-800012), run uninterrupted, then run
+  again, stopped after 5 episodes (`stop`: no processes left) and resumed (`start`). The results are identical: 12 rows each, no
+  duplicates, all 54 columns except the planning wall time (plan_ms, plan_times) equal. The first comparison reported 33
+  differences: NaN == NaN in the stall fields of non-stalled episodes, fixed in the comparison.
+- Runtime (measured in the same test, not an assumption): about 480 ms per GoalFlow plan with 6 workers (earlier Mac
+  GoalFlow runs: about 260 ms with 5 workers) and about 220 replans per episode, so about 125 s of planning per episode,
+  **about 12-15 h per 2,500-episode run**, not 5-6 h. The table and order are unchanged; only the time per run differs.
+
 Data-generator integration (competition branch, seed dispatch for scenes 600000-799999, stored sensor position,
 `juno_train` / `juno_val` splits) is written but not run (part 2 held by the stop rule); also written: Kaggle notebook
 `kaggle/gen_juno_data.ipynb`, `scripts/gen_seed_shard.py` / `compare_shards.py` (identity check), `--shards` /

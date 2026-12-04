@@ -27,3 +27,4 @@ configs/juno_relevant_info.xlsx
 # model files and audit bundles never go in the repo (weights stay in private Kaggle datasets / local runs/)
 reports/**/*.pt
 goalflow_audit.zip
+runs/kaggle_eval_*

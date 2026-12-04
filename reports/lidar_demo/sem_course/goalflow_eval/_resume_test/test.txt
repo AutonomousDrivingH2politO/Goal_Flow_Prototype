@@ -1,0 +1,22 @@
+uninterrupted start 00:03:21
+R1 started: reports/lidar_demo/sem_course/goalflow_eval/_resume_test/uninterrupted (process group 58753); 0/12 episodes already done
+uninterrupted end 00:08:36:       12 rows
+killed start 00:08:36
+R1 started: reports/lidar_demo/sem_course/goalflow_eval/_resume_test/killed (process group 60299); 0/12 episodes already done
+R1 stopped; no processes left; 5/12 episodes kept in rows.jsonl
+rows after kill:        5; eval processes left:        0
+R1 started: reports/lidar_demo/sem_course/goalflow_eval/_resume_test/killed (process group 60642); 5/12 episodes already done
+resumed end 00:15:08:       12 rows
+uninterrupted 12 rows, killed+resumed 12 rows (unique 12), duplicates 0, same episodes True, columns compared 54, differing values 33
+RESUME TEST FAILED [((800004, 'L4'), 'stall_followed_true_clearance'), ((800004, 'L4'), 'stall_circle_offset'), ((800004, 'L4'), 'stall_circle_radius'), ((800001, 'L4'), 'stall_followed_true_clearance'), ((800001, 'L4'), 'stall_circle_offset')]
+start 2026-12-05 00:08:36 epoch 1796425716 done 0 total 12 head 0d3d823 pgid 60299 workers 6
+stop 2026-12-05 00:10:40 done 5 total 12
+start 2026-12-05 00:10:40 epoch 1796425840 done 5 total 12 head 0d3d823 pgid 60642 workers 6
+end 2026-12-05 00:15:08 exit 0 done 12 total 12 COMPLETE
+uninterrupted 12 rows, killed+resumed 12 rows (unique 12), duplicates 0, same episodes True, columns compared 54, differing values 0
+RESUME TEST PASSED []
+start 2026-12-05 00:08:36 epoch 1796425716 done 0 total 12 head 0d3d823 pgid 60299 workers 6
+stop 2026-12-05 00:10:40 done 5 total 12
+start 2026-12-05 00:10:40 epoch 1796425840 done 5 total 12 head 0d3d823 pgid 60642 workers 6
+end 2026-12-05 00:15:08 exit 0 done 12 total 12 COMPLETE
+note: the FAILED line above counted NaN == NaN (stall fields of non-stalled episodes) as differences; with NaN treated as equal (scripts/test_goalflow_eval_resume.sh) the same rows give PASSED, 0 differing values
