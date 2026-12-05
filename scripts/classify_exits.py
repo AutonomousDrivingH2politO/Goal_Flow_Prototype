@@ -24,6 +24,9 @@ placed at the true pose of that scan):
 Diagnostic A (not part of the classification): candidates passing the circle filter; of those, d_obs > 0, >= 0.05 m,
 >= 0.12 m; per NMS goal its lateral offset from the observed right edge (+ = inside; edge y interpolated at the goal's x)
 and how many of its candidates cross the observed edge (d_obs <= 0).
+Diagnostic B (not part of the classification): raw vs rolled-out crossings of the observed right edge, v0 / steer0,
+stop-line stop before the scan, a steer0 = 0 counterfactual rollout, score terms of the chosen vs the best non-crossing
+candidate, and the reason diverse_goals repeated a goal.
 Output: <run>/diagnostic/exits_classified.csv and EXIT_CLASSES.md.
 """
 from __future__ import annotations
@@ -98,6 +101,7 @@ def classify(row, ckpt, env):
     veh = VehicleConfig.from_yaml()
     x_rng, h = veh.body_x, veh.width / 2
     calls: deque = deque(maxlen=40)
+    P_vocab: list = [None]
     lastplan: list = [None]                                     # the last plan call, kept beyond the deque
     orig_make = E.make_planner
 
@@ -113,6 +117,12 @@ def classify(row, ckpt, env):
                 safe=r["safe"][0].detach().cpu().numpy() if "safe" in r else None,
                 best=int(r["best"][0]), used_shadow=bool(r["used_shadow"][0]),
                 goals=r["goals"][0].detach().cpu().numpy().astype(float),
+                S_raw=r["samples_raw"][0].detach().cpu().numpy().astype(float),
+                f_raw=r["scores_raw"][0].detach().cpu().numpy().astype(float),
+                goal_score=r["goal_score"][0].detach().cpu().numpy().astype(float),
+                ego=a[1][0].detach().cpu().numpy().astype(float), roll=k.get("roll"),
+                kw=dict(goal_sep=k.get("goal_sep", 1.5), goal_floor=k.get("goal_floor", 3.0),
+                        edge_w=k.get("edge_w", 0.0), margin=k.get("safety_margin", 0.12)),
                 goal_of=r["goal_of"][0].detach().cpu().numpy(),
                 traj_main=r["traj_main"][0].detach().cpu().numpy().astype(float))))
             return r
@@ -131,6 +141,7 @@ def classify(row, ckpt, env):
             return res
 
         P.model.plan, P.plan = model_plan, planner_plan
+        P_vocab[0] = P.model.scorer.vocab.detach().cpu().numpy().astype(float)
         return P
 
     E.make_planner = make_logged
@@ -211,6 +222,7 @@ def classify(row, ckpt, env):
         diag[f"goal{gk}_n_cand"] = int(mine.sum())
         diag[f"goal{gk}_n_cross"] = int((mine & (d_all <= 0)).sum())
     sg = "none" if not clear else round(float(m["f"][m["best"]] - max(m["f"][ii] for ii in clear)), 4)
+    diag.update(diag_b(m, c, rr, scene, row, P_vocab[0], x_rng, h))
     if d_true >= 0:
         cls = "iii"
     elif n2 == 0 or gap_at:
@@ -223,6 +235,100 @@ def classify(row, ckpt, env):
                plan_to_car_gap=round(d_plan_exit - d_act, 4), d_obs=round(d_obs, 4), d_obs_start=round(d_obs_start, 4), n_obs_2m=n2,
                undensified_gap=gap_at, n_clear_candidates=len(clear), score_gap=sg,
                used_shadow_flag=m["used_shadow"], stop_reached=row["stop_reached"], **diag)
+    return out
+
+
+def _densify_side(Q, step=S_DENSIFY, max_gap=2.0):
+    """One side's observed edge points, sorted along x and densified as `_densify_edges` does."""
+    if len(Q) == 0:
+        return Q
+    Q = Q[np.argsort(Q[:, 0])]
+    out = [Q]
+    for a, b in zip(Q[:-1], Q[1:]):
+        g = float(np.hypot(*(b - a)))
+        if step < g <= max_gap:
+            out.append(a + (np.arange(step, g, step)[:, None] / g) * (b - a))
+    return np.concatenate(out)
+
+
+def _minmax(x):
+    lo, hi = x.min(), x.max()
+    return (x - lo) / (hi - lo) if hi - lo > 1e-12 else np.zeros_like(x)
+
+
+def diag_b(m, c, rr, scene, row, vocab, x_rng, h):
+    """Diagnostic B (Can, 2026-12-05; logging only): raw vs rolled-out crossings of the observed RIGHT edge, the state at
+    the scan, a steer0 = 0 counterfactual rollout, score terms (chosen vs best non-crossing), and why goals repeat."""
+    import torch
+    from gfsem.models.rollout import RolloutConfig, rollout
+    R = _densify_side(c["edge_pts"][c["edge_side"] == -1])
+    S_raw, S = m["S_raw"], m["S"]
+    dist = lambda X: np.array([box_point_signed(densify_poses(x), R, x_rng, h) for x in X])     # noqa: E731
+    d_raw, d_roll = dist(S_raw), dist(S)
+    cr_raw, cr_roll = d_raw <= 0, d_roll <= 0
+    v0, st0 = float(m["ego"][0]), float(m["ego"][1])
+    roll = m["roll"] if m["roll"] is not None else RolloutConfig()
+    cf = rollout(torch.as_tensor(S_raw, dtype=torch.float32), torch.full((len(S_raw),), v0), torch.zeros(len(S_raw)),
+                 roll).numpy().astype(float)
+    same_in = np.allclose(rollout(torch.as_tensor(S_raw, dtype=torch.float32), torch.full((len(S_raw),), v0),
+                                  torch.full((len(S_raw),), st0), roll).numpy(), S, atol=1e-4)
+    cr_cf = dist(cf) <= 0
+    # stop-line stop before the scan: a record with speed < 0.05 m/s within 3.5 m before the stop line
+    t_scan = float(rr.records[-1]["t"]) if rr.records else float("nan")
+    stopped = False
+    if scene.s_stop is not None:
+        for rec in rr.records:
+            o = rec.get("obs")
+            if o is None or rec["t"] > t_scan:
+                continue
+            s_r, _ = scene.track.frenet(np.asarray(rec["pose"], float)[None, :2])
+            if float(o.ego_state[0]) < 0.05 and scene.s_stop - 3.5 <= float(s_r[0]) <= scene.s_stop + 0.5 and rec["t"] > 1.0:
+                stopped = True
+                break
+    out = dict(right_cross_raw=int(cr_raw.sum()), right_cross_rollout=int(cr_roll.sum()),
+               right_cross_both=int((cr_raw & cr_roll).sum()), v0=round(v0, 3), steer0_deg=round(math.degrees(st0), 2),
+               after_stopline_stop=stopped, cf_steer0_zero_cross=int(cr_cf.sum()), rollout_reproduced=bool(same_in))
+    # score terms, recomputed as in GoalFlow.plan (l1 = 1, l2 = 0.5, l3 = 0 for goalflow_juno, l4 = 1)
+    G, gof = m["goals"], np.asarray(m["goal_of"])
+    gsc_vocab = m["goal_score"]
+    Gs = np.array([gsc_vocab[int(np.argmin(np.abs(vocab[:, :3] - g).sum(1)))] for g in G])
+    t_dis = -_minmax(np.linalg.norm(S[:, -1] - G[gof, :2], axis=1))
+    t_pg = 0.5 * _minmax(S[:, -1, 0])
+    t_rt = 1.0 * _minmax(Gs[gof])
+    from gfsem.models.goalflow import observed_min_distance          # the planner's own edge distance
+    mg, ew = m["kw"]["margin"], m["kw"]["edge_w"]
+    dE = observed_min_distance(torch.as_tensor(S, dtype=torch.float32), c["dens"], margin=mg).numpy().astype(float)
+    t_ed = -ew * np.clip((mg - dE) / mg, 0, 1)
+    tot = t_dis + t_pg + t_rt + t_ed
+    out["score_terms_match_planner"] = bool(np.allclose(tot, m["f_raw"], atol=2e-3))
+    b = m["best"]
+    nc = np.flatnonzero(~cr_roll)
+    if len(nc):
+        j = int(nc[np.argmax(m["f"][nc])])
+        for nm, v in (("dis", t_dis), ("pg", t_pg), ("route", t_rt), ("edge", t_ed), ("total", m["f"])):
+            out[f"chosen_{nm}"] = round(float(v[b]), 3)
+            out[f"best_noncross_{nm}"] = round(float(v[j]), 3)
+        out["best_noncross_goal"] = int(gof[j])
+    # goal duplicates: replay diverse_goals' greedy NMS and record each slot's best remaining score
+    sep, floor = m["kw"]["goal_sep"], m["kw"]["goal_floor"]
+    sc = gsc_vocab.copy()
+    top = float(sc.max())
+    idx, why = [], []
+    for k in range(len(G)):
+        i = int(sc.argmax())
+        best_rem = float(sc[i])
+        ok = best_rem >= top - floor
+        if not ok:
+            why.append(f"slot{k}: best remaining {best_rem:.2f} < top {top:.2f} - floor {floor} (no goal >= {sep} m away "
+                       f"within the floor) -> repeats the top goal")
+            i = idx[0]
+        idx.append(i)
+        dd = np.linalg.norm(vocab[:, :2] - vocab[i, :2], axis=1)
+        sc = np.where(dd < sep, -1e9, sc)
+    for k, i in enumerate(idx):
+        out[f"goal{k}_score"] = round(float(gsc_vocab[i]), 3)
+    out["goal_repeat_reason"] = "; ".join(why) if why else "no repeat"
+    out["nms_reproduced"] = bool(np.allclose(vocab[idx], G, atol=1e-5))
     return out
 
 
