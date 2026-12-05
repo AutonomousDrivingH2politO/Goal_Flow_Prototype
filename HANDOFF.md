@@ -1,24 +1,16 @@
-# HANDOFF (updated 2026-12-05, 15:35; older sections below are history)
+# HANDOFF (updated 2026-12-05, 19:00; older sections below are history)
 
 ## 0. Current status: Juno-conditions track, GoalFlow dev evaluation on the Mac
 
 **Repo:** fork `ozaydincan/Goal_Flow_Prototype`, branch `feature/lidar-sim-demo`, **PR #8** open into
-`feature/phase0-audit` (PR #7 merged 2026-12-03). Last pushed: **a35afc0** (this handoff; R2's results commit will follow locally). Check `gh pr view 8 --json state` before every
+`feature/phase0-audit` (PR #7 merged 2026-12-03). Pushed through this handoff. Check `gh pr view 8 --json state` before every
 push. Uncommitted on purpose: `reports/status/2026-11-25_handoff.md` (stays out of PR #8), stray `scans.csv`,
 `false_alarms.json`, `smoke/chain.txt`, PGID files.
 
-**Running now: R2** (seed 0, B_best, w14), started 12:55:47 from a4123c9, ETA ~17:40. Commands (repo root; also in
-`reports/lidar_demo/sem_course/goalflow_eval/RUNBOOK.md`): `scripts/goalflow_eval.sh status|alive|stop|start R2`. A completed
-run commits its summary.md, results.csv and times.txt locally (not pushed). A background watcher in the Claude session
-reports R2's end.
-
-**When R2 finishes: report R2 and WAIT for Can's confirmation (Can, 2026-12-05 16:05; replaces the earlier approval).**
-Only after Can confirms:
-1. check it completed cleanly (`status R2`: COMPLETE, times.txt `exit 0`, run.log `=== committed`);
-2. replay the 16 remaining R1 exits: `OMP_NUM_THREADS=1 .venv/bin/python scripts/diagnose_goalflow_run.py --run R1 --all-exits`
-   (6 workers, a few minutes; rewrites `R1_seed0_B_best_w12/diagnostic/`; the 3 earlier picks must reproduce again);
-3. start **R3** (seed 1, B_best, w12): `scripts/goalflow_eval.sh start R3`; report R2's results, the exits and R3's start.
-Nothing after R3 without Can's go; push R2's local commit after Can has seen it.
+**Nothing running.** R2 finished 17:42 (exit 0, 2,500/2,500, commit 2d2bb0c). **Next: R3 (seed 1, B_best, w12) only on
+Can's go:** `scripts/goalflow_eval.sh start R3` (~5 h; status / alive / stop as in
+`reports/lidar_demo/sem_course/goalflow_eval/RUNBOOK.md`). A completed run commits its summary.md, results.csv and times.txt
+locally (not pushed). Nothing after R3 without Can's go. Seed-2 weights PASSED, so R5 / R6 are eligible in turn.
 
 **Run table** (DEVIATIONS "GoalFlow dev evaluation on the Mac"): R1-R6 B_best, R7-R12 B; per checkpoint seed 0 w12, seed 0
 w14, seed 1 w12, seed 1 w14, seed 2 w12, seed 2 w14; each dev 800000-800499 x L0-L4 = 2,500 episodes, goalflow_juno, roof,
@@ -36,10 +28,22 @@ planning latency not modelled (state next to every table).
 - **Seed 1 weights** in `runs/l2_juno_seed1`: `check_juno_weights.py --seed 1` PASSED (A 1976, B early stop 15900, best
   ADE 1.187). Seed 2: Can runs `kaggle/train_juno.ipynb` (SEED = 2, pins 75f6019) on Kaggle; then check the weights the
   same way before R5 / R6.
+- **R2** (seed 0, B_best, w14): success L0-L4 98.5 / 96.9 / 96.2 / 95.0 / 92.7 % vs (a) 99.2 / 99.4 / 99.4 / 99.8 / 99.0 %;
+  McNemar p 0.55 / 0.008 / 0.002 / 2e-6 / 1e-6; 0 collisions; stalls 4 / 11 / 16 / 24 / 35, exits 3 / 4 / 2 / 0 / 0
+  (vs R1: 90 stalls instead of 130, 9 exits instead of 19).
+- **R1 exits, all 19 replayed:** all reproduce their rows, all right edge, the chosen path crossed the true edge in each.
+  Classified (`scripts/classify_exits.py`, pre-registered classes): (ii) 14 of 14 classifiable, 5 unclassifiable (brake
+  state); no candidate cleared the observed edge by 0.12 m at any decision scan. Preview only: the exit-fix decision
+  uses all R1-R12 exits (>= 30).
+- **Seed 2 weights** PASSED (A 1976, B early stop 14,847, best ADE 1.191 @ 3,084). Training logs of seeds 0-2 in
+  `reports/lidar_demo/sem_course/training/` (Kaggle username replaced).
+- **Validation rollout bug** (DEVIATIONS DRAFT): stage-B `evaluate()` used the time rollout on distance waypoints, so
+  B_best of all seeds was picked on a mismatched ADE (time 1.16-1.20 m vs distance 0.17 m). R7 gate unchanged; fix not applied.
 - Speed check and same-scan profile (DEVIATIONS "Mac thread setting and network device"): distance-waypoint rollout on
   MPS was the bottleneck (272 ms); E = 411 episodes/h.
 
-**Pre-registered (DEVIATIONS):** R7 gate: "the last checkpoint fixes the stalls" if R7's feasible stalls over L0-L4 (w12)
+**Pre-registered (DEVIATIONS):** exit-fix choice from classes (i)-(iv) over all R1-R12 exits, `_refine` gate, post-R12
+slots (1 phantom fix, 2 exit fix, 3 both). R7 gate: "the last checkpoint fixes the stalls" if R7's feasible stalls over L0-L4 (w12)
 <= 91 of 130 with collisions and exits not above R1's (0, 19) -> then change checkpoint selection, not the curvature penalty.
 **Drafts (not registered, nothing runs):** curvature penalty in stage B (`train.py --curv-lambda`, default off,
 kappa_max x 1.01, tests; lower priority); hard track-edge check in the filter; 2-scan persistence + decay for near-field
