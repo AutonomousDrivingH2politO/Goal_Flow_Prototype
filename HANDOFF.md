@@ -3,7 +3,7 @@
 ## 0. Current status: Juno-conditions track, GoalFlow dev evaluation on the Mac
 
 **Repo:** fork `ozaydincan/Goal_Flow_Prototype`, branch `feature/lidar-sim-demo`, **PR #8** open into
-`feature/phase0-audit` (PR #7 merged 2026-12-03). Last pushed: **180facc**. Check `gh pr view 8 --json state` before every
+`feature/phase0-audit` (PR #7 merged 2026-12-03). Last pushed: **a35afc0** (this handoff; R2's results commit will follow locally). Check `gh pr view 8 --json state` before every
 push. Uncommitted on purpose: `reports/status/2026-11-25_handoff.md` (stays out of PR #8), stray `scans.csv`,
 `false_alarms.json`, `smoke/chain.txt`, PGID files.
 
