@@ -7,8 +7,10 @@
 push. Uncommitted on purpose: `reports/status/2026-11-25_handoff.md` (stays out of PR #8), stray `scans.csv`,
 `false_alarms.json`, `smoke/chain.txt`, PGID files.
 
-**Nothing running.** R2 finished 17:42 (exit 0, 2,500/2,500, commit 2d2bb0c). **R3 (seed 1, B_best, w12) started 18:45, stopped by Can 18:50
-at 40/2,500 episodes (kept); resume only on Can's go:** `scripts/goalflow_eval.sh start R3` (skips finished episodes) (~5 h; status / alive / stop as in
+**Nothing running.** R2 finished 17:42 (exit 0, 2,500/2,500, commit 2d2bb0c). **PLAN CHANGE (DEVIATIONS, 2026-12-05 19:21): next run is R7 (seed 0, B, w12), NOT R3.** The Mac is in use by Can:
+start nothing CPU-heavy until he says it is free. Then: teacher-clearance check (spec to be re-sent by Can), then
+`scripts/goalflow_eval.sh start R7`; after R7: check, apply the R7 gate, classify R7's exits, report, hold. R3 stays at
+40/2,500 on disk (do not resume) (~5 h; status / alive / stop as in
 `reports/lidar_demo/sem_course/goalflow_eval/RUNBOOK.md`). A completed run commits its summary.md, results.csv and times.txt
 locally (not pushed). Nothing after R3 without Can's go. Seed-2 weights PASSED, so R5 / R6 are eligible in turn.
 
