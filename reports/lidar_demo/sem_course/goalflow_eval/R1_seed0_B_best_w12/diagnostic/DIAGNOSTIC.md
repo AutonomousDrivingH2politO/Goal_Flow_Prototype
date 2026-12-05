@@ -18,29 +18,29 @@ All levels: 130 stalls, 90 false alarms (69%). Per-episode list: `stalls.csv`.
 
 ## (2) Track exits (feasible scenes)
 
-Rule for the renders (RULE.txt, fixed before any replay): the 3 lowest-numbered L0 exit seeds: [800052, 800113, 800115]. Each was replayed with the run's exact settings; geometry is used only if the replay reproduces the row (outcome, time, replans). Side, place and path-vs-tracking for the other exits would need their replays (not done).
+Rule for the renders (RULE.txt, fixed before any replay): the 3 lowest-numbered L0 exit seeds: [800052, 800113, 800115]. Each was replayed with the run's exact settings; geometry is used only if the replay reproduces the row (outcome, time, replans). All exits replayed (--all-exits).
 
 | level | seed | time [s] | stopped at stop line | stop_pos [m] | (a) on this seed | side | s - stop line [m] | s - goal line [m] | verdict |
 |---|---|---|---|---|---|---|---|---|---|
 | L0 | 800052 | 21.8 | True | -1.147 | success | right | 16.56 | 1.64 | chosen path left the track |
 | L0 | 800113 | 17.5 | True | -1.104 | success | right | 8.02 | -6.95 | chosen path left the track |
 | L0 | 800115 | 19.25 | True | -1.151 | success | right | 9.22 | -3.55 | chosen path left the track |
-| L0 | 800123 | 17.0 | True | -1.004 | success |  |  |  |  |
-| L0 | 800164 | 21.200000000000003 | True | -1.066 | success |  |  |  |  |
-| L0 | 800182 | 19.85 | True | -1.162 | success |  |  |  |  |
-| L0 | 800254 | 12.350000000000001 | False | nan | success |  |  |  |  |
-| L0 | 800499 | 10.850000000000001 | False | nan | success |  |  |  |  |
-| L1 | 800113 | 16.85 | True | -1.312 | success |  |  |  |  |
-| L1 | 800115 | 18.55 | True | -1.122 | success |  |  |  |  |
-| L1 | 800123 | 17.1 | True | -1.292 | success |  |  |  |  |
-| L1 | 800164 | 21.150000000000002 | True | -1.06 | success |  |  |  |  |
-| L1 | 800254 | 13.55 | False | nan | success |  |  |  |  |
-| L1 | 800385 | 21.950000000000003 | True | -1.184 | success |  |  |  |  |
-| L1 | 800417 | 13.4 | False | nan | success |  |  |  |  |
-| L2 | 800113 | 17.75 | True | -1.301 | success |  |  |  |  |
-| L2 | 800123 | 17.7 | True | -1.296 | success |  |  |  |  |
-| L2 | 800417 | 13.450000000000001 | False | nan | success |  |  |  |  |
-| L4 | 800417 | 13.4 | False | nan | success |  |  |  |  |
+| L0 | 800123 | 17.0 | True | -1.004 | success | right | 4.69 | -10.54 | chosen path left the track |
+| L0 | 800164 | 21.200000000000003 | True | -1.066 | success | right | 13.45 | -0.35 | chosen path left the track |
+| L0 | 800182 | 19.85 | True | -1.162 | success | right | 11.84 | -2.59 | chosen path left the track |
+| L0 | 800254 | 12.350000000000001 | False | nan | success | right | -4.08 | -16.23 | chosen path left the track |
+| L0 | 800499 | 10.850000000000001 | False | nan | success | right | -6.14 | -19.08 | chosen path left the track |
+| L1 | 800113 | 16.85 | True | -1.312 | success | right | 8.35 | -6.62 | chosen path left the track |
+| L1 | 800115 | 18.55 | True | -1.122 | success | right | 9.46 | -3.31 | chosen path left the track |
+| L1 | 800123 | 17.1 | True | -1.292 | success | right | 4.86 | -10.38 | chosen path left the track |
+| L1 | 800164 | 21.150000000000002 | True | -1.06 | success | right | 13.36 | -0.44 | chosen path left the track |
+| L1 | 800254 | 13.55 | False | nan | success | right | -1.51 | -13.65 | chosen path left the track |
+| L1 | 800385 | 21.950000000000003 | True | -1.184 | success | right | 13.94 | 1.09 | chosen path left the track |
+| L1 | 800417 | 13.4 | False | nan | success | right | -8.87 | -23.6 | chosen path left the track |
+| L2 | 800113 | 17.75 | True | -1.301 | success | right | 10.28 | -4.69 | chosen path left the track |
+| L2 | 800123 | 17.7 | True | -1.296 | success | right | 6.27 | -8.97 | chosen path left the track |
+| L2 | 800417 | 13.450000000000001 | False | nan | success | right | -8.72 | -23.45 | chosen path left the track |
+| L4 | 800417 | 13.4 | False | nan | success | right | -8.93 | -23.65 | chosen path left the track |
 
 By level: {'L0': 8, 'L1': 7, 'L2': 3, 'L4': 1}. Per-exit details (incl. the last chosen path's largest excursion beyond the edge and the car's distance to it): `exits.csv`.
 
