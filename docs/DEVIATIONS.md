@@ -1415,19 +1415,25 @@ change results (all columns identical) and barely change throughput.
   stop position, replans), no outcome changed in 24 episodes, and over 2,500 some outcomes would. It would be a protocol
   change; if adopted, it must be fixed before R1 and used for all 12 runs.
 
-**Curvature penalty in stage B: DRAFT pre-registration (Can, 2026-12-05; NOT registered, NOT run).** Becomes binding
-only when Can confirms it; the decision to train comes after R1's stall diagnostic and R7 (gate below).
+**PRE-REGISTERED (Can, 2026-12-05, before R7 exists): "the last checkpoint fixes the stalls"** if R7's feasible-scene
+stalls summed over L0-L4 (w12) are <= 70% of R1's (<= 91 of 130), with R7's collisions and track exits (summed over
+L0-L4, feasible scenes) not higher than R1's (R1: 0 collisions, 19 exits). If it holds, the follow-up is a change of
+checkpoint selection, not the curvature penalty.
+
+**Curvature penalty in stage B: DRAFT pre-registration (Can, 2026-12-05; NOT registered, NOT run; lower priority:
+the R1 diagnostic shows only L0's 9 stalls are model-side).** Becomes binding only when Can confirms it; the decision to
+train comes after R1's stall diagnostic and R7 (gate above).
 - *Change:* stage-B loss = l_flow + lambda * mean(relu(|kappa| - kappa_max)^2), kappa from the one-step predicted path
   x1_hat = x_t + (1 - t) v_theta(x_t, t) (de-normalised, metric ego frame): discrete curvature at the 15 interior points of
   the 16 distance-spaced waypoints with the ego origin prepended (`discrete_curvature`); kappa_max = tan(10 deg) / 1.60 m
-  = 0.1102 1/m (Juno's steering limit). Code: `train.py --curv-lambda` (default 0 = off; with 0 the old code path runs
+  = 0.1102 1/m (Juno's steering limit), used x 1.01 (= 0.1113 1/m; Can, 2026-12-05) so the teacher paths get exactly
+  zero penalty (checked: all 1,443,577 target paths of the 300 training shards, max |kappa| 0.1108). Code: `train.py --curv-lambda` (default 0 = off; with 0 the old code path runs
   unchanged, same random draws, so seeds 0-2 are unaffected; the training notebooks pin commit 75f6019, which predates
   the flag), `GoalFlow.flow_loss_curv`, `rollout.curvature_penalty`; tests `tests/test_curvature_penalty.py` (zero on
   feasible arcs, positive and growing on over-curved ones, differentiable, flag off = bit-identical loss, flag on =
   same flow term + lambda * penalty).
-- *Teacher paths (checked on 10 training shards, 47,986 target paths):* mean penalty 2.6e-10; 1.9% of paths exceed kappa_max
-  at some waypoint, by at most 0.6% (max |kappa| 0.1108 vs 0.1102: discretisation). Option for Can: kappa_max x 1.01 to make the
-  penalty exactly zero on teacher paths.
+- *Teacher paths:* at kappa_max itself, 1.9% of paths exceed it at some waypoint by at most 0.6% (discretisation); hence
+  the x 1.01 threshold (`train.CURV_KAPPA_TOL`, tested).
 - *lambda, fixed before training:* lambda = 0.1 x mean(l_flow) / mean(l_curv), both measured without updates over 50 fixed
   stage-B training batches (batch 64, data order of training seed 0) at stage B's starting point (the registered
   seed-0 run's goalflow_A.pt: encoder after stage A, generator from the init), rounded to 2 significant digits and
@@ -1440,9 +1446,43 @@ only when Can confirms it; the decision to train comes after R1's stall diagnost
 - *Evaluation:* dev 800000-800499 x L0-L4, w12, B_best and B (as R1 / R7), setting E. Compared against the 3-seed spread
   (each seed, mean, range) per level: success, stalled (false alarm vs truly blocked, as the R1 diagnostic), exits,
   collisions; an effect is claimed only outside the 3-seed range; paired McNemar vs seed 0 alongside.
-- *Gate (before any training):* after R1's diagnostic and R7. If R7 (last checkpoint) already fixes the stalls, the
-  change is to checkpoint selection instead and this experiment is not run. Criterion to be fixed by Can before R7's
-  result is seen.
+- *Gate (before any training):* after R1's diagnostic and R7, by the pre-registered criterion above.
+
+**Training data contains restarts from standstill (read-only check, 2026-12-05; 13 of R1's 19 exits came after moving
+off from the stop line).** All 300 training shards (1,254,628 frames, 14,951 episodes, frames every 0.2 s): 107,800
+frames with speed < 0.5 m/s and accelerating to the next frame of the same episode; 44,846 at the episode start
+(t < 1 s) and 62,954 mid-episode (t >= 1 s) in 14,231 episodes; 106,260 stationary mid-episode frames. Mid-episode
+restarts are therefore well represented (most likely the stop-line hold; not matched against the stop-line position).
+Missing restart data is not the explanation for the post-stop exits.
+
+**Follow-up experiments: DRAFTS (Can, 2026-12-05; nothing runs; evaluated after R1-R12 on dev seeds; each to be
+pre-registered like the rest before it runs).**
+1. *Hard track-edge check in the safety filter:* reject any candidate whose rolled-out footprint crosses an observed
+   edge (observed road-edge points, as the edge critic); if none survive, the brake fallback as now. Motivation: in the
+   3 replayed R1 exits the chosen path's footprint ran 4-11 cm past the right edge (the edge critic is a soft penalty,
+   the filter checks circles only).
+2. *2-scan persistence in GoalFlow's near-field memory:* a new circle must be seen in >= 2 consecutive scans before it
+   can block, plus memory decay (a remembered circle not re-observed while visible fades out); compared with the
+   current memory. (The existing `entry_scans` option exempts near-field circles; this applies to them.) Motivation:
+   69% of R1's stalls were false alarms (held path clear of the true pins).
+3. *XGBoost phantom classifier for GoalFlow's (and (a)'s) obstacle circles:* one row per perceived cluster per scan
+   with tabular features (hit count, consecutive-scan persistence, range, cluster spread / size, distance to the nearest
+   observed edge, age in near-field memory, displacement since the last scan); label: matches a true pin within 0.3 m
+   (sim ground truth). Trained on circles logged from training seeds only, class-weighted for recall; threshold set for
+   >= 99.5% pin recall on validation seeds. Output used as tiers: hard (blocks) / soft (adds path cost and triggers
+   4 km/h). Never-erase rule in plain code: any cluster with >= N hits inside stopping distance + margin stays hard,
+   whatever the classifier says. Compared on dev against (2): false-alarm stalls, missed pins, collisions.
+   *First step only (no training):* none of the features is logged today; all are computable from what the planner
+   already holds, with a logging hook that does not change any decision: hit count and spread (the cluster's point mask
+   inside `cluster_obstacles`, not returned today: one addition), radius (returned), range (sensor position, available),
+   persistence and displacement (previous scan's centres are kept for `entry_scans`; a per-cluster track counter is
+   needed for runs longer than one scan), distance to the nearest observed edge (observed edge points, as the edge
+   critic), memory age (circle memory keeps a sighting count; a birth scan index is needed), label (true pins and true
+   pose, available in the simulator). Logging pass, closed loop on training seeds 600000-614999 (deployment
+   distribution, 0.1 s scans), 6 workers on this Mac: GoalFlow (setting E, ~530 episodes/h): 1,000 scenes x L0-L4 =
+   5,000 episodes ~9.5 h (all 15,000 scenes ~140 h); (a) (~3,900 episodes/h): the same 5,000 episodes ~1.3 h. An
+   open-loop pass over the stored frames would take minutes but has 0.2 s frame spacing and the teacher's path, so
+   persistence and memory age would not match deployment; not proposed.
 
 **Local data housekeeping (Can, 2026-12-05; nothing in R1-R12 or the Kaggle training reads these folders).**
 - `data/sim` (old generic-track data, 3.3 GB) is archived as `sim.zip` (2.3 GB) in a private Google Drive folder;

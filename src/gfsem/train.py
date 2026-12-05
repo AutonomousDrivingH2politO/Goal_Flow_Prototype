@@ -156,6 +156,9 @@ def stage_params(model: GoalFlow, stage: str):
     return [p for n, p in model.named_parameters() if not n.startswith("reg.")]
 
 
+CURV_KAPPA_TOL = 1.01          # curvature-penalty draft (DEVIATIONS): kappa_max x 1.01
+
+
 def losses(model: GoalFlow, b: dict, stage: str, args) -> tuple[torch.Tensor, dict]:
     frozen = stage == "B"
     with torch.set_grad_enabled(not frozen):
@@ -177,7 +180,8 @@ def losses(model: GoalFlow, b: dict, stage: str, args) -> tuple[torch.Tensor, di
     if stage in ("B", "joint"):
         if getattr(args, "curv_lambda", 0.0) > 0:          # pre-registered follow-up only; default 0 = unchanged path
             from .models.rollout import RolloutConfig
-            lf, lc = model.flow_loss_curv(F_bev, F_ego, b["traj"], b["goal"], RolloutConfig().kappa_max)
+            # kappa_max x 1.01: exactly zero penalty on the teacher paths (their max |kappa| 0.1108 vs 0.1102 1/m)
+            lf, lc = model.flow_loss_curv(F_bev, F_ego, b["traj"], b["goal"], CURV_KAPPA_TOL * RolloutConfig().kappa_max)
             total = total + lf + args.curv_lambda * lc
             out["l_curv"] = lc.detach()
         else:

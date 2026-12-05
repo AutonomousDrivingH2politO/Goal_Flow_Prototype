@@ -9,7 +9,7 @@ import torch
 from gfsem.models.common import Normalizer
 from gfsem.models.goalflow import GoalFlow, ModelConfig
 from gfsem.models.rollout import RolloutConfig, curvature_penalty
-from gfsem.train import losses
+from gfsem.train import CURV_KAPPA_TOL, losses
 
 KMAX = RolloutConfig().kappa_max            # tan(10 deg) / 1.60 m
 
@@ -35,6 +35,12 @@ def test_positive_and_growing_on_over_curved_paths():
     assert p15 > 0 and p30 > p15
     expected = (0.5 * KMAX) ** 2                        # every interior curvature ~1.5 kmax
     assert math.isclose(p15, expected, rel_tol=0.1)
+
+
+def test_training_threshold_is_kappa_max_times_1_01():
+    assert CURV_KAPPA_TOL == 1.01
+    assert float(curvature_penalty(arc(1.005 * KMAX), CURV_KAPPA_TOL * KMAX)) == 0.0
+    assert float(curvature_penalty(arc(1.05 * KMAX), CURV_KAPPA_TOL * KMAX)) > 0.0
 
 
 def test_differentiable():
