@@ -1,20 +1,20 @@
-level,seed,replay_reproduces_row,cls,why,side,d_true,d_true_plan_at_exit,d_true_actual,plan_to_car_gap,d_obs,d_obs_start,n_obs_2m,undensified_gap,n_clear_candidates,score_gap,used_shadow_flag,stop_reached
-L0,800052,True,ii,,right,-0.0961,-0.0054,-0.0019,-0.0034,-0.0918,0.2857,8,False,0,none,False,True
-L0,800113,True,ii,,right,-0.1062,-0.0002,-0.0059,0.0057,-0.1003,0.3214,8,False,0,none,False,True
-L0,800115,True,ii,,right,-0.0348,-0.0011,-0.0017,0.0006,-0.0328,0.2869,8,False,0,none,False,True
-L0,800123,True,ii,,right,-0.1545,0.0169,-0.0041,0.021,-0.1407,0.3756,8,False,0,none,False,True
-L0,800164,True,ii,,right,-0.0836,-0.0036,-0.0005,-0.0031,-0.0813,0.2333,8,False,0,none,False,True
-L0,800182,True,ii,,right,-0.0706,-0.0047,-0.002,-0.0027,-0.0674,0.2851,8,False,0,none,False,True
-L0,800254,True,ii,,right,-0.1036,-0.0028,-0.0046,0.0018,-0.093,0.3502,8,False,0,none,False,False
-L0,800499,True,ii,,right,-0.308,0.0015,-0.0024,0.0039,-0.2826,0.3906,8,False,0,none,False,False
-L1,800113,True,ii,,right,-0.0435,0.0071,-0.0006,0.0077,-0.1403,0.5054,7,False,0,none,False,True
-L1,800115,True,ii,,right,-0.0309,0.0009,-0.0009,0.0019,-0.0528,0.3407,8,False,0,none,False,True
-L1,800123,True,unclassifiable,last call before the exit was 'brake',,,,,,,,,,,,,
-L1,800164,True,ii,,right,-0.0789,-0.0042,-0.0024,-0.0018,-0.2493,0.3546,8,False,0,none,False,True
-L1,800254,True,ii,,right,-0.0591,0.0052,-0.0008,0.006,-0.1786,0.4257,8,False,0,none,False,False
-L1,800385,True,unclassifiable,last call before the exit was 'brake',,,,,,,,,,,,,
-L1,800417,True,unclassifiable,last call before the exit was 'brake',,,,,,,,,,,,,
-L2,800113,True,ii,,right,-0.0402,-0.0004,-0.0024,0.002,-0.1664,0.516,8,False,0,none,False,True
-L2,800123,True,ii,,right,-0.113,0.0069,-0.0018,0.0087,-0.1891,0.0367,5,False,0,none,False,True
-L2,800417,True,unclassifiable,last call before the exit was 'brake',,,,,,,,,,,,,
-L4,800417,True,unclassifiable,last call before the exit was 'brake',,,,,,,,,,,,,
+level,seed,replay_reproduces_row,cls,why,side,d_true,d_true_plan_at_exit,d_true_actual,plan_to_car_gap,d_obs,d_obs_start,n_obs_2m,undensified_gap,n_clear_candidates,score_gap,used_shadow_flag,stop_reached,n_candidates,n_pass_circles,pass_dobs_gt0,pass_dobs_ge005,pass_dobs_ge012,goal0_offset_right_edge_m,goal0_n_cand,goal0_n_cross,goal1_offset_right_edge_m,goal1_n_cand,goal1_n_cross,goal2_offset_right_edge_m,goal2_n_cand,goal2_n_cross
+L0,800052,True,ii,,right,-0.0961,-0.0054,-0.0019,-0.0034,-0.0918,0.2857,8,False,0,none,False,True,126,126,42,0,0,1.086,42,42,2.615,42,0,1.086,42,42
+L0,800113,True,ii,,right,-0.1062,-0.0002,-0.0059,0.0057,-0.1003,0.3214,8,False,0,none,False,True,126,126,0,0,0,1.502,42,42,2.992,42,42,1.502,42,42
+L0,800115,True,ii,,right,-0.0348,-0.0011,-0.0017,0.0006,-0.0328,0.2869,8,False,0,none,False,True,126,126,42,0,0,1.413,42,42,2.944,42,0,1.413,42,42
+L0,800123,True,ii,,right,-0.1545,0.0169,-0.0041,0.021,-0.1407,0.3756,8,False,0,none,False,True,126,126,0,0,0,1.542,42,42,3.078,42,42,1.542,42,42
+L0,800164,True,ii,,right,-0.0836,-0.0036,-0.0005,-0.0031,-0.0813,0.2333,8,False,0,none,False,True,126,126,42,0,0,1.091,42,42,2.63,42,0,1.091,42,42
+L0,800182,True,ii,,right,-0.0706,-0.0047,-0.002,-0.0027,-0.0674,0.2851,8,False,0,none,False,True,126,126,42,0,0,1.315,42,42,2.806,42,0,1.315,42,42
+L0,800254,True,ii,,right,-0.1036,-0.0028,-0.0046,0.0018,-0.093,0.3502,8,False,0,none,False,False,126,126,0,0,0,1.436,42,42,2.956,42,42,1.436,42,42
+L0,800499,True,ii,,right,-0.308,0.0015,-0.0024,0.0039,-0.2826,0.3906,8,False,0,none,False,False,126,126,0,0,0,0.974,42,42,0.974,42,42,0.974,42,42
+L1,800113,True,ii,,right,-0.0435,0.0071,-0.0006,0.0077,-0.1403,0.5054,7,False,0,none,False,True,126,126,0,0,0,1.7,42,42,3.124,42,42,1.7,42,42
+L1,800115,True,ii,,right,-0.0309,0.0009,-0.0009,0.0019,-0.0528,0.3407,8,False,0,none,False,True,126,126,0,0,0,1.397,42,42,2.855,42,42,1.397,42,42
+L1,800123,True,unclassifiable,last call before the exit was 'brake',,,,,,,,,,,,,,,,,,,,,,,,,,,
+L1,800164,True,ii,,right,-0.0789,-0.0042,-0.0024,-0.0018,-0.2493,0.3546,8,False,0,none,False,True,126,126,0,0,0,1.15,42,42,2.678,42,42,1.15,42,42
+L1,800254,True,ii,,right,-0.0591,0.0052,-0.0008,0.006,-0.1786,0.4257,8,False,0,none,False,False,126,126,0,0,0,1.521,42,42,2.984,42,42,1.521,42,42
+L1,800385,True,unclassifiable,last call before the exit was 'brake',,,,,,,,,,,,,,,,,,,,,,,,,,,
+L1,800417,True,unclassifiable,last call before the exit was 'brake',,,,,,,,,,,,,,,,,,,,,,,,,,,
+L2,800113,True,ii,,right,-0.0402,-0.0004,-0.0024,0.002,-0.1664,0.516,8,False,0,none,False,True,126,126,42,0,0,1.734,42,42,3.276,42,0,1.734,42,42
+L2,800123,True,ii,,right,-0.113,0.0069,-0.0018,0.0087,-0.1891,0.0367,5,False,0,none,False,True,126,126,0,0,0,1.417,42,42,2.758,42,42,1.417,42,42
+L2,800417,True,unclassifiable,last call before the exit was 'brake',,,,,,,,,,,,,,,,,,,,,,,,,,,
+L4,800417,True,unclassifiable,last call before the exit was 'brake',,,,,,,,,,,,,,,,,,,,,,,,,,,

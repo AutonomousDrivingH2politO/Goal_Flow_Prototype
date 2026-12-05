@@ -21,6 +21,9 @@ placed at the true pose of that scan):
   candidate can clear the observed edge by 0.12 m);
 - score_gap: chosen candidate's score minus the best-scored candidate that clears the observed edge by >= 0.12 m and
   passes the circle filter (`none` if no candidate does).
+Diagnostic A (not part of the classification): candidates passing the circle filter; of those, d_obs > 0, >= 0.05 m,
+>= 0.12 m; per NMS goal its lateral offset from the observed right edge (+ = inside; edge y interpolated at the goal's x)
+and how many of its candidates cross the observed edge (d_obs <= 0).
 Output: <run>/diagnostic/exits_classified.csv and EXIT_CLASSES.md.
 """
 from __future__ import annotations
@@ -109,6 +112,8 @@ def classify(row, ckpt, env):
                 f=r["scores"][0].detach().cpu().numpy().astype(float),
                 safe=r["safe"][0].detach().cpu().numpy() if "safe" in r else None,
                 best=int(r["best"][0]), used_shadow=bool(r["used_shadow"][0]),
+                goals=r["goals"][0].detach().cpu().numpy().astype(float),
+                goal_of=r["goal_of"][0].detach().cpu().numpy(),
                 traj_main=r["traj_main"][0].detach().cpu().numpy().astype(float))))
             return r
 
@@ -186,12 +191,25 @@ def classify(row, ckpt, env):
         if 0 < i < len(q):
             gap_at = float(np.hypot(*(q[i] - q[i - 1]))) > 2.0
     # score gap to the best candidate clearing the observed edge by >= 0.12 m (and passing the circle filter)
-    clear = []
-    for ii in range(len(m["S"])):
-        if m["safe"] is not None and not m["safe"][ii]:
-            continue
-        if box_point_signed(densify_poses(m["S"][ii]), c["dens"], x_rng, h) >= CLEAR:
-            clear.append(ii)
+    d_all = np.array([box_point_signed(densify_poses(Sx), c["dens"], x_rng, h) for Sx in m["S"]])
+    safe = np.ones(len(m["S"]), bool) if m["safe"] is None else np.asarray(m["safe"], bool)
+    clear = [int(ii) for ii in np.flatnonzero(safe & (d_all >= CLEAR))]
+    # diagnostic A (Can, 2026-12-05): circles vs edge, smaller margins, and where the NMS goals sit
+    diag = dict(n_candidates=len(m["S"]), n_pass_circles=int(safe.sum()),
+                pass_dobs_gt0=int((safe & (d_all > 0)).sum()), pass_dobs_ge005=int((safe & (d_all >= 0.05)).sum()),
+                pass_dobs_ge012=int((safe & (d_all >= CLEAR)).sum()))
+    rgt = c["edge_pts"][c["edge_side"] == -1]
+    rgt = rgt[np.argsort(rgt[:, 0])] if len(rgt) else rgt
+    for gk in range(len(m["goals"])):
+        gx, gy = m["goals"][gk][:2]
+        if len(rgt) >= 2 and rgt[0, 0] <= gx <= rgt[-1, 0]:
+            off = float(gy - np.interp(gx, rgt[:, 0], rgt[:, 1]))     # + = inside the observed right edge
+        else:
+            off = float("nan")                                        # goal outside the observed extent
+        mine = np.asarray(m["goal_of"]) == gk
+        diag[f"goal{gk}_offset_right_edge_m"] = round(off, 3) if math.isfinite(off) else "outside observed extent"
+        diag[f"goal{gk}_n_cand"] = int(mine.sum())
+        diag[f"goal{gk}_n_cross"] = int((mine & (d_all <= 0)).sum())
     sg = "none" if not clear else round(float(m["f"][m["best"]] - max(m["f"][ii] for ii in clear)), 4)
     if d_true >= 0:
         cls = "iii"
@@ -204,7 +222,7 @@ def classify(row, ckpt, env):
     out.update(cls=cls, why="", side="left" if side_sign > 0 else "right", d_true=round(d_true, 4), d_true_plan_at_exit=round(d_plan_exit, 4), d_true_actual=round(d_act, 4),
                plan_to_car_gap=round(d_plan_exit - d_act, 4), d_obs=round(d_obs, 4), d_obs_start=round(d_obs_start, 4), n_obs_2m=n2,
                undensified_gap=gap_at, n_clear_candidates=len(clear), score_gap=sg,
-               used_shadow_flag=m["used_shadow"], stop_reached=row["stop_reached"])
+               used_shadow_flag=m["used_shadow"], stop_reached=row["stop_reached"], **diag)
     return out
 
 
