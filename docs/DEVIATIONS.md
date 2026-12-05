@@ -1484,6 +1484,42 @@ pre-registered like the rest before it runs).**
    open-loop pass over the stored frames would take minutes but has 0.2 s frame spacing and the teacher's path, so
    persistence and memory age would not match deployment; not proposed.
 
+**PRE-REGISTERED (Can, 2026-12-05 17:50): choice of the track-exit fix, the `_refine` gate and the post-R12 order.**
+*Known when this was written:* replays of all 19 R1 exits with the old logging (`R1_seed0_B_best_w12/diagnostic/exits.csv`):
+every chosen path crossed the TRUE right edge (so class (iii) is effectively empty for R1); 13 exits followed the
+stop-line stop; grazes: the car crossed by 0-24 mm, the last chosen path's largest excursion past the true edge was
+0.03-0.32 m (800417: 0.9-3.8 m, 93-96 brake plans). *Not seen:* the observed-edge split ((i) vs (ii) vs (iv)).
+- *Scope and sample size:* the exit-fix choice uses ALL exits of R1-R12, replayed and classified into (i)-(iv); R1's 19
+  exits are a preview only. Minimum evidence: >= 30 classified exits; below 30 the rule still selects the fix, marked
+  "low confidence". Unclassifiable exits (unclear decision scan, or shadow / brake state) are counted and reported but
+  left out of the shares.
+- *Classification* at the decision scan (the last `plan` before the exit), for the chosen candidate; s = the
+  `_densify_edges` point spacing = 0.1 m (default, as called by the planner), so s/2 = 0.05 m; d_true = signed minimum
+  distance of its rolled-out footprint to the TRUE edge (negative = crosses; logging only); d_obs = unclamped minimum
+  distance of the planned footprint to the observed (densified) edge points:
+  (i) d_true < 0, and either no observed edge points within 2 m of the exiting corner, or the crossing lies in an
+  undensified gap (> 2 m between consecutive observed points on that side);
+  (ii) d_true < 0, observed edge points within 2 m, no undensified gap at the crossing, d_obs <= s/2;
+  (iii) d_true >= 0;
+  (iv) d_true < 0, observed edge points within 2 m, no undensified gap at the crossing, d_obs > s/2.
+- *Decision (first match wins):*
+  1. (ii) >= 50% -> hard edge check, without `_refine`.
+  2. (i) >= 50% -> edge memory (observed edges kept across scans, as in corridor config (b)).
+  3. (iii) >= 50% -> lateral margin (larger edge margin in the hard check), or inspect the controller if the
+     plan-to-car gap > 0.1 m.
+  4. (iv) >= 50% -> no planner fix; inspect edge extraction (bias, binning, EMX noise).
+  5. No class >= 50% but (i)+(iv) >= 50% -> edge memory if (i) > (iv), else edge-extraction inspection.
+  6. Otherwise -> the largest class; ties go to the cheaper fix: hard check < margin < edge memory < edge-extraction
+     inspection.
+- *`_refine` gate:* only if the selected exit fix is the hard edge check (otherwise `_refine` is not considered this
+  round); never built first. Triggered only if, comparing Slot 3 (phantom fix + hard check) with Slot 1 (phantom fix
+  alone) on dev seeds, feasible-scene success does not improve (McNemar per level, same seeds) AND the added stalls are
+  >= half the exits removed. `_refine` is accepted only if it recovers >= half of those added stalls AND adds <= 40 ms
+  p95 per refined scan on the Mac.
+- *Post-R12 order:* Slot 1 = phantom fix (2-scan persistence + decay) alone on goalflow_juno; Slot 2 = the exit fix
+  selected above, alone on goalflow_juno; Slot 3 = both combined. Exception: if R7 passes its stall gate (stalls <= 91),
+  the stall diagnostic is re-run on R7 before Slot 1 is built.
+
 **Local data housekeeping (Can, 2026-12-05; nothing in R1-R12 or the Kaggle training reads these folders).**
 - `data/sim` (old generic-track data, 3.3 GB) is archived as `sim.zip` (2.3 GB) in a private Google Drive folder;
   SHA-256 `e958d8b44ed87f2d3119cf28747844444edf2b6972181b67eaf00c95629051d5`, stored in `data/sim_archive.sha256`.
