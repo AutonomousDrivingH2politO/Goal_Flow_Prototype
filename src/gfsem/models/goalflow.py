@@ -255,6 +255,19 @@ class GoalFlow(nn.Module):
         g_tok = self.gen.goal_token(self.goal_norm(goal), drop, x1.shape[0], x1.device)
         return (self.velocity(x_t, t, env, g_tok) - v).abs().mean()
 
+    def flow_loss_curv(self, F_bev, F_ego, traj_xy, goal, kappa_max: float):
+        """flow_loss plus the curvature penalty on the one-step predicted path x1_hat = x_t + (1 - t) v (metric ego
+        frame); returns (l_flow, l_curv). Same random draws as flow_loss. Used only with --curv-lambda > 0."""
+        from .rollout import curvature_penalty
+        x1 = self.norm(traj_xy)
+        x_t, t, v = rf_training_pair(x1, self.cfg.sigma, self.cfg.t_dist)
+        env = self.gen.env_tokens(F_bev, F_ego)
+        drop = torch.rand(x1.shape[0], device=x1.device) < self.cfg.goal_dropout
+        g_tok = self.gen.goal_token(self.goal_norm(goal), drop, x1.shape[0], x1.device)
+        v_hat = self.velocity(x_t, t, env, g_tok)
+        x1_hat = x_t + (1 - t.view(-1, *([1] * (x1.dim() - 1)))) * v_hat
+        return (v_hat - v).abs().mean(), curvature_penalty(self.norm.inverse(x1_hat), kappa_max)
+
     def regression_loss(self, F_bev, F_ego, traj_xy):
         return (self.reg(F_bev, F_ego) - self.norm(traj_xy)).abs().mean()
 

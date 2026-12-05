@@ -1415,6 +1415,35 @@ change results (all columns identical) and barely change throughput.
   stop position, replans), no outcome changed in 24 episodes, and over 2,500 some outcomes would. It would be a protocol
   change; if adopted, it must be fixed before R1 and used for all 12 runs.
 
+**Curvature penalty in stage B: DRAFT pre-registration (Can, 2026-12-05; NOT registered, NOT run).** Becomes binding
+only when Can confirms it; the decision to train comes after R1's stall diagnostic and R7 (gate below).
+- *Change:* stage-B loss = l_flow + lambda * mean(relu(|kappa| - kappa_max)^2), kappa from the one-step predicted path
+  x1_hat = x_t + (1 - t) v_theta(x_t, t) (de-normalised, metric ego frame): discrete curvature at the 15 interior points of
+  the 16 distance-spaced waypoints with the ego origin prepended (`discrete_curvature`); kappa_max = tan(10 deg) / 1.60 m
+  = 0.1102 1/m (Juno's steering limit). Code: `train.py --curv-lambda` (default 0 = off; with 0 the old code path runs
+  unchanged, same random draws, so seeds 0-2 are unaffected; the training notebooks pin commit 75f6019, which predates
+  the flag), `GoalFlow.flow_loss_curv`, `rollout.curvature_penalty`; tests `tests/test_curvature_penalty.py` (zero on
+  feasible arcs, positive and growing on over-curved ones, differentiable, flag off = bit-identical loss, flag on =
+  same flow term + lambda * penalty).
+- *Teacher paths (checked on 10 training shards, 47,986 target paths):* mean penalty 2.6e-10; 1.9% of paths exceed kappa_max
+  at some waypoint, by at most 0.6% (max |kappa| 0.1108 vs 0.1102: discretisation). Option for Can: kappa_max x 1.01 to make the
+  penalty exactly zero on teacher paths.
+- *lambda, fixed before training:* lambda = 0.1 x mean(l_flow) / mean(l_curv), both measured without updates over 50 fixed
+  stage-B training batches (batch 64, data order of training seed 0) at stage B's starting point (the registered
+  seed-0 run's goalflow_A.pt: encoder after stage A, generator from the init), rounded to 2 significant digits and
+  recorded here before training. If mean(l_curv) < 1e-6 (the generator's predictions are already within kappa_max),
+  stop and report: the penalty would be inactive.
+- *Training:* same data, init, steps (A 1976, B up to 19945), batch, lr, wd, waypoints and early-stop rule as seeds 0-2;
+  one training seed. Proposed: seed 0 (paired with seed 0's run: same init, data order and noise until the weights
+  diverge); Can decides. Notebook: a separate copy (`train_juno_curv.ipynb`) at the commit that has the flag, with
+  `--curv-lambda <value>`.
+- *Evaluation:* dev 800000-800499 x L0-L4, w12, B_best and B (as R1 / R7), setting E. Compared against the 3-seed spread
+  (each seed, mean, range) per level: success, stalled (false alarm vs truly blocked, as the R1 diagnostic), exits,
+  collisions; an effect is claimed only outside the 3-seed range; paired McNemar vs seed 0 alongside.
+- *Gate (before any training):* after R1's diagnostic and R7. If R7 (last checkpoint) already fixes the stalls, the
+  change is to checkpoint selection instead and this experiment is not run. Criterion to be fixed by Can before R7's
+  result is seen.
+
 **Local data housekeeping (Can, 2026-12-05; nothing in R1-R12 or the Kaggle training reads these folders).**
 - `data/sim` (old generic-track data, 3.3 GB) is archived as `sim.zip` (2.3 GB) in a private Google Drive folder;
   SHA-256 `e958d8b44ed87f2d3119cf28747844444edf2b6972181b67eaf00c95629051d5`, stored in `data/sim_archive.sha256`.

@@ -48,6 +48,12 @@ def discrete_curvature(xy: torch.Tensor) -> torch.Tensor:
     return torch.where(seg > 0.05, k, torch.zeros_like(k))     # ignore near-stationary steps
 
 
+def curvature_penalty(xy: torch.Tensor, kappa_max: float) -> torch.Tensor:
+    """mean(relu(|kappa| - kappa_max)^2) over the interior curvatures of (..., T, 2) paths (differentiable).
+    Auxiliary stage-B penalty, pre-registered follow-up (DEVIATIONS "Curvature penalty: draft"); off by default."""
+    return torch.relu(discrete_curvature(xy).abs() - kappa_max).pow(2).mean()
+
+
 def kappa_feasible(xy: torch.Tensor, cfg: RolloutConfig = RolloutConfig(), tol: float = 1.0) -> torch.Tensor:
     """(...,) bool: every interior curvature within tol * kappa_max."""
     return (discrete_curvature(xy).abs() <= tol * cfg.kappa_max).all(-1)
