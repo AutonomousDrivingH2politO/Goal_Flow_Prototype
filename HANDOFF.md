@@ -12,7 +12,8 @@ push. Uncommitted on purpose: `reports/status/2026-11-25_handoff.md` (stays out 
 run commits its summary.md, results.csv and times.txt locally (not pushed). A background watcher in the Claude session
 reports R2's end.
 
-**When R2 finishes (approved by Can):**
+**When R2 finishes: report R2 and WAIT for Can's confirmation (Can, 2026-12-05 16:05; replaces the earlier approval).**
+Only after Can confirms:
 1. check it completed cleanly (`status R2`: COMPLETE, times.txt `exit 0`, run.log `=== committed`);
 2. replay the 16 remaining R1 exits: `OMP_NUM_THREADS=1 .venv/bin/python scripts/diagnose_goalflow_run.py --run R1 --all-exits`
    (6 workers, a few minutes; rewrites `R1_seed0_B_best_w12/diagnostic/`; the 3 earlier picks must reproduce again);
