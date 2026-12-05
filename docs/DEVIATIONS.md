@@ -1350,7 +1350,62 @@ uninterrupted run; the 6 rows equal the Mac baseline rows).
   differences: NaN == NaN in the stall fields of non-stalled episodes, fixed in the comparison.
 - Runtime (measured in the same test, not an assumption): about 480 ms per GoalFlow plan with 6 workers (earlier Mac
   GoalFlow runs: about 260 ms with 5 workers) and about 220 replans per episode, so about 125 s of planning per episode,
-  **about 12-15 h per 2,500-episode run**, not 5-6 h. The table and order are unchanged; only the time per run differs.
+  **about 12-15 h per 2,500-episode run**, not 5-6 h. The table and order are unchanged; only the time per run differs. (Superseded by the
+  speed check below: about 16-21 h per run with the chosen setting.)
+
+**Mac thread setting and network device (Can, 2026-12-05; fixed before R1 and kept for all runs).** Speed check: 24 dev
+episodes, seed 0 B_best, w12 L4, 800000-800023, one setting at a time (`scripts/speed_check_threads.sh`, output
+`goalflow_eval/_speed_check/`, `speed_check.json`). AC power, Low Power Mode off.
+
+| | network | torch threads / worker | workers | ms per plan (mean / median) | episodes/h | outcomes | vs A |
+|---|---|---|---|---|---|---|---|
+| A | MPS | 1 | 6 | 539 / 470 | 119 | 21 success, 3 stalled | - |
+| B (as run) | MPS | 1 (see note) | 5 | 481 / 416 | 115 | same | identical |
+| B2 | MPS | default (6) | 5 | 487 / 424 | 116 | same | identical |
+| C | MPS | 2 | 4 | 434 / 372 | 111 | same | identical |
+| D | CPU | 1 | 6 | 261 / 235 | 263 | same | 173 values differ in all 24 episodes, no outcome change |
+
+Note on B: `eval_corridor.py` sets OMP_NUM_THREADS = 1 before torch loads, so "unset" still gave 1 thread; fixed
+(`TORCH_THREADS=default` now leaves every thread setting alone) and rerun as B2. On MPS, threads and worker count do not
+change results (all columns identical) and barely change throughput.
+- **Why plans take ~470 ms, not ~260 ms as in earlier Mac GoalFlow runs** (same-scan profile: `scripts/profile_latency.py
+  --capture / --replay`; 216 recorded plan() inputs of 800001 w12 L4, one process, `goalflow_eval/_profile/`). Both the
+  earlier runs and the current runs use MPS for the network (`device="auto"`; the earlier profile logged `mps`). Per plan:
+
+  | config | device | total | rollout | flow sampling | scorer | perceive | safety filter | edge critic | raster |
+  |---|---|---|---|---|---|---|---|---|---|
+  | goalflow_final (time waypoints) | MPS | 156 ms | 83 | 34 | 4.5 | 6.3 | 10.3 | 7.3 | 4.8 |
+  | goalflow_juno (distance waypoints) | MPS | 346 ms | **272** | 34 | 4.5 | 6.3 | 10.0 | 7.8 | 4.7 |
+  | goalflow_final | CPU | 152 ms | 18 | 81 | 21 | 9.5 | 5.6 | 8.8 | 4.6 |
+  | goalflow_juno | CPU | 167 ms | 33 | 81 | 21 | 9.6 | 5.6 | 9.8 | 4.7 |
+
+  Cause: the distance-waypoint rollout (`rollout_distance`) is about 3.3x slower than the time rollout on MPS (272 vs
+  83 ms); on CPU it costs 33 ms. With 6 workers sharing the GPU, ~350 ms becomes ~470-540 ms.
+- **Chosen: A (network on MPS, as every earlier Mac GoalFlow run; torch 1 thread per worker; 6 workers).** These are the
+  runner's defaults (`TORCH_THREADS=1`, `GF_DEVICE=auto`, `WORKERS=6`), logged per start in times.txt and run_env.jsonl.
+  Expected time per 2,500-episode run: about **16-21 h** (planning-only bound 15.9 h; measured L4 rate 21 h).
+- **Not adopted without Can's go: network on CPU (D).** About 2.2x faster (about 8-10 h per run), but not a
+  device-only change for the results: every episode's trajectory numbers differ (clearance, lateral acceleration,
+  stop position, replans), no outcome changed in 24 episodes, and over 2,500 some outcomes would. It would be a protocol
+  change; if adopted, it must be fixed before R1 and used for all 12 runs.
+
+**Local data housekeeping (Can, 2026-12-05; nothing in R1-R12 or the Kaggle training reads these folders).**
+- `data/sim` (old generic-track data, 3.3 GB) is archived as `sim.zip` (2.3 GB) in a private Google Drive folder;
+  SHA-256 `e958d8b44ed87f2d3119cf28747844444edf2b6972181b67eaf00c95629051d5`, stored in `data/sim_archive.sha256`.
+  The local copy is moved out of the repo. Restore:
+  1. download `sim.zip` from the private Drive folder into the repo root;
+  2. check it: `shasum -a 256 -c data/sim_archive.sha256` (run from the repo root, where `sim.zip` sits; it must print
+     `sim.zip: OK`);
+  3. unpack: `unzip sim.zip -d data/` (gives `data/sim/`).
+- `data/sim_juno/mm_juno_train` and `mm_juno_val` (8.05 GB) are moved out of the repo. They are an exact repack of the
+  330 shards in `data/sim_juno` (checked: all 20 arrays, every frame, byte-identical with NaN equal). Rebuild:
+  `.venv/bin/python scripts/prepare_training.py --splits juno_val,juno_train --memmap --root data/sim_juno` (a few
+  minutes, about 11 GB RAM peak; not during an evaluation run); verify against `data/sim_juno/MANIFEST_memmaps.json`
+  (SHA-256 per file, the same files as the private Kaggle dataset `gfsem-juno-data`). The shards stay: they also hold
+  `scene_outcome` (teacher outcome per scene), which exists nowhere else.
+- Also moved out: the local copy of the Kaggle data upload folder (`data/kaggle_upload/gfsem-juno-data`, the same memmaps
+  plus the scene indexes; the uploaded private dataset is unchanged), `runs/l2_resume_test` and `runs/l2_smoke`
+  (obsolete tests).
 
 Data-generator integration (competition branch, seed dispatch for scenes 600000-799999, stored sensor position,
 `juno_train` / `juno_val` splits) is written but not run (part 2 held by the stop rule); also written: Kaggle notebook

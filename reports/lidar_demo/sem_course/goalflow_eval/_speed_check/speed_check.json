@@ -1,0 +1,143 @@
+{
+ "A": {
+  "episodes": 24,
+  "wall_min": 12.1,
+  "episodes_per_h": 119.0,
+  "ms_per_plan_mean": 539.1,
+  "ms_per_plan_median": 470.3,
+  "plans": 6133,
+  "torch_threads_in_worker": 1,
+  "outcomes": {
+   "stalled": 3,
+   "success": 21
+  }
+ },
+ "B": {
+  "episodes": 24,
+  "wall_min": 12.6,
+  "episodes_per_h": 114.7,
+  "ms_per_plan_mean": 481.2,
+  "ms_per_plan_median": 416.3,
+  "plans": 6133,
+  "torch_threads_in_worker": 1,
+  "outcomes": {
+   "stalled": 3,
+   "success": 21
+  },
+  "vs_A": {
+   "episodes_differing": 0,
+   "values_differing": 0,
+   "outcome_changes": [],
+   "first": []
+  },
+  "note": "as run: torch 1 thread (eval_corridor set OMP_NUM_THREADS=1 before torch loaded), 5 workers"
+ },
+ "C": {
+  "episodes": 24,
+  "wall_min": 13.0,
+  "episodes_per_h": 110.8,
+  "ms_per_plan_mean": 434.0,
+  "ms_per_plan_median": 371.7,
+  "plans": 6133,
+  "torch_threads_in_worker": 2,
+  "outcomes": {
+   "stalled": 3,
+   "success": 21
+  },
+  "vs_A": {
+   "episodes_differing": 0,
+   "values_differing": 0,
+   "outcome_changes": [],
+   "first": []
+  }
+ },
+ "B2": {
+  "episodes": 24,
+  "wall_min": 12.4,
+  "episodes_per_h": 116.1,
+  "ms_per_plan_mean": 486.9,
+  "ms_per_plan_median": 424.1,
+  "plans": 6133,
+  "torch_threads_in_worker": 6,
+  "outcomes": {
+   "stalled": 3,
+   "success": 21
+  },
+  "vs_A": {
+   "values_differing": 0,
+   "episodes_differing": 0,
+   "outcome_changes": [],
+   "first": []
+  }
+ },
+ "D_cpu": {
+  "episodes": 24,
+  "wall_min": 5.5,
+  "episodes_per_h": 263.4,
+  "ms_per_plan_mean": 260.8,
+  "ms_per_plan_median": 234.5,
+  "plans": 6098,
+  "device": "cpu",
+  "torch_threads_in_worker": 1,
+  "workers": 6,
+  "outcomes": {
+   "stalled": 3,
+   "success": 21
+  },
+  "vs_A": {
+   "values_differing": 173,
+   "episodes_differing": 24,
+   "outcome_changes": [],
+   "first": [
+    [
+     800004,
+     "min_clearance",
+     1.177402176598969,
+     1.1845646650243289
+    ],
+    [
+     800004,
+     "peak_lat_acc",
+     0.052503931058628245,
+     0.04552055029952048
+    ],
+    [
+     800004,
+     "peak_lat_jerk",
+     0.5467359065132364,
+     0.5112198318773601
+    ],
+    [
+     800001,
+     "min_clearance",
+     1.12338345284576,
+     1.1251790563015946
+    ],
+    [
+     800001,
+     "peak_lat_acc",
+     0.2901299928186632,
+     0.24520405083047417
+    ],
+    [
+     800001,
+     "peak_lat_jerk",
+     1.9663773808753886,
+     1.9833018272920846
+    ],
+    [
+     800001,
+     "stop_pos",
+     -0.919,
+     -0.943
+    ],
+    [
+     800002,
+     "min_clearance",
+     1.0995703139398083,
+     1.1049700003307055
+    ]
+   ]
+  }
+ }
+}

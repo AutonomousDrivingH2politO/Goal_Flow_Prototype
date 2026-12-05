@@ -17,8 +17,10 @@ import os
 
 # One BLAS/OpenMP thread per process: workers are parallel already (set before numpy loads;
 # spawned workers inherit the environment).
-for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
-    os.environ.setdefault(_v, "1")
+# GFSEM_TORCH_THREADS=default (Mac runner option): leave every thread setting to the libraries' own defaults.
+if os.environ.get("GFSEM_TORCH_THREADS") != "default":
+    for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+        os.environ.setdefault(_v, "1")
 
 import argparse
 import csv
@@ -131,7 +133,8 @@ def make_planner(name: str):
             if name == "goalflow_juno":
                 import os
                 kw["ckpt"] = Path(os.environ["GFSEM_GF_CKPT"])
-            _GF = GoalFlowPlanner(**kw)
+            # network device: auto (MPS on the Mac) unless GFSEM_GF_DEVICE is set (Mac runner, DEVIATIONS "Mac thread setting")
+            _GF = GoalFlowPlanner(device=os.environ.get("GFSEM_GF_DEVICE", "auto"), **kw)
             _GF.name = name
         return _GF
     from gfsem.planners.corridor import CorridorConfig, CorridorPlanner
@@ -225,11 +228,16 @@ THREAD_VARS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VE
 
 
 def _one_thread():
-    """Parallelism only through worker processes: torch on one thread in every worker (DEVIATIONS 2026-12-04)."""
+    """torch threads in every worker: 1 by default (parallelism only through worker processes, DEVIATIONS 2026-12-04;
+    the Kaggle notebooks rely on this default). GFSEM_TORCH_THREADS=n sets n threads; GFSEM_TORCH_THREADS=default
+    leaves torch's own choice (Mac runner, DEVIATIONS "Mac thread setting")."""
+    want = os.environ.get("GFSEM_TORCH_THREADS", "1")
+    if want == "default":
+        return
     try:
         import torch
-        if torch.get_num_threads() != 1:
-            torch.set_num_threads(1)
+        if torch.get_num_threads() != int(want):
+            torch.set_num_threads(int(want))
     except ImportError:
         pass
 
@@ -237,7 +245,9 @@ def _one_thread():
 def _worker_env(_=None) -> dict:
     _one_thread()
     import torch
-    return {"torch_threads_in_worker": torch.get_num_threads(), **{v: os.environ.get(v) for v in THREAD_VARS}}
+    return {"torch_threads_in_worker": torch.get_num_threads(), "GFSEM_TORCH_THREADS": os.environ.get("GFSEM_TORCH_THREADS"),
+            "GFSEM_GF_DEVICE": os.environ.get("GFSEM_GF_DEVICE", "auto"),
+            **{v: os.environ.get(v) for v in THREAD_VARS}}
 
 
 def run_env(workers: int) -> dict:

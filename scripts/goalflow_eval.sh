@@ -13,12 +13,14 @@
 # roof mount, juno_bangbang, light braking (slow_mode brake), EMX beams.
 # A started run is detached (own session and process group, `caffeinate -i`, no terminal): it survives Claude Code or the
 # terminal closing and needs no network. It never starts another run. One run at a time: start refuses while any
-# eval_corridor.py process exists. Test overrides (not for R1-R12): SEEDS, LEVELS, OUTDIR, WORKERS.
+# eval_corridor.py process exists. Test overrides (not for R1-R12): SEEDS, LEVELS, OUTDIR, WORKERS, TORCH_THREADS, GF_DEVICE.
 SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 cd "$(dirname "$SELF")/.." || exit 1
 ROOT=reports/lidar_demo/sem_course/goalflow_eval
 PY=.venv/bin/python
 W=${WORKERS:-6}                      # 8-core Mac: 6 workers keep >= 5% CPU idle (house rule)
+TT=${TORCH_THREADS:-1}               # torch threads per worker (number or "default"); fixed in DEVIATIONS
+DEV=${GF_DEVICE:-auto}               # GoalFlow network device (auto = MPS on this Mac, or cpu); fixed in DEVIATIONS
 SEEDS=${SEEDS:-800000-800499}
 LEVELS=${LEVELS:-L0,L1,L2,L3,L4}
 
@@ -63,14 +65,30 @@ start)
 _run)   # inside the detached group (called by start)
   spec "$run"
   ps -o pgid= -p $$ | tr -d ' ' > "$DIR/PGID"
-  echo "start $(date '+%Y-%m-%d %H:%M:%S') epoch $(date +%s) done $(done_rows) total $TOTAL head $(git rev-parse --short HEAD) pgid $(cat "$DIR/PGID") workers $W" >> "$DIR/times.txt"
+  echo "start $(date '+%Y-%m-%d %H:%M:%S') epoch $(date +%s) done $(done_rows) total $TOTAL head $(git rev-parse --short HEAD) pgid $(cat "$DIR/PGID") workers $W torch_threads $TT device $DEV" >> "$DIR/times.txt"
   echo "=== start $(date '+%Y-%m-%d %H:%M:%S') R$K seed$SEED/$CK $PRESET" >> "$DIR/run.log"
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONUNBUFFERED=1 MPLBACKEND=Agg \
+  if [ "$TT" = default ]; then export GFSEM_TORCH_THREADS=default; unset OMP_NUM_THREADS OPENBLAS_NUM_THREADS MKL_NUM_THREADS VECLIB_MAXIMUM_THREADS  # library defaults
+  else export GFSEM_TORCH_THREADS=$TT OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1; fi
+  export GFSEM_GF_DEVICE=$DEV
+  PYTHONUNBUFFERED=1 MPLBACKEND=Agg \
     "$PY" scripts/eval_corridor.py --planners goalflow_juno --levels "$LEVELS" --seeds "$SEEDS" --workers "$W" \
     --mount roof --speed-mode juno_bangbang --scene-preset "$PRESET" --slow-mode brake --beams emx \
     --gf-ckpt "runs/l2_juno_seed$SEED/$CKFILE" --gf-ckpt-label "seed$SEED/$CK" --out "$DIR" >> "$DIR/run.log" 2>&1
   rc=$?
   echo "end $(date '+%Y-%m-%d %H:%M:%S') exit $rc done $(done_rows) total $TOTAL$([ -f "$DIR/summary.md" ] && echo ' COMPLETE')" >> "$DIR/times.txt"
+  # a finished run commits its summary.md, results.csv and times.txt at once (local commit of these three files only,
+  # whatever else is staged; not pushed). Not for test folders (OUTDIR). Result in run.log.
+  if [ "$rc" -eq 0 ] && [ -f "$DIR/summary.md" ] && [ -z "$OUTDIR" ]; then
+    F=("$DIR/summary.md" "$DIR/results.csv" "$DIR/times.txt")
+    if git add -- "${F[@]}" && git commit -q -m "GoalFlow dev evaluation R$K (seed$SEED/$CK, $PRESET): $(done_rows)/$TOTAL episodes, summary, results.csv, times
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015KCxHAWvRZ6hok54h3DnPn" -- "${F[@]}" >> "$DIR/run.log" 2>&1; then
+      echo "=== committed $(date '+%Y-%m-%d %H:%M:%S') $(git rev-parse --short HEAD) (local, not pushed)" >> "$DIR/run.log"
+    else
+      echo "=== COMMIT FAILED $(date '+%Y-%m-%d %H:%M:%S'): commit the three files by hand (RUNBOOK)" >> "$DIR/run.log"
+    fi
+  fi
   ;;
 status)
   spec "$run"
@@ -78,6 +96,7 @@ status)
   st="not running"; group_alive && st="RUNNING (process group $(pgid_of))"
   [ -f "$DIR/summary.md" ] && st="COMPLETE"
   echo "R$K seed$SEED/$CK $PRESET: $n/$TOTAL episodes ($(( 100 * n / TOTAL ))%), $st"
+  [ "$st" = COMPLETE ] && { grep '^=== commit\|^=== COMMIT' "$DIR/run.log" 2>/dev/null | tail -1 | sed 's/^/  /'; }
   last=$(grep '^start' "$DIR/times.txt" 2>/dev/null | tail -1)
   if [ -n "$last" ] && [ "$st" != COMPLETE ]; then
     t0=$(echo "$last" | awk '{for(i=1;i<NF;i++) if($i=="epoch") print $(i+1)}')

@@ -14,11 +14,12 @@ root in a normal terminal. Nothing here needs Claude Code or the network.
 | R7–R12 | B | same order as R1–R6 | | `R7_seed0_B_w12/` … `R12_seed2_B_w14/` |
 
 Each run is goalflow_juno on dev seeds 800000–800499 × L0–L4 (2,500 episodes), with the roof mount, juno_bangbang,
-light braking and EMX beams. It uses 6 workers and takes **about 12–15 h**, a projection from the resume test (see below). R1–R6 come before R7–R12. **One run at a time**:
+light braking and EMX beams. It uses 6 workers with the network on MPS and 1 torch thread per worker, and takes **about 16–21 h**. R1–R6 come before R7–R12. **One run at a time**:
 `start` refuses while any evaluation is running, and a run never starts the next one.
 
-Projection: 12 w12 L4 episodes averaged about 220 replans at about 480 ms per plan, so about 125 s of planning per episode;
-2,500 episodes / 6 workers ≈ 14.5 h. `status` shows the real rate and ETA once a run is going.
+That estimate comes from the speed check (DEVIATIONS "Mac thread setting and network device"): 24 w12 L4 episodes ran at
+119 episodes/h, about 540 ms per plan. `status` shows the real rate and ETA once a run is going. Don't change
+`WORKERS`, `TORCH_THREADS` or `GF_DEVICE` for R1–R12: the setting is fixed for all runs.
 
 ## Start run R<k> (also: resume)
 
@@ -72,6 +73,20 @@ scripts/goalflow_eval.sh stop R1       # SIGTERM to the whole process group (SIG
 ```
 
 Finished episodes stay in `rows.jsonl`; `start R1` continues later.
+
+## When a run finishes: results are committed at once
+
+A completed run commits its `summary.md`, `results.csv` and `times.txt` to git on its own. It's a local commit of those
+three files only, whatever else is staged, and it isn't pushed. `status R1` shows the commit line. If it says
+`COMMIT FAILED` (for example, git was busy), commit by hand:
+
+```bash
+D=$(ls -d reports/lidar_demo/sem_course/goalflow_eval/R1_*)
+git add -- $D/summary.md $D/results.csv $D/times.txt
+git commit -m "GoalFlow dev evaluation R1: summary, results.csv, times" -- $D/summary.md $D/results.csv $D/times.txt
+```
+
+Push when convenient. First check the PR is still open: `gh pr view 8 --json state`.
 
 ## What a run folder holds
 
