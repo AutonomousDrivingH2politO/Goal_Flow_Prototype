@@ -7,8 +7,8 @@
 push. Uncommitted on purpose: `reports/status/2026-11-25_handoff.md` (stays out of PR #8), stray `scans.csv`,
 `false_alarms.json`, `smoke/chain.txt`, PGID files.
 
-**Nothing running.** R2 finished 17:42 (exit 0, 2,500/2,500, commit 2d2bb0c). **Next: R3 (seed 1, B_best, w12) only on
-Can's go:** `scripts/goalflow_eval.sh start R3` (~5 h; status / alive / stop as in
+**Nothing running.** R2 finished 17:42 (exit 0, 2,500/2,500, commit 2d2bb0c). **R3 (seed 1, B_best, w12) started 18:45, stopped by Can 18:50
+at 40/2,500 episodes (kept); resume only on Can's go:** `scripts/goalflow_eval.sh start R3` (skips finished episodes) (~5 h; status / alive / stop as in
 `reports/lidar_demo/sem_course/goalflow_eval/RUNBOOK.md`). A completed run commits its summary.md, results.csv and times.txt
 locally (not pushed). Nothing after R3 without Can's go. Seed-2 weights PASSED, so R5 / R6 are eligible in turn.
 
@@ -37,6 +37,10 @@ planning latency not modelled (state next to every table).
   uses all R1-R12 exits (>= 30).
 - **Seed 2 weights** PASSED (A 1976, B early stop 14,847, best ADE 1.191 @ 3,084). Training logs of seeds 0-2 in
   `reports/lidar_demo/sem_course/training/` (Kaggle username replaced).
+- **Exit diagnostics A and B** (`classify_exits.py`, 14 (ii) scans): circles pass all 126 candidates; raw paths already
+  cross the observed right edge (84-126 of 126), initial steer is not the cause (steer0 = 0 gives the same counts); where
+  non-crossing candidates exist they lose on route (+1 vs 0) and progress, the edge critic separates by only ~0.2; NMS
+  repeats the top goal (DEVIATIONS open issue).
 - **Validation rollout bug** (DEVIATIONS DRAFT): stage-B `evaluate()` used the time rollout on distance waypoints, so
   B_best of all seeds was picked on a mismatched ADE (time 1.16-1.20 m vs distance 0.17 m). R7 gate unchanged; fix not applied.
 - Speed check and same-scan profile (DEVIATIONS "Mac thread setting and network device"): distance-waypoint rollout on
