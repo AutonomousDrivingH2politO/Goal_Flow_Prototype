@@ -1,3 +1,61 @@
+# HANDOFF (updated 2026-12-05, 15:35; older sections below are history)
+
+## 0. Current status: Juno-conditions track, GoalFlow dev evaluation on the Mac
+
+**Repo:** fork `ozaydincan/Goal_Flow_Prototype`, branch `feature/lidar-sim-demo`, **PR #8** open into
+`feature/phase0-audit` (PR #7 merged 2026-12-03). Last pushed: **180facc**. Check `gh pr view 8 --json state` before every
+push. Uncommitted on purpose: `reports/status/2026-11-25_handoff.md` (stays out of PR #8), stray `scans.csv`,
+`false_alarms.json`, `smoke/chain.txt`, PGID files.
+
+**Running now: R2** (seed 0, B_best, w14), started 12:55:47 from a4123c9, ETA ~17:40. Commands (repo root; also in
+`reports/lidar_demo/sem_course/goalflow_eval/RUNBOOK.md`): `scripts/goalflow_eval.sh status|alive|stop|start R2`. A completed
+run commits its summary.md, results.csv and times.txt locally (not pushed). A background watcher in the Claude session
+reports R2's end.
+
+**When R2 finishes (approved by Can):**
+1. check it completed cleanly (`status R2`: COMPLETE, times.txt `exit 0`, run.log `=== committed`);
+2. replay the 16 remaining R1 exits: `OMP_NUM_THREADS=1 .venv/bin/python scripts/diagnose_goalflow_run.py --run R1 --all-exits`
+   (6 workers, a few minutes; rewrites `R1_seed0_B_best_w12/diagnostic/`; the 3 earlier picks must reproduce again);
+3. start **R3** (seed 1, B_best, w12): `scripts/goalflow_eval.sh start R3`; report R2's results, the exits and R3's start.
+Nothing after R3 without Can's go; push R2's local commit after Can has seen it.
+
+**Run table** (DEVIATIONS "GoalFlow dev evaluation on the Mac"): R1-R6 B_best, R7-R12 B; per checkpoint seed 0 w12, seed 0
+w14, seed 1 w12, seed 1 w14, seed 2 w12, seed 2 w14; each dev 800000-800499 x L0-L4 = 2,500 episodes, goalflow_juno, roof,
+juno_bangbang, light braking, EMX. One run at a time, each needs Can's go. **Setting E fixed for all 12** (runner
+defaults: `GF_DEVICE=split` = network on MPS, rollout / scoring / critics / filter on CPU; `TORCH_THREADS=1`; `WORKERS=6`);
+~5 h per run. Opponent: the Mac (a) baseline rows (no rerun); McNemar per level and preset, (c) and (a)+filter alongside;
+planning latency not modelled (state next to every table).
+
+**Done:**
+- **R1** (seed 0, B_best, w12) 02:07-06:54, commit a4123c9: feasible success L0-L4 96.4 / 95.6 / 94.4 / 93.5 / 88.9 %, 0
+  collisions, stalls 1.9-10.9 %, exits 1.7 / 1.5 / 0.6 / 0 / 0.2 %; (a) 99.8 / 99.8 / 99.6 / 99.6 / 98.5 %.
+- **R1 diagnostic** (`R1_seed0_B_best_w12/diagnostic/`): 130 stalls, 90 false alarms (held path clear of the true pins);
+  L0's 9 all truly blocked (model-side); (a) succeeds on all stall seeds. 19 exits, 13 after the stop-line stop; the 3
+  replayed L0 exits (800052, 800113, 800115): chosen path's footprint 4-11 cm past the right edge.
+- **Seed 1 weights** in `runs/l2_juno_seed1`: `check_juno_weights.py --seed 1` PASSED (A 1976, B early stop 15900, best
+  ADE 1.187). Seed 2: Can runs `kaggle/train_juno.ipynb` (SEED = 2, pins 75f6019) on Kaggle; then check the weights the
+  same way before R5 / R6.
+- Speed check and same-scan profile (DEVIATIONS "Mac thread setting and network device"): distance-waypoint rollout on
+  MPS was the bottleneck (272 ms); E = 411 episodes/h.
+
+**Pre-registered (DEVIATIONS):** R7 gate: "the last checkpoint fixes the stalls" if R7's feasible stalls over L0-L4 (w12)
+<= 91 of 130 with collisions and exits not above R1's (0, 19) -> then change checkpoint selection, not the curvature penalty.
+**Drafts (not registered, nothing runs):** curvature penalty in stage B (`train.py --curv-lambda`, default off,
+kappa_max x 1.01, tests; lower priority); hard track-edge check in the filter; 2-scan persistence + decay for near-field
+circles; XGBoost phantom classifier (features / logging cost recorded). Open item: Orin rollout latency plan.
+
+**Kaggle:** training only (GPU). Eval notebook kept for a GPU / HPC route, not used. Kaggle vs Mac results differ (ARM vs x86).
+Datasets and notebooks private; username stays out of the repo.
+
+**Local data:** `data/sim` archived as sim.zip in a private Drive folder (SHA-256 in DEVIATIONS, restore steps there);
+memmaps moved out (rebuild command and SHA-256 manifest `data/sim_juno/MANIFEST_memmaps.json`); shards stay.
+
+**Rules (current):** dev seeds for decisions, test seeds 500000-500499 once; pre-register before the runs they govern;
+one run at a time, nothing starts without Can's go, stop after each phase; >=5% CPU idle; kill whole process groups and
+verify with ps; read logs before any delete or relaunch; edit a running bash script only via copy + mv; public repo: no
+personal data, local paths, internal data sheets or weights; never modify the AD-SEM repo; no force-push; commits end
+with the Co-Authored-By and Claude-Session lines; report negative results plainly.
+
 # HANDOFF (2026-11-27, 03:20)
 
 ## 1. Full closed-loop run: finished

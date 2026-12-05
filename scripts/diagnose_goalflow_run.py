@@ -140,10 +140,30 @@ def render(scene, r, Pw, geo, row, path):
     plt.close(fig)
 
 
+def replay_job(job):
+    """One exit replay in a worker with the run's device and thread settings; geometry only if the row is reproduced."""
+    r, ckpt, out, do_render, env = job
+    os.environ["GFSEM_GF_DEVICE"] = env.get("GFSEM_GF_DEVICE", "auto")
+    import torch
+    torch.set_num_threads(int(env.get("torch_threads_in_worker", 1)))
+    scene, rr, _ = replay(r, ckpt)
+    same = rr.outcome == r["outcome"] and abs(rr.time - float(r["time"])) < 1e-6 and rr.n_replans == int(r["n_replans"])
+    e = dict(replay_reproduces_row=same)
+    if same:
+        geo, Pw = exit_geometry(scene, rr)
+        e.update(geo)
+        if do_render:
+            render(scene, rr, Pw, geo, r, out / f"exit_seed{r['seed']}_{r['noise']}.png")
+    print("replayed", r["noise"], r["seed"], rr.outcome, rr.time, "reproduces row:", same, flush=True)
+    return e
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", default="R1")
     ap.add_argument("--render", type=int, default=3)
+    ap.add_argument("--all-exits", action="store_true", help="replay every exit (renders still only the rule's picks)")
+    ap.add_argument("--workers", type=int, default=6)
     a = ap.parse_args()
     run = sorted(ROOT.glob(f"{a.run}_*"))[0]
     out = run / "diagnostic"
@@ -197,22 +217,16 @@ def main():
     ckpt = f"runs/l2_juno_seed{R[0]['checkpoint'].split('/')[0][4:]}/" + \
         {"B_best": "goalflow_B_best.pt", "B": "goalflow_B.pt"}[R[0]["checkpoint"].split("/")[1]]
     env = [json.loads(x) for x in open(run / "run_env.jsonl")][-1]["env_worker"]
-    os.environ["GFSEM_GF_DEVICE"] = env.get("GFSEM_GF_DEVICE", "auto")
-    import torch
-    torch.set_num_threads(int(env.get("torch_threads_in_worker", 1)))
+    todo = [r for r in ex if a.all_exits or (r["noise"] == "L0" and int(r["seed"]) in pick)]
+    jobs = [(r, ckpt, out, r["noise"] == "L0" and int(r["seed"]) in pick, env) for r in todo]
+    import multiprocessing as mp
+    with mp.get_context("spawn").Pool(min(a.workers, max(len(jobs), 1))) as pool:
+        done = {(r["seed"], r["noise"]): g for r, g in zip(todo, pool.map(replay_job, jobs, chunksize=1))}
     erows = []
     for r in ex:
         e = dict(level=r["noise"], seed=r["seed"], time=r["time"], stop_reached=r["stop_reached"], stop_pos=r["stop_pos"],
                  n_brake_plans=r["n_brake_plans"], a_outcome=A[(r["seed"], r["noise"])]["outcome"])
-        if r["noise"] == "L0" and int(r["seed"]) in pick:
-            scene, rr, _ = replay(r, ckpt)
-            same = rr.outcome == r["outcome"] and abs(rr.time - float(r["time"])) < 1e-6 and rr.n_replans == int(r["n_replans"])
-            e["replay_reproduces_row"] = same
-            if same:
-                geo, Pw = exit_geometry(scene, rr)
-                e.update(geo)
-                render(scene, rr, Pw, geo, r, out / f"exit_seed{r['seed']}_L0.png")
-            print("replayed", r["seed"], rr.outcome, rr.time, "reproduces row:", same, flush=True)
+        e.update(done.get((r["seed"], r["noise"]), {}))
         erows.append(e)
     keys = list(dict.fromkeys(k for e in erows for k in e))
     with open(out / "exits.csv", "w", newline="") as f:
@@ -222,8 +236,8 @@ def main():
     md += ["## (2) Track exits (feasible scenes)\n",
            f"Rule for the renders (RULE.txt, fixed before any replay): the {a.render} lowest-numbered L0 exit seeds: {pick}. "
            "Each was replayed with the run's exact settings; geometry is used only if the replay reproduces the row "
-           "(outcome, time, replans). Side, place and path-vs-tracking for the other exits would need their replays "
-           "(not done).\n",
+           "(outcome, time, replans). " + ("All exits replayed (--all-exits)." if a.all_exits else
+           "Side, place and path-vs-tracking for the other exits would need their replays (not done).") + "\n",
            "| level | seed | time [s] | stopped at stop line | stop_pos [m] | (a) on this seed | side | s - stop line [m] | s - goal line [m] | verdict |",
            "|---|---|---|---|---|---|---|---|---|---|"]
     for e in erows:
