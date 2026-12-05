@@ -14,11 +14,11 @@ root in a normal terminal. Nothing here needs Claude Code or the network.
 | R7–R12 | B | same order as R1–R6 | | `R7_seed0_B_w12/` … `R12_seed2_B_w14/` |
 
 Each run is goalflow_juno on dev seeds 800000–800499 × L0–L4 (2,500 episodes), with the roof mount, juno_bangbang,
-light braking and EMX beams. It uses 6 workers with the network on MPS and 1 torch thread per worker, and takes **about 16–21 h**. R1–R6 come before R7–R12. **One run at a time**:
+light braking and EMX beams. It uses 6 workers and 1 torch thread per worker, with the network on MPS and the rollout, critics and filter on CPU (setting E). It takes **about 5–6 h**. R1–R6 come before R7–R12. **One run at a time**:
 `start` refuses while any evaluation is running, and a run never starts the next one.
 
 That estimate comes from the speed check (DEVIATIONS "Mac thread setting and network device"): 24 w12 L4 episodes ran at
-119 episodes/h, about 540 ms per plan. `status` shows the real rate and ETA once a run is going. Don't change
+411 episodes/h, about 158 ms per plan. `status` shows the real rate and ETA once a run is going. Don't change
 `WORKERS`, `TORCH_THREADS` or `GF_DEVICE` for R1–R12: the setting is fixed for all runs.
 
 ## Start run R<k> (also: resume)

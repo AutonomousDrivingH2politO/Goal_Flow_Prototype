@@ -53,7 +53,7 @@ def main():
     ap.add_argument("--out", type=Path, default=Path("reports/lidar_demo/l3_goalflow/latency"))
     ap.add_argument("--capture", type=Path, default=None, help="record the plan() inputs of one episode to this file")
     ap.add_argument("--replay", type=Path, default=None, help="replay recorded plan() inputs (same scans)")
-    ap.add_argument("--device", default="auto", help="replay: network device (auto = mps on this Mac, cpu)")
+    ap.add_argument("--device", default="auto", help="replay: network device (auto = mps on this Mac, cpu, split = E)")
     ap.add_argument("--threads", default="1", help="replay: torch threads (number or 'default')")
     ap.add_argument("--ckpt", type=Path, default=Path("runs/l2_juno_seed0/goalflow_B_best.pt"))
     a = ap.parse_args()
@@ -126,7 +126,8 @@ def replay(a):
         torch.set_num_threads(int(a.threads))
     rec = pickle.load(open(a.replay, "rb"))
     ckpt = Path("runs/l2_full_seed0/goalflow_B_best.pt") if a.planner == "goalflow_final" else a.ckpt
-    P = GP.GoalFlowPlanner(ckpt=ckpt, device=a.device, **REPLAY_CFG[a.planner])
+    post = "cpu" if a.device == "split" else None                  # setting E: network on MPS, the rest on CPU
+    P = GP.GoalFlowPlanner(ckpt=ckpt, device="auto" if post else a.device, post_device=post, **REPLAY_CFG[a.planner])
     P.rc = replace(P.rc, track_width=sem_scene_config(rec["job"][6]).track_width)
     P.lidar = LidarConfig.with_mount(rec["job"][3])
     if P.dev.type == "mps":
@@ -155,11 +156,11 @@ def replay(a):
     n = len(calls)
     comp = {k: 1000 * v / n for k, v in T.items()}
     comp["other"] = 1000 * total / n - sum(comp.values())
-    res = dict(planner=a.planner, ckpt=str(ckpt), device=str(P.dev), torch_threads=torch.get_num_threads(), scans=n,
+    res = dict(planner=a.planner, ckpt=str(ckpt), device=str(P.dev) + ("+cpu post" if post else ""), torch_threads=torch.get_num_threads(), scans=n,
                episode=list(rec["job"][:3]), total_ms=round(1000 * total / n, 1),
                components_ms={k: round(v, 1) for k, v in sorted(comp.items(), key=lambda kv: -kv[1])})
     a.out.mkdir(parents=True, exist_ok=True)
-    (a.out / f"replay_{a.planner}_{P.dev.type}_t{a.threads}.json").write_text(json.dumps(res, indent=1))
+    (a.out / f"replay_{a.planner}_{a.device if post else P.dev.type}_t{a.threads}.json").write_text(json.dumps(res, indent=1))
     print(json.dumps(res))
 
 

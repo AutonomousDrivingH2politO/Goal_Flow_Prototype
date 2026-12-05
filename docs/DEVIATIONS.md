@@ -227,6 +227,20 @@ Docs note: the flow-matching notes are in `docs/` as
   cases (oracle paths 3–6 mm from the edge). Not done, so the current oracle and the L1 shards
   stay valid (decision 2026-11-24).
 
+### Open item: Orin latency plan for the rollout (Can, 2026-12-05; no work now)
+
+On the Mac the distance-waypoint rollout dominates planning time (DEVIATIONS "Mac thread setting and network device").
+For the Orin, in this order:
+1. Measure the current rollout on the Orin CPU, parallelised over the 128 candidates.
+2. If too slow: batched CUDA with CUDA Graphs and no syncs inside the step loop; the critics move to the GPU only
+   together with the rollout.
+3. A fused kernel only if (2) misses about 50 ms.
+4. Separate, results-changing option: a curvature-profile rollout (curvature clamped to kappa_max, integrated with running
+   sums), compared against the pure-pursuit rollout before any use.
+
+Always: the chosen path gets a final 0.12 m check on CPU in float64, and any GPU version is validated against the CPU
+reference with the same-scan mode (`scripts/profile_latency.py --capture / --replay`).
+
 ### Queued for Phase L3
 
 1. Fix the observed-lattice L0 goal stall (A6), then rerun observed-lattice only (L0–L4, which also
@@ -1351,7 +1365,7 @@ uninterrupted run; the 6 rows equal the Mac baseline rows).
 - Runtime (measured in the same test, not an assumption): about 480 ms per GoalFlow plan with 6 workers (earlier Mac
   GoalFlow runs: about 260 ms with 5 workers) and about 220 replans per episode, so about 125 s of planning per episode,
   **about 12-15 h per 2,500-episode run**, not 5-6 h. The table and order are unchanged; only the time per run differs. (Superseded by the
-  speed check below: about 16-21 h per run with the chosen setting.)
+  speed check below: about 5-6 h per run with setting E.)
 
 **Mac thread setting and network device (Can, 2026-12-05; fixed before R1 and kept for all runs).** Speed check: 24 dev
 episodes, seed 0 B_best, w12 L4, 800000-800023, one setting at a time (`scripts/speed_check_threads.sh`, output
@@ -1364,6 +1378,7 @@ episodes, seed 0 B_best, w12 L4, 800000-800023, one setting at a time (`scripts/
 | B2 | MPS | default (6) | 5 | 487 / 424 | 116 | same | identical |
 | C | MPS | 2 | 4 | 434 / 372 | 111 | same | identical |
 | D | CPU | 1 | 6 | 261 / 235 | 263 | same | 173 values differ in all 24 episodes, no outcome change |
+| E | MPS network, CPU after sampling | 1 | 6 | 158 / 155 | **411** | 20 success, 4 stalled | 175 values differ in all 24 episodes; 800009 success -> stalled (also vs D) |
 
 Note on B: `eval_corridor.py` sets OMP_NUM_THREADS = 1 before torch loads, so "unset" still gave 1 thread; fixed
 (`TORCH_THREADS=default` now leaves every thread setting alone) and rerun as B2. On MPS, threads and worker count do not
@@ -1378,13 +1393,24 @@ change results (all columns identical) and barely change throughput.
   | goalflow_juno (distance waypoints) | MPS | 346 ms | **272** | 34 | 4.5 | 6.3 | 10.0 | 7.8 | 4.7 |
   | goalflow_final | CPU | 152 ms | 18 | 81 | 21 | 9.5 | 5.6 | 8.8 | 4.6 |
   | goalflow_juno | CPU | 167 ms | 33 | 81 | 21 | 9.6 | 5.6 | 9.8 | 4.7 |
+  | goalflow_juno, E | MPS network, CPU after sampling | 112 ms | 33 | 35 | 7.6 | 9.1 | 5.5 | 9.7 | 4.6 |
 
   Cause: the distance-waypoint rollout (`rollout_distance`) is about 3.3x slower than the time rollout on MPS (272 vs
   83 ms); on CPU it costs 33 ms. With 6 workers sharing the GPU, ~350 ms becomes ~470-540 ms.
-- **Chosen: A (network on MPS, as every earlier Mac GoalFlow run; torch 1 thread per worker; 6 workers).** These are the
+- **Setting E (Can, 2026-12-05):** encoder, scorer and flow sampling on MPS; the candidates (and the 16 shadow samples, drawn
+  right after the main samples, so the random-number order is unchanged) are moved to CPU in one transfer right after
+  sampling; rollout, scoring, track-edge critic, safety filter and the shadow rollout run on CPU (`GoalFlow.plan(...,
+  post_device="cpu")`, runner `GF_DEVICE=split`). Checked on 40 recorded scans: raw samples identical to A, rolled-out
+  paths within 2.9e-6 m of A's (CPU vs MPS float arithmetic), same brake decisions.
+- **FIXED for all 12 runs, before any GoalFlow result of this round (Can, 2026-12-05): E**, the faster of D and E
+  (411 vs 263 episodes/h). Runner defaults: `GF_DEVICE=split`, `TORCH_THREADS=1`, `WORKERS=6`, logged per start in
+  times.txt and run_env.jsonl. Expected time per 2,500-episode run: **about 5-6 h** (planning-only bound 4.9 h,
+  measured L4 rate 6.1 h). Like D, E is not results-identical to A (float differences grow in closed loop; one of 24
+  outcomes changed); nothing of this round was produced with A, so every R1-R12 row uses E.
+- *Superseded:* the earlier choice of A (network on MPS, as every earlier Mac GoalFlow run; torch 1 thread per worker; 6 workers). These are the
   runner's defaults (`TORCH_THREADS=1`, `GF_DEVICE=auto`, `WORKERS=6`), logged per start in times.txt and run_env.jsonl.
   Expected time per 2,500-episode run: about **16-21 h** (planning-only bound 15.9 h; measured L4 rate 21 h).
-- **Not adopted without Can's go: network on CPU (D).** About 2.2x faster (about 8-10 h per run), but not a
+- *Not adopted (slower than E):* network on CPU (D). About 2.2x faster (about 8-10 h per run), but not a
   device-only change for the results: every episode's trajectory numbers differ (clearance, lateral acceleration,
   stop position, replans), no outcome changed in 24 episodes, and over 2,500 some outcomes would. It would be a protocol
   change; if adopted, it must be fixed before R1 and used for all 12 runs.

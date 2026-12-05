@@ -134,7 +134,11 @@ def make_planner(name: str):
                 import os
                 kw["ckpt"] = Path(os.environ["GFSEM_GF_CKPT"])
             # network device: auto (MPS on the Mac) unless GFSEM_GF_DEVICE is set (Mac runner, DEVIATIONS "Mac thread setting")
-            _GF = GoalFlowPlanner(device=os.environ.get("GFSEM_GF_DEVICE", "auto"), **kw)
+            # split = setting E: network on MPS (auto), rollout / scoring / critics / filter on CPU
+            gdev = os.environ.get("GFSEM_GF_DEVICE", "auto")
+            if gdev == "split":
+                kw["post_device"] = "cpu"
+            _GF = GoalFlowPlanner(device="auto" if gdev == "split" else gdev, **kw)
             _GF.name = name
         return _GF
     from gfsem.planners.corridor import CorridorConfig, CorridorPlanner

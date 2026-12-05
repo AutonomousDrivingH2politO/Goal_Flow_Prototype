@@ -20,7 +20,7 @@ ROOT=reports/lidar_demo/sem_course/goalflow_eval
 PY=.venv/bin/python
 W=${WORKERS:-6}                      # 8-core Mac: 6 workers keep >= 5% CPU idle (house rule)
 TT=${TORCH_THREADS:-1}               # torch threads per worker (number or "default"); fixed in DEVIATIONS
-DEV=${GF_DEVICE:-auto}               # GoalFlow network device (auto = MPS on this Mac, or cpu); fixed in DEVIATIONS
+DEV=${GF_DEVICE:-split}              # E: network on MPS, rollout / scoring / critics / filter on CPU (auto = all MPS, cpu = all CPU); fixed in DEVIATIONS
 SEEDS=${SEEDS:-800000-800499}
 LEVELS=${LEVELS:-L0,L1,L2,L3,L4}
 

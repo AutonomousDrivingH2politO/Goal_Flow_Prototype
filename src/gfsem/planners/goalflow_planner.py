@@ -64,10 +64,11 @@ class GoalFlowPlanner:
                  safety_margin: float = 0.12, goal_jitter: float = 0.0, refine_steps: int = 0,
                  circle_filter: bool = False, circle_gate: float = 0.6, filter_off: bool = False,
                  log_scans: bool = False, entry_scans: int = 1, lambda3: float = 0.0, edge_w: float = 0.0,
-                 mem_fix: bool = False, waypoints: str = "time"):
+                 mem_fix: bool = False, waypoints: str = "time", post_device: str | None = None):
         from ..models.common import pick_device
         from ..train import load
         self.dev = pick_device(device)
+        self.post_device = post_device                   # setting E: everything after flow sampling on this device
         self.model = load(Path(ckpt), self.dev).eval()
         self.M, self.goal_K, self.speed, self.seed = M, goal_K, speed, seed
         self.memory_range, self.memory_min_scans, self.memory_cell = memory_range, memory_min_scans, memory_cell
@@ -274,7 +275,8 @@ class GoalFlowPlanner:
             if self.refine_steps > 0:
                 kw.update(refine_steps=self.refine_steps)
             r = self.model.plan(bev, ego, M=self.M, n_steps=1, goal_K=self.goal_K, roll=self.roll, safety=not self.filter_off,
-                                safety_points=[self.filter_points], safety_margin=self.safety_margin, **kw)
+                                safety_points=[self.filter_points], safety_margin=self.safety_margin,
+                                post_device=self.post_device, **kw)
             if self.filter_off:
                 from ..models.goalflow import observed_collision_exact
                 r["safe"] = ~observed_collision_exact(r["samples"], [self.filter_points], margin=self.safety_margin)

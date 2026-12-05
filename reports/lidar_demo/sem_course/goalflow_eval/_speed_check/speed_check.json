@@ -139,5 +139,42 @@
     ]
    ]
   }
+ },
+ "E_split": {
+  "episodes": 24,
+  "wall_min": 3.5,
+  "episodes_per_h": 411.4,
+  "ms_per_plan_mean": 157.5,
+  "ms_per_plan_median": 154.7,
+  "plans": 6411,
+  "device": "mps network + cpu post (split)",
+  "torch_threads_in_worker": 1,
+  "workers": 6,
+  "outcomes": {
+   "stalled": 4,
+   "success": 20
+  },
+  "vs_A": {
+   "values_differing": 175,
+   "episodes_differing": 24,
+   "outcome_changes": [
+    [
+     800009,
+     "success",
+     "stalled"
+    ]
+   ]
+  },
+  "vs_D": {
+   "values_differing": 183,
+   "episodes_differing": 24,
+   "outcome_changes": [
+    [
+     800009,
+     "success",
+     "stalled"
+    ]
+   ]
+  }
  }
 }
