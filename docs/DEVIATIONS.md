@@ -1520,6 +1520,32 @@ stop-line stop; grazes: the car crossed by 0-24 mm, the last chosen path's large
   selected above, alone on goalflow_juno; Slot 3 = both combined. Exception: if R7 passes its stall gate (stalls <= 91),
   the stall diagnostic is re-run on R7 before Slot 1 is built.
 
+**Validation rollout bug in stage-B `evaluate()`: DRAFT fix (Can, 2026-12-05; found by reading the code; not applied).**
+`train.py` `evaluate()` calls `model.plan(b["bev"], b["ego"], M=SAMPLES_M, n_steps=1)` without `roll`, so `plan()` uses
+its default `RolloutConfig()` = time mode; `--waypoints distance` is applied only in the `reg` branch. The Juno runs use
+distance waypoints, so every stage-B validation (ADE_driven, minADE_modes, minADE_samples, the early-stop and B_best
+selection) rolled distance-spaced paths out as if they were time-spaced. Raw-path metrics and kappa_ok_raw do not use
+the rollout and are unaffected.
+*Check* (seed 0, first 50 val batches = 3,200 of the 4,000 validation frames, same subset rule; CPU, same torch seed in
+both modes; script outside the repo, `train.py` untouched):
+
+| checkpoint | rollout | ADE_driven | ADE_driven_raw | minADE_modes | minADE_samples | kappa_ok_raw |
+|---|---|---|---|---|---|---|
+| B_best | time (as trained) | 1.163 | 0.232 | 1.157 | 1.161 | 0.441 |
+| B_best | distance | 0.174 | 0.227 | 0.164 | 0.166 | 0.441 |
+| B | time (as trained) | 1.201 | 0.184 | 1.196 | 1.202 | 0.748 |
+| B | distance | 0.172 | 0.182 | 0.162 | 0.171 | 0.748 |
+
+kappa_ok_raw is identical between modes (same raw samples). ADE_driven_raw differs slightly because it is the raw path of
+the *selected* candidate, and selection uses the rolled-out paths. Under the matched (distance) rollout, B is marginally
+better than B_best on ADE_driven (0.172 vs 0.174).
+*Consequence, recorded:* B_best of all three seeds was selected on the time-rollout ADE_driven, a mismatched metric. In
+R1-R6, "B_best" means "best by a mismatched metric", not "best validation checkpoint". The R7 gate stays valid as
+registered (it compares R7 with R1 as run).
+*Draft fix:* pass `roll=RolloutConfig(mode=args.waypoints)` in the stage-B branch of `evaluate()`, with a test that
+`evaluate()` uses the run's waypoint mode. It affects only future training runs; no current checkpoint, run or registered
+comparison changes.
+
 **Local data housekeeping (Can, 2026-12-05; nothing in R1-R12 or the Kaggle training reads these folders).**
 - `data/sim` (old generic-track data, 3.3 GB) is archived as `sim.zip` (2.3 GB) in a private Google Drive folder;
   SHA-256 `e958d8b44ed87f2d3119cf28747844444edf2b6972181b67eaf00c95629051d5`, stored in `data/sim_archive.sha256`.
