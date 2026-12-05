@@ -1553,6 +1553,27 @@ is the `goal_floor` rule: after the top goal and the next goal >= `goal_sep` = 1
 remaining -8.0 to -10.5), so the slot repeats the top goal and 84 of the 126 candidates go to it. Consequence seen there:
 the route term (min-max of the goals' scores) gives the top goal's candidates +1 and the second goal's 0.
 
+**PLAN CHANGE (Can, 2026-12-05 19:21; before any further run).** Next run is **R7** (seed 0, `goalflow_B.pt`, w12), not R3.
+*Reason:* the R1 exit diagnostics A/B (`classify_exits.py`) show the registered configuration has known defects:
+edge-crossing candidates (most raw paths already cross the observed edge), a saturating edge critic, an all-or-nothing
+route term, and duplicate goals; plus the phantom stalls (69% of R1's stalls were false alarms). The rest of the
+R1-R12 grid would mostly measure a configuration already known to be flawed.
+*New order:* R7 decides the checkpoint by the registered gate (stalls <= 91 of 130, collisions and exits not above R1's).
+Then Slots 1-3 (pre-registered above: 1 phantom fix, 2 exit fix, 3 both) run on that checkpoint. Then the seed grid
+(seeds 1-2, w12 and w14) runs on the fixed planner.
+- R3 stays at 40/2,500 episodes on disk (stopped 2026-12-05 18:50). Completing or replacing it is decided after the slots.
+- The exit-fix rule (pre-registered above) now uses all exits of the runs actually completed (R1, R2, R7, plus any
+  later), still >= 30 classified exits (below 30: "low confidence").
+- Settings of every run are unchanged; R1 and R2 stay valid as run.
+- *Edge-margin addendum (written after diagnostics A/B; disclosed as such):* the hard edge check, if selected, rejects
+  any candidate whose rolled-out footprint crosses the observed edge, margin 0 m (not 0.12 m). Diagnostic A had shown
+  that no candidate cleared the observed edge by 0.05 m at any of the 14 class-(ii) scans, so a 0.12 m margin would leave
+  only the brake fallback there.
+- *Open issues (no fix during the runs above unless a slot is registered for it):* (a) the edge critic saturates: a
+  candidate inside the 0.12 m band is penalised almost as much as one crossing the edge (about 0.8 vs 1.0), so it barely
+  separates them; (b) the route term is all-or-nothing: min-max over only 2 distinct goals gives +1 or 0; (c) duplicate
+  goals from the `goal_floor` rule (open issue above).
+
 **Local data housekeeping (Can, 2026-12-05; nothing in R1-R12 or the Kaggle training reads these folders).**
 - `data/sim` (old generic-track data, 3.3 GB) is archived as `sim.zip` (2.3 GB) in a private Google Drive folder;
   SHA-256 `e958d8b44ed87f2d3119cf28747844444edf2b6972181b67eaf00c95629051d5`, stored in `data/sim_archive.sha256`.
