@@ -1546,6 +1546,13 @@ registered (it compares R7 with R1 as run).
 `evaluate()` uses the run's waypoint mode. It affects only future training runs; no current checkpoint, run or registered
 comparison changes.
 
+**OPEN ISSUE (Can, 2026-12-05; no fix during R1-R12): `diverse_goals` repeats the top goal.** At all 14 class-(ii) R1
+exit scans (`classify_exits.py`, diagnostic B) the 3 NMS goal slots held only 2 distinct goals (800499 L0: 1). The repeat
+is the `goal_floor` rule: after the top goal and the next goal >= `goal_sep` = 1.5 m away, the best remaining goal
+>= 1.5 m from both was more than `goal_floor` = 3.0 below the top score (top about -4.8 to -5.4, second -6.4 to -7.6, best
+remaining -8.0 to -10.5), so the slot repeats the top goal and 84 of the 126 candidates go to it. Consequence seen there:
+the route term (min-max of the goals' scores) gives the top goal's candidates +1 and the second goal's 0.
+
 **Local data housekeeping (Can, 2026-12-05; nothing in R1-R12 or the Kaggle training reads these folders).**
 - `data/sim` (old generic-track data, 3.3 GB) is archived as `sim.zip` (2.3 GB) in a private Google Drive folder;
   SHA-256 `e958d8b44ed87f2d3119cf28747844444edf2b6972181b67eaf00c95629051d5`, stored in `data/sim_archive.sha256`.
