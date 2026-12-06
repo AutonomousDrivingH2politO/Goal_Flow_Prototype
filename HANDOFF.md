@@ -1,4 +1,4 @@
-# HANDOFF (updated 2026-12-06, 03:20; older sections below are history)
+# HANDOFF (updated 2026-12-06, 08:15; older sections below are history)
 
 ## 0. Current status: Juno-conditions track, GoalFlow dev evaluation on the Mac
 
@@ -7,10 +7,9 @@
 push. Uncommitted on purpose: `reports/status/2026-11-25_handoff.md` (stays out of PR #8), stray `scans.csv`,
 `false_alarms.json`, `smoke/chain.txt`, PGID files.
 
-**RUNNING: R7** (seed 0, goalflow_B.pt, w12, setting E), started 2026-12-06 03:18 from 022c57d, process group 30884,
-`reports/lidar_demo/sem_course/goalflow_eval/R7_seed0_B_w12/` (~5 h; status / alive / stop as in RUNBOOK.md). Nothing else
-may run. After R7: check it, apply the registered R7 gate, replay and classify R7's exits (`classify_exits.py --run R7`),
-report, hold. R3 stays at 40/2,500 on disk (do not resume). Plan change (DEVIATIONS 336846f, 570128b): R7 -> Slots 1-3 on
+**Nothing running; HOLDING for Can.** R7 (seed 0, goalflow_B.pt, w12, setting E) finished 2026-12-06 08:01 (exit 0,
+2,500/2,500, commit 3e0dc8f). **R7 gate does NOT hold** (`R7_seed0_B_w12/diagnostic/R7_GATE.md`): feasible stalls 124 > 91,
+0 collisions, 16 exits (<= 19); R7 exits 11 classified, all (ii), 5 unclassifiable (a93fe88). Next step needs Can's go. R3 stays at 40/2,500 on disk (do not resume). Plan change (DEVIATIONS 336846f, 570128b): R7 -> Slots 1-3 on
 R7's checkpoint -> seed grid. Done before R7 (b5fdd24, 022c57d; profiling / read-only, no planner change): latency test
 (no shadow -20%, overlap no gain), vocabulary + teacher clearance (`diagnostic_pre_r7/`), rollout ports (Numba / C++
 equivalent, plan() ~63 ms vs 79; port venv `.rollout_port`, git-ignored). A completed run commits its summary.md,
