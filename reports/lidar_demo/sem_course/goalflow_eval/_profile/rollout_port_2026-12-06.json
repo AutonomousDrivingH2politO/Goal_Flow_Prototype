@@ -1,0 +1,197 @@
+{
+ "test": "rollout port (profiling only; no planner change follows)",
+ "episode": [
+  "goalflow_juno",
+  800001,
+  "L4"
+ ],
+ "scans": 216,
+ "device": "setting E (network MPS, post CPU)",
+ "torch_threads": 1,
+ "numba": "0.68.1",
+ "pybind11": "3.1.0",
+ "cpp_openmp": true,
+ "tolerance_m": 0.0001,
+ "unit": {
+  "random_10000": {
+   "numba_f32": {
+    "max_abs_diff_vs_torch_f32_m": 3.814697265625e-06,
+    "n_candidates_over_tol": 0,
+    "worst": []
+   },
+   "cpp_f32": {
+    "max_abs_diff_vs_torch_f32_m": 3.814697265625e-06,
+    "n_candidates_over_tol": 0,
+    "worst": []
+   },
+   "cpp_f32_4threads": {
+    "max_abs_diff_vs_torch_f32_m": 3.814697265625e-06,
+    "n_candidates_over_tol": 0,
+    "worst": []
+   },
+   "numba_f64": {
+    "max_abs_diff_vs_torch_f32_m": 0.00262879257888593,
+    "n_candidates_over_tol": 1,
+    "worst": [
+     [
+      74,
+      61,
+      0.00262879257888593
+     ]
+    ],
+    "max_abs_diff_vs_torch_f64_m": 7.105427357601002e-15
+   },
+   "cpp_f64": {
+    "max_abs_diff_vs_torch_f32_m": 0.00262879257888593,
+    "n_candidates_over_tol": 1,
+    "worst": [
+     [
+      74,
+      61,
+      0.00262879257888593
+     ]
+    ],
+    "max_abs_diff_vs_torch_f64_m": 7.105427357601002e-15
+   },
+   "torch_f64_vs_torch_f32_max_abs_diff_m": 0.002628803253173828
+  },
+  "recorded_216_scans": {
+   "numba_f32": {
+    "max_abs_diff_vs_torch_f32_m": 4.76837158203125e-06,
+    "n_candidates_over_tol": 0,
+    "worst": []
+   },
+   "cpp_f32": {
+    "max_abs_diff_vs_torch_f32_m": 4.76837158203125e-06,
+    "n_candidates_over_tol": 0,
+    "worst": []
+   },
+   "cpp_f32_4threads": {
+    "max_abs_diff_vs_torch_f32_m": 4.76837158203125e-06,
+    "n_candidates_over_tol": 0,
+    "worst": []
+   },
+   "numba_f64": {
+    "max_abs_diff_vs_torch_f32_m": 7.857407972644559e-05,
+    "n_candidates_over_tol": 0,
+    "worst": [],
+    "max_abs_diff_vs_torch_f64_m": 7.105427357601002e-15
+   },
+   "cpp_f64": {
+    "max_abs_diff_vs_torch_f32_m": 7.857407972644559e-05,
+    "n_candidates_over_tol": 0,
+    "worst": [],
+    "max_abs_diff_vs_torch_f64_m": 7.105427357601002e-15
+   },
+   "torch_f64_vs_torch_f32_max_abs_diff_m": 7.855892181396484e-05
+  }
+ },
+ "planner_equivalence": {
+  "numba": {
+   "per_repeat": [
+    {
+     "repeat": 0,
+     "max_abs_diff_chosen_path_m": 1.9073486328125e-06,
+     "chosen_index_differs_scans": [],
+     "brake_identical": true,
+     "brake_differs_scans": []
+    },
+    {
+     "repeat": 1,
+     "max_abs_diff_chosen_path_m": 1.9073486328125e-06,
+     "chosen_index_differs_scans": [],
+     "brake_identical": true,
+     "brake_differs_scans": []
+    },
+    {
+     "repeat": 2,
+     "max_abs_diff_chosen_path_m": 1.9073486328125e-06,
+     "chosen_index_differs_scans": [],
+     "brake_identical": true,
+     "brake_differs_scans": []
+    }
+   ],
+   "verdict": "equivalent"
+  },
+  "cpp": {
+   "per_repeat": [
+    {
+     "repeat": 0,
+     "max_abs_diff_chosen_path_m": 1.9073486328125e-06,
+     "chosen_index_differs_scans": [],
+     "brake_identical": true,
+     "brake_differs_scans": []
+    },
+    {
+     "repeat": 1,
+     "max_abs_diff_chosen_path_m": 1.9073486328125e-06,
+     "chosen_index_differs_scans": [],
+     "brake_identical": true,
+     "brake_differs_scans": []
+    },
+    {
+     "repeat": 2,
+     "max_abs_diff_chosen_path_m": 1.9073486328125e-06,
+     "chosen_index_differs_scans": [],
+     "brake_identical": true,
+     "brake_differs_scans": []
+    }
+   ],
+   "verdict": "equivalent"
+  }
+ },
+ "rollout_ms_per_call": {
+  "torch": {
+   "n": 648,
+   "median": 15.716,
+   "p95": 30.748
+  },
+  "numba": {
+   "n": 648,
+   "median": 1.335,
+   "p95": 2.525
+  },
+  "cpp_1thread": {
+   "n": 648,
+   "median": 1.282,
+   "p95": 2.44
+  },
+  "cpp_4threads": {
+   "n": 648,
+   "median": 0.479,
+   "p95": 0.78
+  }
+ },
+ "plan_ms_per_scan": {
+  "B": {
+   "median": 78.668,
+   "p95": 101.031,
+   "mean": 82.83,
+   "per_repeat_median": [
+    78.246,
+    78.918,
+    79.07
+   ]
+  },
+  "B+numba": {
+   "median": 62.949,
+   "p95": 66.157,
+   "mean": 62.77,
+   "per_repeat_median": [
+    62.898,
+    62.858,
+    63.194
+   ]
+  },
+  "B+cpp": {
+   "median": 62.99,
+   "p95": 65.707,
+   "mean": 62.9,
+   "per_repeat_median": [
+    62.919,
+    63.026,
+    63.103
+   ]
+  }
+ }
+}
