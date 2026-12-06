@@ -63,6 +63,7 @@ LABELS = {
     "goalflow_l3_combined": "GoalFlow combined: circles + memory fix (a2) + track-edge critic (c)",
     "goalflow_final": "GoalFlow final (frozen): circles filter + near-field memory + track-edge critic",
     "goalflow_juno": "GoalFlow Juno retrain (goalflow_final settings, distance waypoints; checkpoint in GFSEM_GF_CKPT)",
+    "goalflow_juno_phantomfix": "goalflow_juno + Slot 1 phantom fix (DEVIATIONS 2026-12-06)",
     "observed_l3_nocache": "(b) without the failed-search cache",
     "observed_l3_nohold": "(b) without hold",
     "observed_l3_nocache_nohold": "(b) without cache and hold",
@@ -122,6 +123,9 @@ def make_planner(name: str):
                    # Juno-conditions evaluation (DEVIATIONS 2026-12-04): goalflow_final's settings with a retrained
                    # checkpoint (env GFSEM_GF_CKPT, set by --gf-ckpt before the workers start) and distance waypoints
                    "goalflow_juno": dict(circle_filter=True, safety_margin=0.12, edge_w=1.0, waypoints="distance"),
+                   # Slot 1 (DEVIATIONS "SLOT 1 SPEC", 2026-12-06): goalflow_juno + phantom fix
+                   "goalflow_juno_phantomfix": dict(circle_filter=True, safety_margin=0.12, edge_w=1.0, waypoints="distance",
+                                                    phantom_fix=True),
                    # follow-up cause test (DEVIATIONS 2026-11-28): goalflow_final commanding 2.0 m/s (use --spawn-speed 2.0)
                    "goalflow_final_2ms": dict(circle_filter=True, safety_margin=0.12, edge_w=1.0, speed=2.0)}
     if name == "goalflow_l3_circles_lambda3":
@@ -130,7 +134,7 @@ def make_planner(name: str):
         if _GF is None:
             from gfsem.planners.goalflow_planner import GoalFlowPlanner
             kw = dict(gf_variants[name])
-            if name == "goalflow_juno":
+            if name in ("goalflow_juno", "goalflow_juno_phantomfix"):
                 import os
                 kw["ckpt"] = Path(os.environ["GFSEM_GF_CKPT"])
             # network device: auto (MPS on the Mac) unless GFSEM_GF_DEVICE is set (Mac runner, DEVIATIONS "Mac thread setting")
@@ -342,7 +346,7 @@ def run_one(job: tuple) -> dict:
     row["brake_at_end"] = _last_brake[0]               # last planner command before the end (contact) was a brake
     row["scene_preset"] = preset or ""
     row["beams"] = beams
-    if name == "goalflow_juno":
+    if name in ("goalflow_juno", "goalflow_juno_phantomfix"):
         import os
         row["checkpoint"] = os.environ.get("GFSEM_GF_CKPT_LABEL", os.environ.get("GFSEM_GF_CKPT", ""))
     if sem_m is not None:
