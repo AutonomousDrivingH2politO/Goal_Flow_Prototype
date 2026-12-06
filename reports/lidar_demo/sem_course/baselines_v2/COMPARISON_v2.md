@@ -75,3 +75,28 @@ The replay reproduces the row: collision at 13.95 s, min clearance -0.0004 m, mo
   brakes earlier in the (a)+filter episode changed its timing and line, so the two episodes reach this pin differently.
 - **Cause:** a near-field blind-zone pass that relied on memory, with the memory displaced 0.22 m outward by odometry
   drift. That is enough to fit inside the 0.12 m margin with 0.1 m to spare.
+
+### (a)+filter w14: simulator v1 vs v2
+
+v1 `reports/lidar_demo/sem_course/baselines/sem_course_w14_a_filter`, v2 `reports/lidar_demo/sem_course/baselines_v2/sem_course_w14_a_filter` (2500 rows, odometry {'rigid': 2500}).
+
+| level | v1: success % (feasible) | v2: success % | v1 coll / stall / exit | v2 coll / stall / exit | McNemar b (v1 only) / c (v2 only), p |
+|---|---|---|---|---|---|
+| L0 | 98.5 (471/478) | 98.5 (471/478) | 0 / 26 / 3 | 0 / 26 / 3 | 0 / 0, p = 1 |
+| L1 | 99.4 (475/478) | 98.7 (472/478) | 0 / 24 / 1 | 0 / 27 / 1 | 6 / 3, p = 0.508 |
+| L2 | 99.2 (474/478) | 97.5 (466/478) | 0 / 24 / 2 | 0 / 25 / 9 | 12 / 4, p = 0.0768 |
+| L3 | 98.5 (471/478) | 92.7 (443/478) | 0 / 26 / 3 | 0 / 24 / 33 | 33 / 5, p = 4.26e-06 |
+| L4 | 96.7 (462/478) | 87.2 (417/478) | 0 / 34 / 4 | 0 / 33 / 50 | 55 / 10, p = 1.18e-08 |
+| all | 98.5 | 94.9 | 0 / 134 / 13 | 0 / 135 / 96 | |
+
+### (a) w14 vs (a)+filter w14, both simulator v2
+
+| level | (a) w14: success % (feasible) | (a)+filter w14: success % | (a) w14 coll / stall / exit | (a)+filter w14 coll / stall / exit | McNemar b ((a) w14 only) / c ((a)+filter w14 only), p |
+|---|---|---|---|---|---|
+| L0 | 99.2 (474/478) | 98.5 (471/478) | 0 / 23 / 3 | 0 / 26 / 3 | 3 / 0, p = 0.25 |
+| L1 | 99.0 (473/478) | 98.7 (472/478) | 0 / 24 / 3 | 0 / 27 / 1 | 4 / 3, p = 1 |
+| L2 | 99.0 (473/478) | 97.5 (466/478) | 0 / 22 / 5 | 0 / 25 / 9 | 9 / 2, p = 0.0654 |
+| L3 | 93.9 (449/478) | 92.7 (443/478) | 0 / 21 / 30 | 0 / 24 / 33 | 21 / 15, p = 0.405 |
+| L4 | 89.7 (429/478) | 87.2 (417/478) | 1 / 22 / 48 | 0 / 33 / 50 | 33 / 21, p = 0.134 |
+| all | 96.2 | 94.9 | 1 / 112 / 89 | 0 / 135 / 96 | |
+
