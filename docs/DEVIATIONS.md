@@ -1615,6 +1615,18 @@ the blind zone blocks; a confirmed circle in the blind zone is never removed; fl
 success improves at >= 1 level (McNemar p < 0.05) with no level significantly worse; any collision blocks acceptance until
 investigated. Slot 1 runs need Can's go.
 
+**Slot 1 PILOT (Can, 2026-12-06; written before running; pilot results do not count toward acceptance).**
+`goalflow_juno_phantomfix`, seed 0 B_best, setting E, roof, juno_bangbang, brake slow mode, EMX beams; nothing else running.
+1. *Targeted replay:* 20 of R1's 90 false-alarm stalls (held path >= 0.12 m clear of the true pins; R1 diagnostic
+   `stalls.csv`) and 10 of R1's 2,241 feasible successes, drawn with numpy default_rng(20261206) from the lists sorted by
+   (level, seed), w12. False-alarm stalls: L1 800295, L2 800115, L2 800119, L2 800217, L2 800254, L2 800289, L2 800295, L2 800358, L2 800363, L2 800369, L2 800413, L2 800499, L3 800358, L3 800453, L4 800009, L4 800115, L4 800123, L4 800217, L4 800265, L4 800408. Successes: L0 800066, L1 800114, L1 800438, L2 800031, L2 800046, L3 800301, L3 800329, L4 800153, L4 800169, L4 800324.
+2. *Fresh-seed pilot:* seeds **900000-900049 = "pilot" range** (outside every existing split), w12, L0 and L4, 100
+   episodes.
+*Pass criteria (fixed now):* part 1: >= 10 of the 20 stalls resolve (outcome success), none of the 10 successes breaks,
+zero collisions; part 2: zero collisions and no errors; fresh-seed stall rate and plan time reported, not judged. Bugs
+(code not matching the spec) are fixed and reported; no spec parameter changes to pass; a spec change needs a new dated
+entry and Can's go.
+
 **Local data housekeeping (Can, 2026-12-05; nothing in R1-R12 or the Kaggle training reads these folders).**
 - `data/sim` (old generic-track data, 3.3 GB) is archived as `sim.zip` (2.3 GB) in a private Google Drive folder;
   SHA-256 `e958d8b44ed87f2d3119cf28747844444edf2b6972181b67eaf00c95629051d5`, stored in `data/sim_archive.sha256`.
