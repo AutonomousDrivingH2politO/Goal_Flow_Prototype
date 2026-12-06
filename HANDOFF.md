@@ -1,4 +1,4 @@
-# HANDOFF (updated 2026-12-05, 19:00; older sections below are history)
+# HANDOFF (updated 2026-12-06, 03:20; older sections below are history)
 
 ## 0. Current status: Juno-conditions track, GoalFlow dev evaluation on the Mac
 
@@ -7,12 +7,14 @@
 push. Uncommitted on purpose: `reports/status/2026-11-25_handoff.md` (stays out of PR #8), stray `scans.csv`,
 `false_alarms.json`, `smoke/chain.txt`, PGID files.
 
-**Nothing running.** R2 finished 17:42 (exit 0, 2,500/2,500, commit 2d2bb0c). **PLAN CHANGE (DEVIATIONS, 2026-12-05 19:21): next run is R7 (seed 0, B, w12), NOT R3.** The Mac is in use by Can:
-start nothing CPU-heavy until he says it is free. Then: teacher-clearance check (spec to be re-sent by Can), then
-`scripts/goalflow_eval.sh start R7`; after R7: check, apply the R7 gate, classify R7's exits, report, hold. R3 stays at
-40/2,500 on disk (do not resume) (~5 h; status / alive / stop as in
-`reports/lidar_demo/sem_course/goalflow_eval/RUNBOOK.md`). A completed run commits its summary.md, results.csv and times.txt
-locally (not pushed). Nothing after R3 without Can's go. Seed-2 weights PASSED, so R5 / R6 are eligible in turn.
+**RUNNING: R7** (seed 0, goalflow_B.pt, w12, setting E), started 2026-12-06 03:18 from 022c57d, process group 30884,
+`reports/lidar_demo/sem_course/goalflow_eval/R7_seed0_B_w12/` (~5 h; status / alive / stop as in RUNBOOK.md). Nothing else
+may run. After R7: check it, apply the registered R7 gate, replay and classify R7's exits (`classify_exits.py --run R7`),
+report, hold. R3 stays at 40/2,500 on disk (do not resume). Plan change (DEVIATIONS 336846f, 570128b): R7 -> Slots 1-3 on
+R7's checkpoint -> seed grid. Done before R7 (b5fdd24, 022c57d; profiling / read-only, no planner change): latency test
+(no shadow -20%, overlap no gain), vocabulary + teacher clearance (`diagnostic_pre_r7/`), rollout ports (Numba / C++
+equivalent, plan() ~63 ms vs 79; port venv `.rollout_port`, git-ignored). A completed run commits its summary.md,
+results.csv and times.txt locally (not pushed).
 
 **Run table** (DEVIATIONS "GoalFlow dev evaluation on the Mac"): R1-R6 B_best, R7-R12 B; per checkpoint seed 0 w12, seed 0
 w14, seed 1 w12, seed 1 w14, seed 2 w12, seed 2 w14; each dev 800000-800499 x L0-L4 = 2,500 episodes, goalflow_juno, roof,
