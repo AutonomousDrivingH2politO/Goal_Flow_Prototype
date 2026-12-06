@@ -1586,6 +1586,10 @@ R7 gate. Noted for the record: B and B_best tie in closed loop (R1 vs R7, same s
 B_best was selected by the mismatched time-rollout validation metric (validation rollout bug above), so "best" carries
 no closed-loop meaning; there is no post-hoc switch to B.
 
+**Exit-fix rule applied (2026-12-06; R1 + R2 + R7, all completed runs).** 44 exits replayed (all reproduce their
+rows): 32 classified, all (ii); 12 unclassifiable (last call a brake). 32 >= 30, minimum met. Selected by rule 1: **hard
+edge check without `_refine`** (Slot 2; margin 0 m as in the addendum). Table: `goalflow_eval/EXIT_RULE_POOLED.md`.
+
 **Local data housekeeping (Can, 2026-12-05; nothing in R1-R12 or the Kaggle training reads these folders).**
 - `data/sim` (old generic-track data, 3.3 GB) is archived as `sim.zip` (2.3 GB) in a private Google Drive folder;
   SHA-256 `e958d8b44ed87f2d3119cf28747844444edf2b6972181b67eaf00c95629051d5`, stored in `data/sim_archive.sha256`.
