@@ -1573,6 +1573,11 @@ Then Slots 1-3 (pre-registered above: 1 phantom fix, 2 exit fix, 3 both) run on 
   candidate inside the 0.12 m band is penalised almost as much as one crossing the edge (about 0.8 vs 1.0), so it barely
   separates them; (b) the route term is all-or-nothing: min-max over only 2 distinct goals gives +1 or 0; (c) duplicate
   goals from the `goal_floor` rule (open issue above).
+- *Clarification (Can, 2026-12-06, before any further run):* the addendum was written after diagnostics A/B on **R1
+  preview data** (disclosed). The 0 m margin applies only to the hard edge check; the **0.12 m circle (safety filter)
+  margin and the edge critic's 0.12 m band are unchanged**. Issue (a) stated exactly: the critic penalty is
+  `edge_w * clamp((0.12 - d) / 0.12, 0, 1)`, which **saturates at d = 0**: every crossing candidate gets the same 1.0,
+  however deep it crosses. Issues (a)-(c): no change during R1-R12.
 
 **Local data housekeeping (Can, 2026-12-05; nothing in R1-R12 or the Kaggle training reads these folders).**
 - `data/sim` (old generic-track data, 3.3 GB) is archived as `sim.zip` (2.3 GB) in a private Google Drive folder;
