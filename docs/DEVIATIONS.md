@@ -1699,6 +1699,55 @@ every per-episode metric (min clearance, time to goal, stalls, door flips) is wi
 and the v2 reference uses `goalflow_juno` (torch) instead. Per-scan plan-time distributions reported for both.
 (Classical v2 baselines started 19:15 with `--odometry rigid`: `scripts/run_baselines_v2.sh`.)
 
+**SIMULATOR VERSION CHANGE "bounded map localisation" (simulator v3; Can, 2026-12-07; written before any code).**
+Reason: `reports/lidar_demo/sem_course/baselines_v2/ODOMETRY_V2_FINDINGS.md`. In v2 every map-placed quantity goes through
+the drifting odometry belief (1-4 m lateral at L3 / L4 near the goal). Placing the goal line through the true pose turns 88
+of 91 (a) w12 L3 / L4 exits into successes. On Juno the goal and stop lines come from perception (last year: road-centre
+segmentation) or from map + RTK (planned); neither drifts with distance driven. v3 = option (A) of the findings: two
+believed poses.
+- *Odometry:* the v2 rigid model, per-level noise unchanged (`belief`, `obs.pose_odom`). Used for every odometry-frame
+  quantity: near-field circle memory, kept plans, (c)'s edge memory and tracker, the controller between scans.
+- *Map localisation (new):* a separate believed pose (`map_pose`) for everything placed from the map: the goal line, the
+  stop line, `ego_state` (lateral offset and heading relative to the track), and the track-direction fallback path.
+  `map_pose` = the true pose displaced in the track frame (along-track, lateral; heading added) by a per-episode constant
+  offset, drawn once per episode, plus per-scan Gaussian jitter at 1/3 of the offset sigmas (drawn once per replan;
+  between replans the last value is held). The offset and jitter come from their own random stream, so the odometry and
+  scan draws are unchanged. All values are *assumptions until measured on Juno*.
+
+  | level | offset sigma: lateral | along-track | heading |
+  |---|---|---|---|
+  | L0 | 0 | 0 | 0 |
+  | L1 | 0.05 m | 0.10 m | 0.5 deg |
+  | L2 | 0.10 m | 0.20 m | 1.0 deg |
+  | L3 | 0.20 m | 0.40 m | 1.5 deg |
+  | L4 | 0.30 m | 0.60 m | 2.0 deg |
+
+  The track-direction fallback path is placed from `map_pose` (parallel to the centreline at the map-localised lateral
+  offset) and expressed in the odometry frame through the car frame, so the controller still follows it with the odometry
+  belief.
+- *Flags:* `--odometry {additive, rigid}` stays. New `--maploc {odom, bounded}`: `odom` = v2 behaviour (map quantities
+  through the odometry belief), `bounded` = v3. `run_episode_sem` and `closed_loop.run_episode` take `maploc` likewise.
+  Every row records `odometry` and `maploc`. Old job tuples without the field mean `odom`. The library default stays
+  `odom` (every existing caller unchanged); the `eval_corridor.py` default becomes `bounded` (v3 is the current
+  simulator), as `--odometry` defaults to `rigid`. Simulator labels: v1 = additive + odom, v2 = rigid + odom,
+  v3 = rigid + bounded.
+- *Tests (before any run):*
+  1. With zero map-localisation error, v3 equals v2 with the goal line through the true pose: the
+     ODOMETRY_V2_FINDINGS counterfactual is reproduced on a few rows. (a) reads no `ego_state`, but the stop line and the
+     fallback also move to the true pose, so exact identity is expected only where they do not bind; reported per row.
+  2. The map error stays bounded over a 40 m drive (no growth with distance).
+  3. `--maploc odom` reproduces v2 rows exactly.
+  4. v1 still reproduces R1.
+- *Plan (nothing runs before Can's go):*
+  1. Re-run the classical baselines (a), (a)+filter, (c) at w12 and w14 on v3.
+  2. Then the equivalence gate (`goalflow_juno` vs `goalflow_juno_fast`, 50 episodes, criteria as pre-registered above)
+     on v3.
+  3. Then the GoalFlow reference with `goalflow_juno_fast` (B_best, w12 and w14) on v3.
+
+  v1 and v2 results stay as labelled references; the REVISED Slot 1 rule applies to the v3 GoalFlow reference.
+- *Training data:* GoalFlow's BEV goal line (raster channel 5) and its ego vector come from the map pose. The next
+  training-data generation must use v3 explicitly (`--odometry rigid --maploc bounded`).
+
 **Local data housekeeping (Can, 2026-12-05; nothing in R1-R12 or the Kaggle training reads these folders).**
 - `data/sim` (old generic-track data, 3.3 GB) is archived as `sim.zip` (2.3 GB) in a private Google Drive folder;
   SHA-256 `e958d8b44ed87f2d3119cf28747844444edf2b6972181b67eaf00c95629051d5`, stored in `data/sim_archive.sha256`.
