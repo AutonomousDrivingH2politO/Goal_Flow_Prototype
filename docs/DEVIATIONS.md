@@ -1579,6 +1579,13 @@ Then Slots 1-3 (pre-registered above: 1 phantom fix, 2 exit fix, 3 both) run on 
   `edge_w * clamp((0.12 - d) / 0.12, 0, 1)`, which **saturates at d = 0**: every crossing candidate gets the same 1.0,
   however deep it crosses. Issues (a)-(c): no change during R1-R12.
 
+**R7 result and checkpoint for Slots 1-3 (Can, 2026-12-06, after R7).** R7 (seed 0, `goalflow_B.pt`, w12) failed the
+registered gate: feasible stalls 124 > 91 (R1 130), collisions 0, exits 16 (<= 19)
+(`R7_seed0_B_w12/diagnostic/R7_GATE.md`). Slots 1-3 therefore run on **B_best**, the registered default after a failed
+R7 gate. Noted for the record: B and B_best tie in closed loop (R1 vs R7, same seeds, per-level McNemar in R7_GATE.md);
+B_best was selected by the mismatched time-rollout validation metric (validation rollout bug above), so "best" carries
+no closed-loop meaning; there is no post-hoc switch to B.
+
 **Local data housekeeping (Can, 2026-12-05; nothing in R1-R12 or the Kaggle training reads these folders).**
 - `data/sim` (old generic-track data, 3.3 GB) is archived as `sim.zip` (2.3 GB) in a private Google Drive folder;
   SHA-256 `e958d8b44ed87f2d3119cf28747844444edf2b6972181b67eaf00c95629051d5`, stored in `data/sim_archive.sha256`.
