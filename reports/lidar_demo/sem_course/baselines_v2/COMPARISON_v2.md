@@ -51,3 +51,27 @@ v1 `reports/lidar_demo/sem_course/baselines/sem_course_w12_a_filter`, v2 `report
 | L4 | 86.0 (411/478) | 85.8 (410/478) | 0 / 21 / 68 | 1 / 36 / 52 | 33 / 32, p = 1 |
 | all | 95.8 | 94.9 | 0 / 103 / 103 | 1 / 136 / 92 | |
 
+
+### The one (a)+filter v2 collision: L4 w12 seed 800016 (replay, `scripts/replay_baseline_collision.py`)
+
+The replay reproduces the row: collision at 13.95 s, min clearance -0.0004 m, mode nominal. Outputs are in
+`diagnostic/collision_800016_L4_w12_{a_filter,a}.json`.
+
+- **Belief error at impact:** 0.26 m and 0.6 deg (last scan; at most 0.31 m in this episode). That is small for L4.
+- **Struck obstacle:** a pin (r 0.225 m) at 0.51 m ahead and 0.81 m left of the true ego at the last scan. This is a
+  side swipe: lateral gap 0.81 - 0.58 (half width) - 0.225 = 0.003 m.
+- **Was it in the filter's memory?** Yes. The filter had a circle for this pin on all 140 scans. The roof LiDAR's own
+  clusters last contained it 14 scans (1.4 s) before impact. From then on only the near-field memory held it.
+  - At impact the memory circle had the correct radius (0.225 m = true).
+  - Its centre was 0.22 m too far left, away from the car. The offset grew from 0.13 m at first sight to 0.22-0.25 m
+    in the last scans, because the memory is stored in the believed odom frame and the belief error changed after the
+    pin was stored.
+  - Believed lateral clearance was therefore about 0.23 m, above the 0.12 m margin. The filter passed the path; it
+    raised no filter brake in the last 5 scans.
+- **Filter or planner?** The planner (a) chose the path; the filter only vetoes (brakes) and does not choose paths.
+  After the pin left the scan the planner had nothing to avoid, so its path passed the pin's centre at 0.84 m (true
+  frame), which is contact distance for this car. The filter's displaced circle let that path through.
+- **(a) without the filter on the same seed:** success (21.3 s, min clearance 0.37 m, same as its row). The 11 filter
+  brakes earlier in the (a)+filter episode changed its timing and line, so the two episodes reach this pin differently.
+- **Cause:** a near-field blind-zone pass that relied on memory, with the memory displaced 0.22 m outward by odometry
+  drift. That is enough to fit inside the 0.12 m margin with 0.1 m to spare.
