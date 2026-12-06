@@ -1627,6 +1627,27 @@ zero collisions; part 2: zero collisions and no errors; fresh-seed stall rate an
 (code not matching the spec) are fixed and reported; no spec parameter changes to pass; a spec change needs a new dated
 entry and Can's go.
 
+**Slot 1 memory design: selection rule (Can, 2026-12-06; written before running the memory counterfactuals).**
+Read-only counterfactuals on R1's 65 real-pin false-alarm stalls (FIT_DIAG.md), same harness and final scans as
+`fit_diag_memory.py` (shadow memories fed R1's scans, open loop; the final scan's network call re-run with the same RNG
+state). Columns: stalls with a safe candidate; chosen candidate within 0.12 m of a TRUE pin; stalls where any safe
+candidate is within 0.12 m of a TRUE pin. Variants for Slot 1: **(k)** r = 0.225 m for every memory circle inside the
+track (= (c)); **(l)** (k) + no memory update (no association, no new circle) from sightings whose fitted centre is
+< 1.7 m from the sensor, running mean otherwise unchanged; **(o)** as (l) but label fusion instead of the radius rule
+(memory circle class = majority of its sightings' camera labels, ties -> pin; radius from that class). Diagnostic only
+(decide whether drift handling gets its own later slot, not Slot 1): **(m)** drift-free odometry for the memory transform
+(true pose), as an open-loop shadow on the same scans and as a closed-loop replay of the 65 episodes, by level; **(m2)**
+the L3 / L4 stalls replayed closed loop with L1 drift (0.005 m, 0.05 deg per 0.30 m; the EMX preset uses the same
+values), all other noise unchanged; **(n)** (l) + (m); **(n2)** (o) + (m).
+*Safety set* (every variant is also run on it): plan() scans of the 65 stall replays and of the 30 R1 successes of
+FIT_DIAG section 1 (default_rng(20261207)) where a memory circle that is not visible (the (a2) visibility rule, pin
+height) is binding for the chosen path: at least one candidate is rejected only by non-visible memory circles and that
+candidate's pre-filter score is above R1's chosen candidate's (or R1 braked); plus the 6 final scans where the no-memory
+row's chosen candidate came within 0.12 m of a true pin. Reported: chosen or any safe candidate within 0.12 m of a true pin.
+*Rule:* among (k), (l) and (o), the Slot 1 memory design is the variant with the most unblocked stalls that has ZERO in
+both safety columns on the 65 stalls AND zero on the safety set. If none beats (k), Slot 1 is (k). Ties go to (o) (no
+track-geometry assumption), then (l). No spec, no planner change from this entry.
+
 **Local data housekeeping (Can, 2026-12-05; nothing in R1-R12 or the Kaggle training reads these folders).**
 - `data/sim` (old generic-track data, 3.3 GB) is archived as `sim.zip` (2.3 GB) in a private Google Drive folder;
   SHA-256 `e958d8b44ed87f2d3119cf28747844444edf2b6972181b67eaf00c95629051d5`, stored in `data/sim_archive.sha256`.
