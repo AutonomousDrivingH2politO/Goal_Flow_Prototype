@@ -1681,6 +1681,24 @@ the safety set are <= the reference's on the same scans; (ii) no chosen candidat
 "any safe candidate within 0.12 m" column is reported but not decisive; (iv) the later pilot has zero collisions. Ties go to
 the simpler variant ((k) < (l) < (o)).
 
+**Simulator-v2 GoalFlow runs: C++ rollout, no shadow samples (Can, 2026-12-06; written before code).** All simulator-v2
+GoalFlow runs (the reference and every later slot) use `rollout_backend = cpp` and `no_shadow = true`. Reason: run time and
+latency. `no_shadow` is output-identical (latency test 2026-12-06, `_profile/latency_test_2026-12-06.md`: variant B,
+chosen path identical on all 216 recorded scans; per-scan reseeding); the C++ rollout matched PyTorch within 5e-6 m on the
+216 scans with no index changes (`_profile/rollout_port_2026-12-06.md`). The equivalence gate below decides. **Caveat:** the
+v1-vs-v2 GoalFlow comparison changes odometry and rollout together; the gate is what makes that acceptable.
+Integration: the C++ rollout moves into `src` as a per-planner backend, `rollout_backend` in {torch (default), cpp},
+`no_shadow` (default false); `goalflow_juno` stays byte-identical; new variant `goalflow_juno_fast` = goalflow_juno + cpp +
+no_shadow; reproducible build script, source committed, no binaries; the .venv package list unchanged apart from pybind11 if
+needed (uv pip freeze diffed before / after); workers load the prebuilt extension (no JIT compile at start).
+**Training data:** before the next training-data generation, the data scripts must run with `--odometry rigid` explicitly
+(the library default stays additive = v1).
+**Equivalence gate (fixed before running; closed loop, simulator v2):** 50 episodes = dev seeds 800000-800009 x L0-L4, w12,
+B_best, setting E, `goalflow_juno` (torch, shadow) vs `goalflow_juno_fast`. **PASS** if all 50 have the identical outcome and
+every per-episode metric (min clearance, time to goal, stalls, door flips) is within 1e-3 of each other; otherwise **FAIL**,
+and the v2 reference uses `goalflow_juno` (torch) instead. Per-scan plan-time distributions reported for both.
+(Classical v2 baselines started 19:15 with `--odometry rigid`: `scripts/run_baselines_v2.sh`.)
+
 **Local data housekeeping (Can, 2026-12-05; nothing in R1-R12 or the Kaggle training reads these folders).**
 - `data/sim` (old generic-track data, 3.3 GB) is archived as `sim.zip` (2.3 GB) in a private Google Drive folder;
   SHA-256 `e958d8b44ed87f2d3119cf28747844444edf2b6972181b67eaf00c95629051d5`, stored in `data/sim_archive.sha256`.
