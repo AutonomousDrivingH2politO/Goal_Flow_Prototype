@@ -1590,6 +1590,31 @@ no closed-loop meaning; there is no post-hoc switch to B.
 rows): 32 classified, all (ii); 12 unclassifiable (last call a brake). 32 >= 30, minimum met. Selected by rule 1: **hard
 edge check without `_refine`** (Slot 2; margin 0 m as in the addendum). Table: `goalflow_eval/EXIT_RULE_POOLED.md`.
 
+**SLOT 1 SPEC, phantom fix (Can, 2026-12-06; fixed before any code; supersedes the draft "2-scan persistence" item).**
+Variant `goalflow_juno_phantomfix` (planner flag `phantom_fix`, default off; `goalflow_juno` stays byte-identical).
+1. *Association gate:* 0.6 m (existing `circle_gate`).
+2. *Confirmation:* a new near-field circle enters memory at once with count 1 but blocks only once confirmed = matched in
+   2 consecutive scans. A match with any circle of the previous scan counts (any range, 0.6 m gate, the centres
+   `entry_scans` keeps), so a pin approached from far is confirmed when it enters the near field. *Fail-safe:* an
+   unconfirmed circle that can no longer be observed (not visible as in 3) blocks.
+3. *Visible* (for decay and the fail-safe) = the memory-fix (a2) condition: inside the field of view, near surface
+   beyond the 1.5 m blind zone, and beyond the range below which the lowest beam passes over a pin (pin height 1.10 m for
+   every circle). No decay where not visible (never-erase in the blind zone).
+4. *Fade:* an unconfirmed circle is removed after 1 visible scan without a match; a confirmed circle after 2 consecutive
+   visible scans without a match. Scans where the circle is not visible neither count as misses nor reset the count.
+5. *Scope:* near-field circles only. A current-scan circle that is near-field (observed within memory_obs_range = 4 m
+   of the sensor and within memory_range = 4 m of the car) does not enter the filter directly; it blocks only through
+   its memory entry (confirmed, or unconfirmed and not visible). Far-field current-scan circles unchanged.
+   (Readings of 2, 3 and 5 confirmed by Can 2026-12-06 before code: item 5 as first written, "current-scan circles
+   unchanged", contradicted the tests below.)
+*Tests before any run:* a single-scan spurious near-field cluster never blocks; a real pin approached from far blocks
+continuously; a pin first seen inside 4 m blocks from its 2nd consecutive sighting; an unconfirmed circle that drops into
+the blind zone blocks; a confirmed circle in the blind zone is never removed; flag off: outputs identical to
+`goalflow_juno` on the 216 recorded scans.
+*Acceptance (pre-registered):* vs R1 (w12) and R2 (w14), same seeds, B_best, setting E: accepted if feasible-scene
+success improves at >= 1 level (McNemar p < 0.05) with no level significantly worse; any collision blocks acceptance until
+investigated. Slot 1 runs need Can's go.
+
 **Local data housekeeping (Can, 2026-12-05; nothing in R1-R12 or the Kaggle training reads these folders).**
 - `data/sim` (old generic-track data, 3.3 GB) is archived as `sim.zip` (2.3 GB) in a private Google Drive folder;
   SHA-256 `e958d8b44ed87f2d3119cf28747844444edf2b6972181b67eaf00c95629051d5`, stored in `data/sim_archive.sha256`.
