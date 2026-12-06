@@ -272,3 +272,42 @@ board) keep their class; clutter clusters get a random pin or cone label (50/50)
 sem_course scenes is a pin (r 0.225 m); a cluster's label is the majority of its hits' labels. **Blocking circles of the
 65 stalls (R1 memory, final scan): 67 circles; sightings median 17; 62 of 67 had >= 1 cone-labelled sighting; none had a
 cone majority** (so label fusion gives every one r 0.225: (o) = (l) here).
+
+## 7. The drift-free red flags of (m) / (n) / (n2), and which baselines use memory / pose_odom (2026-12-06; read-only)
+
+`scripts/drift_free_redflags.py`; numbers in `diagnostic/drift_free_redflags.json`. The 5 episodes with (m) chosen red flags
+on the safety set, replayed with R1's settings (5 of 5 reproduce); at the first, middle and last red-flag scan the network
+is re-run with the (m) circles (same RNG) and the violated true pin is inspected.
+
+**No frame inconsistency.** The simulated scan (points, edges, ranges) is relative to the TRUE pose; the belief enters only
+the map-derived quantities (goal line, ego status) and `pose_odom`. In the counterfactual, (m) stores and reads memory with
+the true pose, the candidates are in the true sensor frame, and the true pins are taken with the true pose; the R1-memory
+shadow equals R1's filter circles at every inspected scan. The drift-free memory circle of the violated pin sits 1.6-2.4 cm
+from it with r 0.225, i.e. correct.
+
+**Cause: near misses inside the margin, counted once per stall scan.** 650 of the 654 red-flag scans are three episodes of
+one scene (800371 at L1 / L2 / L4), on the braked scans of the stall (the car stands ~300 scans). Examples:
+- L1 800371, scan 182 (and 336, 489, car standing): R1 brakes; with (m) the chosen path passes pin 10 (1.0 m from the
+  sensor, in the blind zone) at **0.105 m** true clearance. The (m) memory circle is 1.6 cm off (on the far side), the R1
+  circle 0.4 cm off; the filter is satisfied at 0.12 m to the circle, the true clearance is 1.5 cm less.
+- L2 800371, scan 190: same pin, true clearance **0.108 m**; (m) circle 2.4 cm off, R1's 3.1 cm off (on the near side,
+  which is why R1 blocks).
+- L4 800371, scan 170 (and L3 800466 scan 160, L4 800217 scan 306): the violated pin is FAR (3.5-6.9 m), protected only by
+  this scan's circle, whose fit is 5-10 cm off; true clearance **0.08-0.117 m**. R1 braked here because a drift-displaced
+  memory circle elsewhere blocked; drift-free, that circle no longer blocks and the planner takes a path past the far pin.
+So drift-free memory removes drift-made blocks and exposes ordinary circle-fit error (1-10 cm) against the 0.12 m margin;
+smallest true clearance seen 0.08 m, nothing near contact. Same mechanism as R1's own 4 chosen red-flag scans.
+
+**Which planners use near-field memory, observed edges / edge memory, and pose_odom** (code as of this commit):
+
+| planner (`eval_corridor.py`) | near-field / obstacle memory | edges | consumes `pose_odom` for |
+|---|---|---|---|
+| (a) `observed_stubfix` (lattice, observed) | none (this scan's circles) | this scan's observed edges | kept plan `plan_w` and failed-search cache (odom frame); commit memory |
+| (a)+filter `observed_stubfix_filter` | (a)'s planner + `safety_wrap._CircleMemory` near-field circle memory **with the memory fix (a2)** (`mem_fix=True`) | as (a) | as (a) + the circle memory |
+| (b) `observed_l3` (`l3_config`) | obstacle tracker (`tracking.py`, odom frame) | **edge memory** (`tracking.py`, odom frame) | tracker, edge memory, kept plan, fail cache |
+| (c) `observed_l3_noedge` | obstacle tracker | this scan's observed edges | tracker, kept plan, fail cache |
+| GoalFlow `goalflow_juno` | near-field circle memory, running mean (no mem_fix) | this scan's edges (BEV + densified for the edge critic) | circle memory (`_memory_hits` is computed but unused with the circle filter; `prev_path` only with lambda3, off) |
+
+All planners also get the goal line and ego status through the belief, and the closed loop's controller follows the planned
+path in the odom frame with the believed pose (`run_episode_sem`: `belief_now = true pose + drift` between replans), so every
+planner is exposed to the odometry model, the memory-based ones most.
