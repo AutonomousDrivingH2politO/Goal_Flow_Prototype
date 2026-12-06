@@ -1,4 +1,28 @@
-# HANDOFF (updated 2026-12-06, 08:15; older sections below are history)
+# HANDOFF (updated 2026-12-07, 00:50; older sections below are history)
+
+## 00. Current status: simulator v3 re-baseline (Can's go 2026-12-07)
+
+**Repo:** fork, branch `feature/lidar-sim-demo`, PR #8. Check `gh pr view 8 --json state` before every push. Stage by
+explicit path only. Not ours to commit: `.gitignore`, `reports/status/2026-11-25_handoff.md`, stray untracked files
+(scans.csv, false_alarms.json, PGID files, `_speed_check`, `smoke/chain.txt`, R3 leftovers, pyrightconfig.json).
+
+**Simulators** (DEVIATIONS): v1 = additive odometry + map through odometry (R1-R7, December baselines); v2 = rigid odometry
+(`--odometry rigid --maploc odom`; `baselines_v2/`, ODOMETRY_V2_FINDINGS.md); **v3 = rigid odometry + bounded map
+localisation** (`--odometry rigid --maploc bounded`, the `eval_corridor.py` defaults; tests in ae11baa). GoalFlow v2/v3
+runs use `goalflow_juno_fast` (C++ rollout + no shadow, `scripts/build_rollout_ext.sh` must have been run) if the gate passes.
+
+**Can's go (2026-12-07), in order, one at a time, report + commit + push + update this file after each step; hold after 4:**
+1. **[RUNNING, started 00:44]** Classical baselines on v3: `nohup ./scripts/run_baselines_v3.sh > /dev/null 2>&1 &` ->
+   `reports/lidar_demo/sem_course/baselines_v3/` ((a), (a)+filter, (c) x w12, w14; resumable; chain.log, RUNNING.lock).
+   Per config: `scripts/compare_runs.py` vs v1 (`baselines/`) and v2 (`baselines_v2/`), (a) vs (a)+filter on v3, into
+   `baselines_v3/COMPARISON_v3.md`; replay every collision (`scripts/replay_baseline_collision.py`, add `maploc`).
+2. Equivalence gate on v3 (DEVIATIONS pre-registered: 800000-800009 x L0-L4, w12, B_best, goalflow_juno vs
+   goalflow_juno_fast, PASS iff all 50 outcomes identical and every per-episode metric within 1e-3; plan-time distributions).
+3. Selection study `scripts/selection_study.py` (read-only, recorded v1 scans; DEVIATIONS rule + set-A list before running;
+   nice 19).
+4. GoalFlow reference on v3 (gate PASS: goalflow_juno_fast, else goalflow_juno; B_best, w12 then w14, setting E): usual
+   table, McNemar vs (a) v3, stalls false alarm vs truly blocked, exits classified (i)-(iv), plan-time distribution.
+
 
 ## 0. Current status: Juno-conditions track, GoalFlow dev evaluation on the Mac
 
