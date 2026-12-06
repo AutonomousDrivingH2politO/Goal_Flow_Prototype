@@ -169,3 +169,106 @@ and the replay entry before it: "So the memory fix's replacement step is the mai
 
 Here (f) unblocks 25 of 65 with no chosen red flag but 2 stalls with a safe candidate within 0.12 m of a true pin; it was
 frozen out on collisions measured at 3 m/s constant speed (setting before roof / juno_bangbang / EMX).
+
+## 6. Slot 1 memory-design counterfactuals (2026-12-06; read-only; selection rule in DEVIATIONS, cbc97b0)
+
+`scripts/fit_diag_memory2.py`; numbers in `diagnostic/fit_diag_memory2_{open,closed}.json`. Open loop: the 65 real-pin
+stalls + the 30 R1 successes of section 1, each replayed with R1's settings (**95 of 95 reproduce**); shadow memories fed
+R1's scans; the R1-memory shadow equals R1's filter circles in 65 of 65; every network re-run gives identical samples.
+(l) / (o): sightings whose fitted centre is < 1.7 m from the sensor do not update memory. (o): class = majority of the
+sightings' labels (ties pin), radius from the class. (m): memory stored and read with the true pose.
+
+### 6a. Final scans of the 65 stalls
+
+| variant | stalls with a safe candidate | chosen within 0.12 m of a TRUE pin | stalls with any safe candidate within 0.12 m of a TRUE pin | by level L1 / L2 / L3 / L4 (stalls 7 / 12 / 17 / 29) |
+|---|---|---|---|---|
+| R1 memory (reference) | 1 | 0 | 0 | 0 / 1 / 0 / 0 |
+| (k) radius 0.225 inside the track (= (c)) | 14 | 0 | 0 | 2 / 5 / 4 / 3 |
+| (l) (k) + no memory update from sightings < 1.7 m | 15 | 0 | 0 | 2 / 6 / 4 / 3 |
+| (o) (l) with label fusion instead of the radius rule | 15 | 0 | 0 | 2 / 6 / 4 / 3 |
+| (m) drift-free memory transform (open loop) | 46 | 2 | 4 | 2 / 6 / 13 / 25 |
+| (n) (l) + (m) | 47 | 1 | 4 | 3 / 6 / 13 / 25 |
+| (n2) (o) + (m) | 47 | 1 | 4 | 3 / 6 / 13 / 25 |
+
+(No L0 stall among the 65.)
+
+### 6b. Safety set
+
+Definition (DEVIATIONS): plan() scans where a non-visible memory circle ((a2) rule, pin height) is binding: some candidate
+is rejected only by non-visible memory circles and its pre-filter score is above the best safe candidate's (or R1
+braked); plus the 6 final scans of the earlier no-memory row (L1 800358, L1 800363, L1 800371, L2 800358, L2 800371,
+L3 800358). Result: **16,255 scans, all in 54 of the stall episodes** (mostly the braked scans of the stalls themselves);
+**none in the 30 success episodes** (no non-visible memory circle was binding there).
+
+| variant | scans: chosen within 0.12 m of a TRUE pin | scans: any safe candidate within 0.12 m | episodes with either | the 6 no-memory final scans (chosen / any) |
+|---|---|---|---|---|
+| R1 memory (reference) | 4 | 5 | 3 | 0 / 0 |
+| (k) radius 0.225 inside the track (= (c)) | 4 | 69 | 11 | 0 / 0 |
+| (l) (k) + no memory update from sightings < 1.7 m | 4 | 67 | 10 | 0 / 0 |
+| (o) (l) with label fusion instead of the radius rule | 4 | 67 | 10 | 0 / 0 |
+| (m) drift-free memory transform (open loop) | 654 | 1079 | 18 | 2 / 2 |
+| (n) (l) + (m) | 366 | 1289 | 22 | 1 / 1 |
+| (n2) (o) + (m) | 366 | 1289 | 22 | 1 / 1 |
+| info: no memory at all | 1928 | 3313 | 33 | - |
+
+- **R1 itself is not clean on this set:** 4 scans in 3 episodes (L1 800363 scan 135, L3 800466 scans 160-168, L4
+  800466 scan 162) where R1's chosen path passes within 0.12 m of a true pin (no collision in R1).
+- **(k)**: the same 4 chosen scans (R1's own); plus safe-but-not-chosen candidates within 0.12 m of a true pin on 69
+  scans in 11 episodes, almost all scans where R1 braked (L4 800043: 42 scans; L1 / L3 800369: 13).
+- **(l) = (o)** (identical everywhere: no blocking circle has a cone majority, see 6d): 5 chosen scans (R1's L1 800363
+  and L3 800466 x2, L4 800466 no longer; one NEW at L3 800466 on a scan where R1 braked), 67 any-safe scans, 10 episodes.
+- (m) / (n) / (n2) (drift-free memory) have many more red flags here (366-654 chosen scans, 18-22 episodes) and 1-2 chosen
+  red flags on the 65 stalls. Not explained here (hypothesis: on these scans the drift-displaced R1 circle happens to
+  cover a pin that the drift-free memory does not hold, e.g. a pin first seen inside the blind zone); diagnostic only.
+
+### 6c. Selection rule applied
+
+Unblocked stalls: (k) 14, (l) 15, (o) 15. **No variant among (k), (l), (o) has zero on the safety set** (nor does R1's own
+memory). The rule's fallback names (k), but (k) does not meet the zero condition either; the rule does not cover this
+case. **No Slot 1 memory design is selected; decision for Can.** (Also: (l) / (o) gain 1 stall over (k).)
+
+### 6d. Diagnostics: drift (m, m2, n, n2)
+
+**Closed loop** (the episode replayed; harness check: 3 of 3 R1 episodes reproduce their outcome in this mode):
+
+| run | L1 | L2 | L3 | L4 | all |
+|---|---|---|---|---|---|
+| (m) drift-free memory transform, 65 stalls | 1 of 7 succeed | 4 of 12 succeed | 9 of 17 succeed | 23 of 29 succeed | 37 of 65 succeed; other outcomes {'stalled': 28} |
+| (m2) L3 / L4 stalls with L1 drift (= EMX drift) | - | - | 11 of 17 succeed | 23 of 29 succeed | 34 of 46 succeed; other outcomes {'stalled': 12} |
+
+No collision in either closed-loop run. Open loop, (m) unblocks 46 of 65 (L1 2/7, L2 6/12, L3 13/17, L4 25/29) and
+(n) / (n2) 47: **after removing drift, radius and the < 1.7 m band, 18 of 65 are still blocked (mostly L1 / L2)**;
+these are the stalls whose candidate set cannot clear the true pins by 0.12 m (section 2: 19 of 65).
+
+**Drift is mostly a stress-level effect, and partly a simulator artefact.** Closed loop, drift-free memory resolves 23 of
+29 L4 stalls, and L1 drift at L3 / L4 resolves 34 of 46 (L3 11/17, L4 23/29). In the simulator the belief is
+`belief = true pose + drift` with the drift a world-frame random walk in (x, y, yaw), so a heading error does not rotate
+the believed displacement: the odom frame is not rigid. A remembered point then moves by about (absolute heading error) x
+(distance driven since it was seen) even with NO new drift. In the 16 stalls of the fit_viz set, freezing the drift at its
+value at the last sighting still leaves 0.20-0.38 m of the memory error in the 5 largest cases (absolute heading error
+5.4-11.4 deg at L3 / L4 after ~40-60 m, times 2-2.6 m driven). Real dead reckoning with a constant heading offset is a
+rigid rotation and keeps relative positions. So the L3 / L4 drift stalls overstate what odometry drift would do on the car.
+
+### 6e. Simulator models (as implemented)
+
+**Odometry drift** (`sim/sem.py run_episode_sem`, `sim/config.py NOISE_LEVELS`): at every replan (each scan) an increment
+N(0, drift_xy) in x and y and N(0, drift_yaw_deg) in yaw is scaled by sqrt(ds / 0.30 m), ds = true distance moved since the
+last replan (no drift while standing), and added to the drift (random walk, zero mean, no bias); the believed pose =
+true pose + drift, componentwise in the world frame. Per-level sigmas per 0.30 m: L0 0 / 0; L1 0.005 m / 0.05 deg; L2
+0.010 / 0.10; L3 0.020 / 0.20; L4 0.040 / 0.40; EMX = L1. Resulting 1-sigma after D metres (per axis; sigma x sqrt(D / 0.3)):
+
+| level | xy after 1 m | yaw after 1 m | xy after 3 m | yaw after 3 m |
+|---|---|---|---|---|
+| L1 / EMX | 0.009 m | 0.09 deg | 0.016 m | 0.16 deg |
+| L2 | 0.018 m | 0.18 deg | 0.032 m | 0.32 deg |
+| L3 | 0.037 m | 0.37 deg | 0.063 m | 0.63 deg |
+| L4 | 0.073 m | 0.73 deg | 0.126 m | 1.26 deg |
+
+(Over a whole ~50 m episode at L4: yaw sigma ~5 deg, which with the non-rigid frame above is what moves remembered pins.)
+
+**Camera labels** (`sim/lidar.py scan`): per scan, each object gets one class for all its hits, flipped pin <-> cone with
+probability p_mis (L0 0, L1 / EMX 0.05, L2 0.08, L3 0.12, L4 0.20), independently per scan; trackside objects (post /
+board) keep their class; clutter clusters get a random pin or cone label (50/50) per cluster. Every in-track object in the
+sem_course scenes is a pin (r 0.225 m); a cluster's label is the majority of its hits' labels. **Blocking circles of the
+65 stalls (R1 memory, final scan): 67 circles; sightings median 17; 62 of 67 had >= 1 cone-labelled sighting; none had a
+cone majority** (so label fusion gives every one r 0.225: (o) = (l) here).
