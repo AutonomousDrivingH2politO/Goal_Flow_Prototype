@@ -1,0 +1,195 @@
+{
+ "n": 21,
+ "identical": 21,
+ "rows": [
+  {
+   "level": "L0",
+   "seed": 800124,
+   "outcome": "exit",
+   "tuple_has_odometry": true,
+   "odometry": "additive",
+   "identical": true,
+   "diff": {}
+  },
+  {
+   "level": "L0",
+   "seed": 800413,
+   "outcome": "stalled",
+   "tuple_has_odometry": true,
+   "odometry": "additive",
+   "identical": true,
+   "diff": {}
+  },
+  {
+   "level": "L0",
+   "seed": 800446,
+   "outcome": "success",
+   "tuple_has_odometry": true,
+   "odometry": "additive",
+   "identical": true,
+   "diff": {}
+  },
+  {
+   "level": "L0",
+   "seed": 800124,
+   "outcome": "exit",
+   "tuple_has_odometry": true,
+   "odometry": "additive",
+   "identical": true,
+   "diff": {}
+  },
+  {
+   "level": "L1",
+   "seed": 800124,
+   "outcome": "exit",
+   "tuple_has_odometry": true,
+   "odometry": "additive",
+   "identical": true,
+   "diff": {}
+  },
+  {
+   "level": "L1",
+   "seed": 800182,
+   "outcome": "stalled",
+   "tuple_has_odometry": true,
+   "odometry": "additive",
+   "identical": true,
+   "diff": {}
+  },
+  {
+   "level": "L1",
+   "seed": 800324,
+   "outcome": "success",
+   "tuple_has_odometry": true,
+   "odometry": "additive",
+   "identical": true,
+   "diff": {}
+  },
+  {
+   "level": "L1",
+   "seed": 800254,
+   "outcome": "exit",
+   "tuple_has_odometry": true,
+   "odometry": "additive",
+   "identical": true,
+   "diff": {}
+  },
+  {
+   "level": "L2",
+   "seed": 800113,
+   "outcome": "exit",
+   "tuple_has_odometry": true,
+   "odometry": "additive",
+   "identical": true,
+   "diff": {}
+  },
+  {
+   "level": "L2",
+   "seed": 800103,
+   "outcome": "stalled",
+   "tuple_has_odometry": true,
+   "odometry": "additive",
+   "identical": true,
+   "diff": {}
+  },
+  {
+   "level": "L2",
+   "seed": 800456,
+   "outcome": "success",
+   "tuple_has_odometry": true,
+   "odometry": "additive",
+   "identical": true,
+   "diff": {}
+  },
+  {
+   "level": "L2",
+   "seed": 800113,
+   "outcome": "exit",
+   "tuple_has_odometry": true,
+   "odometry": "additive",
+   "identical": true,
+   "diff": {}
+  },
+  {
+   "level": "L3",
+   "seed": 800400,
+   "outcome": "exit",
+   "tuple_has_odometry": true,
+   "odometry": "additive",
+   "identical": true,
+   "diff": {}
+  },
+  {
+   "level": "L3",
+   "seed": 800077,
+   "outcome": "stalled",
+   "tuple_has_odometry": true,
+   "odometry": "additive",
+   "identical": true,
+   "diff": {}
+  },
+  {
+   "level": "L3",
+   "seed": 800348,
+   "outcome": "success",
+   "tuple_has_odometry": true,
+   "odometry": "additive",
+   "identical": true,
+   "diff": {}
+  },
+  {
+   "level": "L3",
+   "seed": 800400,
+   "outcome": "exit",
+   "tuple_has_odometry": true,
+   "odometry": "additive",
+   "identical": true,
+   "diff": {}
+  },
+  {
+   "level": "L4",
+   "seed": 800417,
+   "outcome": "exit",
+   "tuple_has_odometry": true,
+   "odometry": "additive",
+   "identical": true,
+   "diff": {}
+  },
+  {
+   "level": "L4",
+   "seed": 800445,
+   "outcome": "stalled",
+   "tuple_has_odometry": true,
+   "odometry": "additive",
+   "identical": true,
+   "diff": {}
+  },
+  {
+   "level": "L4",
+   "seed": 800246,
+   "outcome": "success",
+   "tuple_has_odometry": true,
+   "odometry": "additive",
+   "identical": true,
+   "diff": {}
+  },
+  {
+   "level": "L4",
+   "seed": 800417,
+   "outcome": "exit",
+   "tuple_has_odometry": true,
+   "odometry": "additive",
+   "identical": true,
+   "diff": {}
+  },
+  {
+   "level": "L4",
+   "seed": 800417,
+   "outcome": "exit",
+   "tuple_has_odometry": false,
+   "odometry": "additive",
+   "identical": true,
+   "diff": {}
+  }
+ ]
+}

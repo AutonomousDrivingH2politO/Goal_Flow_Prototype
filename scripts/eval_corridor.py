@@ -294,6 +294,7 @@ def run_one(job: tuple) -> dict:
     preset = job[6] if len(job) > 6 else None
     slow_mode = job[7] if len(job) > 7 else "brake"
     beams = job[8] if len(job) > 8 else "default"
+    odometry = job[9] if len(job) > 9 else "additive"     # old-style job tuples = simulator v1
     noise = level
     if beams == "emx":                                   # EMX beam pattern (0.08 deg) on the level's noise
         from dataclasses import replace as _rpn
@@ -334,9 +335,10 @@ def run_one(job: tuple) -> dict:
             from gfsem.sim.sem import SemConfig, run_episode_sem
             simcfg = SimConfig(lidar=LidarConfig.with_mount(mount),
                                control=ControllerConfig(speed_mode="juno_bangbang"), scene=scfg)
-            r, sem_m = run_episode_sem(scene, P, noise, simcfg, SemConfig(slow_mode=slow_mode), record=gf)
+            r, sem_m = run_episode_sem(scene, P, noise, simcfg, SemConfig(slow_mode=slow_mode), record=gf,
+                                        odometry=odometry)
         else:
-            r = run_episode(scene, P, noise, simcfg, record=gf)
+            r = run_episode(scene, P, noise, simcfg, record=gf, odometry=odometry)
     finally:
         del P.plan
 
@@ -346,6 +348,7 @@ def run_one(job: tuple) -> dict:
     row["brake_at_end"] = _last_brake[0]               # last planner command before the end (contact) was a brake
     row["scene_preset"] = preset or ""
     row["beams"] = beams
+    row["odometry"] = odometry                         # simulator v1 = additive, v2 = rigid (DEVIATIONS 2026-12-06)
     if name in ("goalflow_juno", "goalflow_juno_phantomfix"):
         import os
         row["checkpoint"] = os.environ.get("GFSEM_GF_CKPT_LABEL", os.environ.get("GFSEM_GF_CKPT", ""))
@@ -495,6 +498,8 @@ def main():
     ap.add_argument("--gf-ckpt-label", default=None, help="goalflow_juno: label written to each row (e.g. seed0/B_best)")
     ap.add_argument("--beams", default="default", choices=("default", "emx"),
                     help="horizontal beam step: the level's (0.2 deg) or the EMX's 0.08 deg on the level's noise")
+    ap.add_argument("--odometry", default="rigid", choices=("rigid", "additive"),
+                    help="believed-pose model: rigid = simulator v2 (default), additive = simulator v1 (R1 / R2 / R7 and earlier)")
     ap.add_argument("--slow-mode", default="brake", choices=("brake", "coast"), help="slowing to 4 km/h (slow_not_stop)")
     ap.add_argument("--speed-mode", default="constant", choices=("constant", "juno_bangbang", "juno_bangbang_nobrakedelay"),
                     help="constant 3 m/s (all results so far) or Juno's bang-bang valve control (placeholders)")
@@ -511,8 +516,8 @@ def main():
     jobs = []
     for name in a.planners.split(","):
         for lvl in (["L0"] if name in PRIVILEGED else levels):
-            jobs += [(name, s, lvl, a.mount, a.speed_mode, a.spawn_speed, a.scene_preset, a.slow_mode, a.beams)
-                     for s in seeds]
+            jobs += [(name, s, lvl, a.mount, a.speed_mode, a.spawn_speed, a.scene_preset, a.slow_mode, a.beams,
+                      a.odometry) for s in seeds]
     a.out.mkdir(parents=True, exist_ok=True)
     # one run per output folder (house rule): refuse if a live process holds the lock; replace a stale one
     import os

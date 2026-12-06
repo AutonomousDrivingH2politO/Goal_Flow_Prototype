@@ -62,7 +62,8 @@ def replay(row, ckpt):
     P.lidar = LidarConfig.with_mount(row["mount"])
     simcfg = SimConfig(lidar=LidarConfig.with_mount(row["mount"]), control=ControllerConfig(speed_mode="juno_bangbang"),
                        scene=SceneConfig.from_yaml())
-    r, m = run_episode_sem(scene, P, noise, simcfg, SemConfig(slow_mode=row["slow_mode"]), record=True)
+    r, m = run_episode_sem(scene, P, noise, simcfg, SemConfig(slow_mode=row["slow_mode"]), record=True,
+                           odometry=row.get("odometry", "additive"))      # rows before simulator v2: additive
     return scene, r, m
 
 
