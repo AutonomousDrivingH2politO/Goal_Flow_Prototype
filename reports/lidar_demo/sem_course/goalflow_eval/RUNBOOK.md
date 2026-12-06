@@ -99,3 +99,12 @@ Push when convenient. First check the PR is still open: `gh pr view 8 --json sta
 
 Planning latency is not modelled in the closed loop. A plan is applied in the step it is computed; `plan_ms` is
 measured only.
+
+## Diagnostics (read-only; nothing else running)
+
+- `OMP_NUM_THREADS=1 .venv/bin/python scripts/latency_test.py --calls CALLS.pkl`: goalflow_juno variants A / B (no
+  shadow) / C2 / C4 (overlap) on the same recorded scans (`profile_latency.py --capture CALLS.pkl`); writes
+  `_profile/latency_test_<date>.json` (+ `.md` by hand). Profiling only, nothing in `src/` changes.
+- `OMP_NUM_THREADS=1 .venv/bin/python scripts/check_vocab_teacher.py`: vocabulary coverage of the val teacher endpoints
+  and teacher clearance to the true edge (val + R1's class-(ii) exit scenes); ~20 min, one process; writes
+  `diagnostic_pre_r7/vocab_teacher_check.json` and `VOCAB_TEACHER.md`.

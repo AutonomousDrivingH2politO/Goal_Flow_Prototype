@@ -1,0 +1,326 @@
+{
+ "vocab_sha256": {
+  "seed0": "a203f569f61e646f90d5a53edb6e12cdc1022f3185a12fca88490c98a3974d08",
+  "seed1": "a203f569f61e646f90d5a53edb6e12cdc1022f3185a12fca88490c98a3974d08",
+  "seed2": "a203f569f61e646f90d5a53edb6e12cdc1022f3185a12fca88490c98a3974d08"
+ },
+ "vocab_identical_seeds_0_2": true,
+ "val_frames": 125029,
+ "val_scenes": 1495,
+ "a_vocabulary_distance_m": {
+  "all": {
+   "goal_metric": {
+    "n": 125029,
+    "median": 0.035,
+    "p95": 0.079,
+    "max": 0.266
+   },
+   "xy": {
+    "n": 125029,
+    "median": 0.012,
+    "p95": 0.038,
+    "max": 0.161
+   }
+  },
+  "0-20 m past stop line": {
+   "goal_metric": {
+    "n": 7868,
+    "median": 0.03,
+    "p95": 0.081,
+    "max": 0.146
+   },
+   "xy": {
+    "n": 7868,
+    "median": 0.013,
+    "p95": 0.043,
+    "max": 0.107
+   }
+  },
+  "endpoint <= 1.5 m from true right edge": {
+   "goal_metric": {
+    "n": 3411,
+    "median": 0.036,
+    "p95": 0.083,
+    "max": 0.26
+   },
+   "xy": {
+    "n": 3411,
+    "median": 0.014,
+    "p95": 0.041,
+    "max": 0.134
+   }
+  },
+  "endpoint <= 1.5 m from true left edge": {
+   "goal_metric": {
+    "n": 2399,
+    "median": 0.039,
+    "p95": 0.088,
+    "max": 0.162
+   },
+   "xy": {
+    "n": 2399,
+    "median": 0.014,
+    "p95": 0.045,
+    "max": 0.1
+   }
+  },
+  "endpoint <= 1.5 m from either edge": {
+   "goal_metric": {
+    "n": 5810,
+    "median": 0.037,
+    "p95": 0.085,
+    "max": 0.26
+   },
+   "xy": {
+    "n": 5810,
+    "median": 0.014,
+    "p95": 0.043,
+    "max": 0.134
+   }
+  }
+ },
+ "b_val_teacher_min_clearance_m": {
+  "all": {
+   "either_edge": {
+    "n": 125029,
+    "p5": 0.515,
+    "p25": 2.117,
+    "median": 3.308,
+    "share_lt_0_10": 0.0143,
+    "share_lt_0_20": 0.0248
+   },
+   "right_edge": {
+    "n": 125029,
+    "p5": 1.016,
+    "p25": 3.171,
+    "median": 5.047,
+    "share_lt_0_10": 0.0092,
+    "share_lt_0_20": 0.0153
+   }
+  },
+  "0-20 m past stop line": {
+   "either_edge": {
+    "n": 7868,
+    "p5": 0.227,
+    "p25": 1.469,
+    "median": 2.608,
+    "share_lt_0_10": 0.0225,
+    "share_lt_0_20": 0.043
+   },
+   "right_edge": {
+    "n": 7868,
+    "p5": 0.426,
+    "p25": 2.428,
+    "median": 4.309,
+    "share_lt_0_10": 0.0153,
+    "share_lt_0_20": 0.0283
+   }
+  },
+  "all, no recovery frames": {
+   "either_edge": {
+    "n": 90632,
+    "p5": 0.528,
+    "p25": 2.145,
+    "median": 3.348,
+    "share_lt_0_10": 0.0136,
+    "share_lt_0_20": 0.0241
+   },
+   "right_edge": {
+    "n": 90632,
+    "p5": 1.053,
+    "p25": 3.201,
+    "median": 5.14,
+    "share_lt_0_10": 0.0087,
+    "share_lt_0_20": 0.015
+   }
+  },
+  "0-20 m past stop line, no recovery frames": {
+   "either_edge": {
+    "n": 5680,
+    "p5": 0.267,
+    "p25": 1.591,
+    "median": 2.648,
+    "share_lt_0_10": 0.019,
+    "share_lt_0_20": 0.0389
+   },
+   "right_edge": {
+    "n": 5680,
+    "p5": 0.461,
+    "p25": 2.436,
+    "median": 4.306,
+    "share_lt_0_10": 0.013,
+    "share_lt_0_20": 0.0259
+   }
+  }
+ },
+ "b_exit_scenes": [
+  {
+   "level": "L0",
+   "seed": 800052,
+   "teacher_outcome": "success",
+   "stretch": "stop line to +20 m",
+   "s_from": 20.91,
+   "s_to": 40.91,
+   "teacher_min_right_clearance_m": 1.141,
+   "teacher_min_right_clearance_whole_run_m": 1.141,
+   "goalflow_chosen_path_d_true_m": -0.0961,
+   "goalflow_car_at_exit_d_true_m": -0.0019
+  },
+  {
+   "level": "L0",
+   "seed": 800113,
+   "teacher_outcome": "success",
+   "stretch": "stop line to +20 m",
+   "s_from": 21.19,
+   "s_to": 41.19,
+   "teacher_min_right_clearance_m": 1.772,
+   "teacher_min_right_clearance_whole_run_m": 1.676,
+   "goalflow_chosen_path_d_true_m": -0.1062,
+   "goalflow_car_at_exit_d_true_m": -0.0059
+  },
+  {
+   "level": "L0",
+   "seed": 800115,
+   "teacher_outcome": "success",
+   "stretch": "stop line to +20 m",
+   "s_from": 23.12,
+   "s_to": 43.12,
+   "teacher_min_right_clearance_m": 0.06,
+   "teacher_min_right_clearance_whole_run_m": 0.06,
+   "goalflow_chosen_path_d_true_m": -0.0348,
+   "goalflow_car_at_exit_d_true_m": -0.0017
+  },
+  {
+   "level": "L0",
+   "seed": 800123,
+   "teacher_outcome": "success",
+   "stretch": "stop line to +20 m",
+   "s_from": 24.38,
+   "s_to": 44.38,
+   "teacher_min_right_clearance_m": 0.824,
+   "teacher_min_right_clearance_whole_run_m": 0.824,
+   "goalflow_chosen_path_d_true_m": -0.1545,
+   "goalflow_car_at_exit_d_true_m": -0.0041
+  },
+  {
+   "level": "L0",
+   "seed": 800164,
+   "teacher_outcome": "success",
+   "stretch": "stop line to +20 m",
+   "s_from": 25.0,
+   "s_to": 45.0,
+   "teacher_min_right_clearance_m": 0.676,
+   "teacher_min_right_clearance_whole_run_m": 0.676,
+   "goalflow_chosen_path_d_true_m": -0.0836,
+   "goalflow_car_at_exit_d_true_m": -0.0005
+  },
+  {
+   "level": "L0",
+   "seed": 800182,
+   "teacher_outcome": "success",
+   "stretch": "stop line to +20 m",
+   "s_from": 22.19,
+   "s_to": 42.19,
+   "teacher_min_right_clearance_m": 1.37,
+   "teacher_min_right_clearance_whole_run_m": 1.37,
+   "goalflow_chosen_path_d_true_m": -0.0706,
+   "goalflow_car_at_exit_d_true_m": -0.002
+  },
+  {
+   "level": "L0",
+   "seed": 800254,
+   "teacher_outcome": "success",
+   "stretch": "s_exit +- 5 m",
+   "s_from": 19.77,
+   "s_to": 29.77,
+   "teacher_min_right_clearance_m": 0.097,
+   "teacher_min_right_clearance_whole_run_m": 0.097,
+   "goalflow_chosen_path_d_true_m": -0.1036,
+   "goalflow_car_at_exit_d_true_m": -0.0046
+  },
+  {
+   "level": "L0",
+   "seed": 800499,
+   "teacher_outcome": "success",
+   "stretch": "s_exit +- 5 m",
+   "s_from": 16.2,
+   "s_to": 26.2,
+   "teacher_min_right_clearance_m": 4.267,
+   "teacher_min_right_clearance_whole_run_m": 3.268,
+   "goalflow_chosen_path_d_true_m": -0.308,
+   "goalflow_car_at_exit_d_true_m": -0.0024
+  },
+  {
+   "level": "L1",
+   "seed": 800113,
+   "teacher_outcome": "success",
+   "stretch": "stop line to +20 m",
+   "s_from": 21.19,
+   "s_to": 41.19,
+   "teacher_min_right_clearance_m": 1.772,
+   "teacher_min_right_clearance_whole_run_m": 1.676,
+   "goalflow_chosen_path_d_true_m": -0.0435,
+   "goalflow_car_at_exit_d_true_m": -0.0006
+  },
+  {
+   "level": "L1",
+   "seed": 800115,
+   "teacher_outcome": "success",
+   "stretch": "stop line to +20 m",
+   "s_from": 23.12,
+   "s_to": 43.12,
+   "teacher_min_right_clearance_m": 0.061,
+   "teacher_min_right_clearance_whole_run_m": 0.061,
+   "goalflow_chosen_path_d_true_m": -0.0309,
+   "goalflow_car_at_exit_d_true_m": -0.0009
+  },
+  {
+   "level": "L1",
+   "seed": 800164,
+   "teacher_outcome": "success",
+   "stretch": "stop line to +20 m",
+   "s_from": 25.0,
+   "s_to": 45.0,
+   "teacher_min_right_clearance_m": 0.676,
+   "teacher_min_right_clearance_whole_run_m": 0.676,
+   "goalflow_chosen_path_d_true_m": -0.0789,
+   "goalflow_car_at_exit_d_true_m": -0.0024
+  },
+  {
+   "level": "L1",
+   "seed": 800254,
+   "teacher_outcome": "success",
+   "stretch": "s_exit +- 5 m",
+   "s_from": 22.34,
+   "s_to": 32.34,
+   "teacher_min_right_clearance_m": 0.133,
+   "teacher_min_right_clearance_whole_run_m": 0.097,
+   "goalflow_chosen_path_d_true_m": -0.0591,
+   "goalflow_car_at_exit_d_true_m": -0.0008
+  },
+  {
+   "level": "L2",
+   "seed": 800113,
+   "teacher_outcome": "success",
+   "stretch": "stop line to +20 m",
+   "s_from": 21.19,
+   "s_to": 41.19,
+   "teacher_min_right_clearance_m": 1.772,
+   "teacher_min_right_clearance_whole_run_m": 1.676,
+   "goalflow_chosen_path_d_true_m": -0.0402,
+   "goalflow_car_at_exit_d_true_m": -0.0024
+  },
+  {
+   "level": "L2",
+   "seed": 800123,
+   "teacher_outcome": "success",
+   "stretch": "stop line to +20 m",
+   "s_from": 24.38,
+   "s_to": 44.38,
+   "teacher_min_right_clearance_m": 0.824,
+   "teacher_min_right_clearance_whole_run_m": 0.824,
+   "goalflow_chosen_path_d_true_m": -0.113,
+   "goalflow_car_at_exit_d_true_m": -0.0018
+  }
+ ]
+}
