@@ -335,7 +335,7 @@ class GoalFlow(nn.Module):
              safety_hits: torch.Tensor | None = None, safety_points: list | None = None,
              safety_margin: float = 0.12, goal_jitter: float = 0.0, refine_steps: int = 0, refine_top: int = 16,
              edge_points: list | None = None, edge_w: float = 0.0,
-             refine_lr: float = 0.03, post_device: str | None = None):
+             refine_lr: float = 0.03, post_device: str | None = None, shadow_samples: bool = True):
         """Full GoalFlow (M3). Flags give the paper's ablations:
         M0: use_goal=False -> mean of goal-free samples; M1: use_dac=False, use_scorer=False (mean of
         goal-conditioned samples); M2: use_scorer=False; M3: all on.
@@ -355,7 +355,10 @@ class GoalFlow(nn.Module):
         ``post_device`` (e.g. "cpu"; setting E, DEVIATIONS 2026-12-05): network (encoder, scorer, flow sampling) on the
         model's device, everything after sampling (rollout, scoring, critics, safety filter, shadow rollout) on
         post_device. The shadow samples are drawn right after the main samples (same random-number order as without
-        post_device, no other random draws in between) and both are moved in one transfer."""
+        post_device, no other random draws in between) and both are moved in one transfer.
+        ``shadow_samples`` False (no_shadow, DEVIATIONS 2026-12-06): no shadow samples and no shadow rollout; traj = traj_main
+        (the chosen path; the planner executes traj_main in any case). Output-identical for the planner because the
+        shadow is drawn after the main samples and every scan reseeds."""
         F_bev, F_ego, _ = self.perceive(bev, ego)
         dis, dac = self.scorer(F_bev, F_ego)
         vocab = self.scorer.vocab
@@ -402,9 +405,12 @@ class GoalFlow(nn.Module):
             goal_of = torch.zeros(B, M, dtype=torch.long, device=bev.device)
         shadow_raw = None
         if post_device is not None and use_scorer:
-            shadow_raw = self.sample(F_bev, F_ego, None, shadow_M, n_steps)
-            both = torch.cat([S_raw, shadow_raw], 1).to(post_device)          # the one transfer of the candidates
-            S_raw, shadow_raw = both[:, :S_raw.shape[1]], both[:, S_raw.shape[1]:]
+            if shadow_samples:
+                shadow_raw = self.sample(F_bev, F_ego, None, shadow_M, n_steps)
+                both = torch.cat([S_raw, shadow_raw], 1).to(post_device)          # the one transfer of the candidates
+                S_raw, shadow_raw = both[:, :S_raw.shape[1]], both[:, S_raw.shape[1]:]
+            else:
+                S_raw = S_raw.to(post_device)
             # small tensors already computed (goals, their scores, goal ids, ego speed / steer): copies, no GPU work left
             G, G_score, goal_of, g, score, v0, st0 = (t.to(post_device) for t in (G, G_score, goal_of, g, score, v0, st0))
             ar = torch.arange(B, device=post_device)
@@ -460,6 +466,11 @@ class GoalFlow(nn.Module):
                     out["no_safe"][b] = False
                     out["refined"][b] = True
         out["goal_sel"] = G[ar, goal_of[ar, best]]
+        if not shadow_samples:
+            out.update(samples=S, traj=traj, traj_raw=traj_raw_sel, scores=f, best=best, shadow=None,
+                       used_shadow=torch.zeros(B, dtype=torch.bool, device=traj.device), traj_main=traj,
+                       traj_shadow=None, shadow_dev=None)
+            return out
         # shadow: goal masked; its best sample by the goal-free term (progress), never the mean
         # (averaging the shadow samples would bring back mode averaging)
         shadow = drive(shadow_raw if shadow_raw is not None else self.sample(F_bev, F_ego, None, shadow_M, n_steps))

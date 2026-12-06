@@ -65,7 +65,7 @@ class GoalFlowPlanner:
                  circle_filter: bool = False, circle_gate: float = 0.6, filter_off: bool = False,
                  log_scans: bool = False, entry_scans: int = 1, lambda3: float = 0.0, edge_w: float = 0.0,
                  mem_fix: bool = False, waypoints: str = "time", post_device: str | None = None,
-                 phantom_fix: bool = False):
+                 phantom_fix: bool = False, rollout_backend: str = "torch", no_shadow: bool = False):
         from ..models.common import pick_device
         from ..train import load
         self.dev = pick_device(device)
@@ -98,6 +98,14 @@ class GoalFlowPlanner:
         self.phantom_fix = phantom_fix
         from ..models.rollout import RolloutConfig
         self.roll = RolloutConfig(mode=waypoints)        # "distance": arc-length waypoints (Juno-conditions track)
+        # simulator-v2 runs (DEVIATIONS 2026-12-06): C++ rollout backend and no shadow samples; defaults = goalflow_juno
+        assert rollout_backend in ("torch", "cpp"), rollout_backend
+        if rollout_backend != "torch":
+            assert waypoints == "distance", "the C++ rollout implements the distance mode only"
+            from ..ext import load_rollout_cpp
+            load_rollout_cpp()                           # prebuilt extension, fail fast (never compiled here)
+            self.roll = RolloutConfig(mode=waypoints, backend=rollout_backend)
+        self.no_shadow = no_shadow
         from ..sim.config import LidarConfig
         self.lidar = LidarConfig()                       # mount for the visibility guard (eval sets the run's mount)
         from ..sim.config import VehicleConfig
@@ -378,7 +386,8 @@ class GoalFlowPlanner:
                 kw.update(refine_steps=self.refine_steps)
             r = self.model.plan(bev, ego, M=self.M, n_steps=1, goal_K=self.goal_K, roll=self.roll, safety=not self.filter_off,
                                 safety_points=[self.filter_points], safety_margin=self.safety_margin,
-                                post_device=self.post_device, **kw)
+                                post_device=self.post_device, **kw,
+                                **({"shadow_samples": False} if getattr(self, "no_shadow", False) else {}))
             if self.filter_off:
                 from ..models.goalflow import observed_collision_exact
                 r["safe"] = ~observed_collision_exact(r["samples"], [self.filter_points], margin=self.safety_margin)
