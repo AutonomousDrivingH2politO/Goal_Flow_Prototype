@@ -103,3 +103,69 @@ blocker 0.3-0.8 m inside the edge, just outside the band: likely clutter cluster
 spread (plausible to about -0.5 m, less so for 800411 at -0.81 m); not confirmed, listed as unexplained. 1, L4 800277,
 is mid-track 0.87 m from a pin (a merged or mis-fitted pin cluster). So the phantom-like stalls are the simulator's
 clutter model; real trackside clutter on the car may differ.
+
+## 4. Memory attribution on the 65 real-pin stalls (added 2026-12-06; read-only)
+
+`scripts/fit_diag_memory.py`; numbers in `diagnostic/fit_diag_memory.json`. Each stall replayed with R1's settings (**65 of
+65 reproduce**). Shadow memories get the same scans as the planner (open loop: the car drives R1's path); at the same
+final scan as (a) the filter circles = this scan's circles (unchanged) + the variant's memory circles. The final scan's
+network call is re-run with the same RNG state (samples identical in 65 of 65 for every variant) and the variant's circles,
+so "chosen" is the candidate the planner would execute. Checks: the shadow of the R1 memory equals R1's filter circles in
+65 of 65. (g) covariance per fit along / across the sensor ray from section 1's single-scan spread (std): < 2.5 m
+radial 0.041 / lateral 0.047 m, 2.5-4 m 0.038 / 0.031 m (not tuned on the stalls).
+
+| variant | stalls with a safe candidate (of 65) | of those within (a)'s 46 | red flag: chosen candidate within 0.12 m of a TRUE pin | stalls where any safe candidate is within 0.12 m of a TRUE pin |
+|---|---|---|---|---|
+| base: R1 memory (running-mean centre, radius = max seen) | 1 | 1 | 0 | 0 |
+| (a) blocking circles <= 1 m from a pin -> true pin | 46 | 46 | 0 | 0 |
+| (c) memory radius 0.225 inside the track, centres unchanged | 14 | 14 | 0 | 0 |
+| (d) memory centre = latest single-scan fit (frozen when not seen), radius unchanged | 23 | 23 | 0 | 4 |
+| (e) = (c) + (d) | 30 | 30 | 0 | 5 |
+| (g) inverse-variance weighted centre + in-track radius 0.225 | 13 | 13 | 0 | 0 |
+| (f) mem_fix (a2) as in the code | 25 | 25 | 0 | 2 |
+| info: this scan's circles only (no memory) | 52 | 46 | 6 | 12 |
+| info: (e) + radius 0.225 on this scan's in-track circles too | 30 | 30 | 0 | 5 |
+
+Reading:
+- **No variant reaches (a)'s 46; the best memory-only change is (e) = 30** (radius alone 14, centre alone 23). Every
+  unblocked stall is inside (a)'s 46. No chosen candidate is within 0.12 m of a true pin in any variant.
+- **Both memory parts contribute, the centre more than the radius.** (d) / (e) unblock more but let some safe candidates
+  pass within 0.12 m of a true pin (4 / 5 stalls; never the chosen one here): the latest fit is sometimes worse than the
+  mean, the same mechanism as the 9 re-anchoring collisions of the combined run (section 5).
+- **(g) ~ (c):** the measured spread is nearly the same in both bands (0.03-0.05 m), so the inverse-variance weights are
+  close to equal and (g) is essentially the running mean with the pin radius. Range-dependent weighting adds nothing at
+  the measured spreads.
+- **This scan's circles are not what blocks:** with this scan's circles only, 52 stalls (all 46 + 6) have a safe
+  candidate, and the pin radius on this scan's circles changes nothing ((e) 30 = info row 30). The blockers are memory
+  circles. But memory is needed for safety: without it 6 chosen candidates come within 0.12 m of a true pin (pins in
+  the blind zone).
+- The 16 of 46 that (e) does not unblock still have a memory circle off by enough to close the gap; which memory
+  circles and why (e.g. last fit taken at close range from a partial arc) is not resolved here.
+
+## 5. mem_fix (a2): what it does, and why goalflow_final left it out
+
+Code: `GoalFlowPlanner._circles` calls `_mem_fix(obs, C, R, pose, used)` before the normal memory update when
+`mem_fix=True` and the memory is not empty. For each remembered circle:
+- **Centre and radius update:** if a current-scan circle lies within **0.3 m** (odom frame), the remembered centre AND
+  radius are **replaced** by that circle's (latest observation, not averaged), the sighting count goes up, and that
+  current circle is marked used (not averaged in again by the running-mean step).
+- **Visibility / drop rule (not re-observed):** kept if its near surface is inside the blind zone or closer than the
+  range where the lowest beam passes over it (`(mount_height - object height) / tan(lowest beam)`, object height by its
+  radius: pin or cone), or if its angular span is (partly) outside the field of view. Otherwise it is **dropped** when
+  every ray across its angular span is finite and returns beyond `dist + r` (free space behind its whole footprint).
+- Unmatched current near-field circles then go through the plain running-mean step (gate 0.6 m, radius max).
+
+Why it was left out (DEVIATIONS, "FREEZE: final configs and the test-seed run", Can, 2026-11-27, frozen at f3f4a51):
+
+> **goalflow_final** = `goalflow_l3_circles` + track-edge critic (1.0 x clamp((0.12 - d) / 0.12, 0, 1), vectorised), no
+> memory fix, no lambda3, no 2-scan entry rule, no refinement (`eval_corridor.py` planner `goalflow_final`: circle filter,
+> 0.12 m margin, near-field circle memory with the running mean, edge_w 1.0). **Evidence:** the combined run (memory fix
+> + edge critic) had 15 collisions = 13 memory-fix filter misses (replay: 9 re-anchored to an offset observation, 3
+> dropped by the free-ray rule, 1 drifted) + 2, the same level as the circles run (2); the edge critic cut exits at L0 / L1
+> from 11 / 10 to 4 / 2.
+
+and the replay entry before it: "So the memory fix's replacement step is the main cause: the running mean of sightings
+(old behaviour) is a better centre than the latest near-field observation."
+
+Here (f) unblocks 25 of 65 with no chosen red flag but 2 stalls with a safe candidate within 0.12 m of a true pin; it was
+frozen out on collisions measured at 3 m/s constant speed (setting before roof / juno_bangbang / EMX).
