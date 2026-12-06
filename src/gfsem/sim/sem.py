@@ -177,10 +177,13 @@ def _circles(planner, obs, scene, true_pose, ccfg, scfg):
 
 def run_episode_sem(scene: Scene, planner, noise: NoiseLevel | str = "L0", cfg: SimConfig | None = None,
                     sem: SemConfig = SemConfig(), noise_seed: int | None = None, record: bool = False,
-                    drift_ref_ds: float = 0.30, odometry: str = "additive"):
+                    drift_ref_ds: float = 0.30, odometry: str = "additive", maploc: str = "odom", maploc_sigma=None):
     """Closed loop under competition conditions (slow_not_stop + Juno dynamics + stop line + 30 s stall limit).
     ``odometry``: "additive" (simulator v1, the default for every existing caller) or "rigid" (simulator v2; see
-    sim/odometry.py). Returns (EpisodeResult, metrics dict)."""
+    sim/odometry.py). ``maploc``: "odom" (v1 / v2, default) or "bounded" (simulator v3; sim/maploc.py): the goal line,
+    stop line, ego_state and track-direction fallback go through the map pose; ``maploc_sigma`` overrides the level's
+    sigmas (tests). Returns (EpisodeResult, metrics dict)."""
+    from .maploc import MapLoc
     from .odometry import Odometry
     from ..planners.corridor import CorridorConfig
     from .closed_loop import EpisodeResult, poses_from_frame, side_signature
@@ -196,6 +199,14 @@ def run_episode_sem(scene: Scene, planner, noise: NoiseLevel | str = "L0", cfg: 
     p0 = track.pose(0.0, 0.0, 0.0)
     st = VehicleState(p0[0], p0[1], p0[2], 0.0, 0.0)            # standing start
     odo = Odometry(odometry, noise, rng_drift, ref_ds=drift_ref_ds)
+    mloc = MapLoc(maploc, noise, track, np.random.default_rng([seed, 3]), sigma=maploc_sigma)
+
+    def track_path(belief_, map_pose_):                    # v3: placed from the map pose, followed in the odom frame
+        if not mloc.bounded:
+            return _track_path(track, belief_, sem.track_path_len)
+        pw = _track_path(track, map_pose_, sem.track_path_len)
+        xy = from_frame(to_frame(pw[:, :2], map_pose_), belief_)
+        return np.c_[xy, pw[:, 2] - map_pose_[2] + belief_[2]]
     path_odom = np.zeros((0, 3))
     idx = 0
     s_obs = track.frenet(scene.centres)[0] if scene.n else np.zeros(0)
@@ -229,9 +240,10 @@ def run_episode_sem(scene: Scene, planner, noise: NoiseLevel | str = "L0", cfg: 
         true_pose = st.pose
         if k % ctl.replan_every == 0:
             belief = odo.replan(true_pose)
+            map_pose = mloc.replan(true_pose, belief)
             yaw_rate = st.v * math.tan(st.steer) / veh.wheelbase
             obs = scan(scene, true_pose, noise, rng_scan, cfg.lidar, belief=belief,
-                       speed=st.v, steer=st.steer, yaw_rate=yaw_rate)
+                       speed=st.v, steer=st.steer, yaw_rate=yaw_rate, map_pose=map_pose if mloc.bounded else None)
             t0 = time.perf_counter()
             res = planner.plan(obs, scene, true_pose, st)
             plan_time += time.perf_counter() - t0
@@ -252,7 +264,7 @@ def run_episode_sem(scene: Scene, planner, noise: NoiseLevel | str = "L0", cfg: 
                 n_brake += 1
                 plan_ok = False
                 if not len(path_odom):
-                    path_odom = _track_path(track, belief, sem.track_path_len)
+                    path_odom = track_path(belief, map_pose)
                     idx = 0
             # emergency check on the followed path, inside the stopping distance at max(current speed, 4 km/h); active
             # also when stopped, so a blocked path keeps the car stopped (fix 2, smoke check 2026-11-28)
@@ -272,7 +284,7 @@ def run_episode_sem(scene: Scene, planner, noise: NoiseLevel | str = "L0", cfg: 
             # stop line (from the map through the believed pose, like the goal line)
             stop_brake = False
             if stop_state == "approach":
-                front_b = from_frame(np.array([[x_rng[1], 0.0]]), belief)[0]
+                front_b = from_frame(np.array([[x_rng[1], 0.0]]), map_pose)[0]       # map pose (= belief in v1 / v2)
                 d_to = (scene.s_stop - sem.stop_target) - float(track.frenet(front_b)[0])
                 d_line = v * (sem.scan_latency + jc.brake_delay) + v * v / (2 * jc.d_brake)   # at the current speed
                 if d_to <= d_line + 0.2:
@@ -289,14 +301,14 @@ def run_episode_sem(scene: Scene, planner, noise: NoiseLevel | str = "L0", cfg: 
                 m["speed_changes"] += 1
             prev_mode, mode = mode, new_mode
             if record:
-                records.append(dict(t=t, pose=true_pose.copy(), belief=belief.copy(), mode=mode, obs=obs,
+                records.append(dict(t=t, pose=true_pose.copy(), belief=belief.copy(), map_pose=map_pose.copy(), mode=mode, obs=obs,
                                     path=np.array(res.path), v=float(st.v)))
         belief_now = odo.now(st.pose)
         if len(path_odom):
             delta, idx = pure_pursuit(belief_now[0], belief_now[1], belief_now[2], path_odom,
                                       ctl.lookahead, veh.wheelbase, idx)
             if idx >= len(path_odom) - 2:                   # followed plan ran out: continue along the track
-                path_odom = _track_path(track, belief_now, sem.track_path_len)
+                path_odom = track_path(belief_now, mloc.now(st.pose, belief_now))
                 idx = 0
         else:
             delta = 0.0

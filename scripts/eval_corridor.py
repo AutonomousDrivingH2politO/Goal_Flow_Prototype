@@ -298,6 +298,7 @@ def run_one(job: tuple) -> dict:
     slow_mode = job[7] if len(job) > 7 else "brake"
     beams = job[8] if len(job) > 8 else "default"
     odometry = job[9] if len(job) > 9 else "additive"     # old-style job tuples = simulator v1
+    maploc = job[10] if len(job) > 10 else "odom"         # job tuples without it = map quantities through odometry (v1 / v2)
     noise = level
     if beams == "emx":                                   # EMX beam pattern (0.08 deg) on the level's noise
         from dataclasses import replace as _rpn
@@ -339,9 +340,9 @@ def run_one(job: tuple) -> dict:
             simcfg = SimConfig(lidar=LidarConfig.with_mount(mount),
                                control=ControllerConfig(speed_mode="juno_bangbang"), scene=scfg)
             r, sem_m = run_episode_sem(scene, P, noise, simcfg, SemConfig(slow_mode=slow_mode), record=gf,
-                                        odometry=odometry)
+                                        odometry=odometry, maploc=maploc)
         else:
-            r = run_episode(scene, P, noise, simcfg, record=gf, odometry=odometry)
+            r = run_episode(scene, P, noise, simcfg, record=gf, odometry=odometry, maploc=maploc)
     finally:
         del P.plan
 
@@ -352,6 +353,7 @@ def run_one(job: tuple) -> dict:
     row["scene_preset"] = preset or ""
     row["beams"] = beams
     row["odometry"] = odometry                         # simulator v1 = additive, v2 = rigid (DEVIATIONS 2026-12-06)
+    row["maploc"] = maploc                             # v1 / v2 = odom, v3 = bounded (DEVIATIONS 2026-12-07)
     if name in ("goalflow_juno", "goalflow_juno_phantomfix", "goalflow_juno_fast"):
         import os
         row["checkpoint"] = os.environ.get("GFSEM_GF_CKPT_LABEL", os.environ.get("GFSEM_GF_CKPT", ""))
@@ -503,6 +505,9 @@ def main():
                     help="horizontal beam step: the level's (0.2 deg) or the EMX's 0.08 deg on the level's noise")
     ap.add_argument("--odometry", default="rigid", choices=("rigid", "additive"),
                     help="believed-pose model: rigid = simulator v2 (default), additive = simulator v1 (R1 / R2 / R7 and earlier)")
+    ap.add_argument("--maploc", default="bounded", choices=("bounded", "odom"),
+                    help="map-placed quantities (goal / stop line, ego_state, track fallback): bounded = simulator v3 "
+                         "(default; with --odometry rigid), odom = through the odometry belief (v1 / v2)")
     ap.add_argument("--slow-mode", default="brake", choices=("brake", "coast"), help="slowing to 4 km/h (slow_not_stop)")
     ap.add_argument("--speed-mode", default="constant", choices=("constant", "juno_bangbang", "juno_bangbang_nobrakedelay"),
                     help="constant 3 m/s (all results so far) or Juno's bang-bang valve control (placeholders)")
@@ -520,7 +525,7 @@ def main():
     for name in a.planners.split(","):
         for lvl in (["L0"] if name in PRIVILEGED else levels):
             jobs += [(name, s, lvl, a.mount, a.speed_mode, a.spawn_speed, a.scene_preset, a.slow_mode, a.beams,
-                      a.odometry) for s in seeds]
+                      a.odometry, a.maploc) for s in seeds]
     a.out.mkdir(parents=True, exist_ok=True)
     # one run per output folder (house rule): refuse if a live process holds the lock; replace a stale one
     import os
