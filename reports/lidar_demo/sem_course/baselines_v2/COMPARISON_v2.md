@@ -113,3 +113,16 @@ v1 `reports/lidar_demo/sem_course/baselines/sem_course_w12_c`, v2 `reports/lidar
 | L3 | 98.5 (471/478) | 92.7 (443/478) | 0 / 28 / 0 | 0 / 21 / 35 | 35 / 7, p = 1.51e-05 |
 | L4 | 94.8 (453/478) | 86.2 (412/478) | 2 / 41 / 4 | 1 / 31 / 56 | 59 / 18, p = 3.06e-06 |
 | all | 98.3 | 95.1 | 2 / 140 / 7 | 1 / 123 / 102 | |
+
+### (c) w14: simulator v1 vs v2
+
+v1 `reports/lidar_demo/sem_course/baselines/sem_course_w14_c`, v2 `reports/lidar_demo/sem_course/baselines_v2/sem_course_w14_c` (2500 rows, odometry {'rigid': 2500}).
+
+| level | v1: success % (feasible) | v2: success % | v1 coll / stall / exit | v2 coll / stall / exit | McNemar b (v1 only) / c (v2 only), p |
+|---|---|---|---|---|---|
+| L0 | 99.0 (473/478) | 99.0 (473/478) | 0 / 25 / 2 | 0 / 25 / 2 | 0 / 0, p = 1 |
+| L1 | 98.1 (469/478) | 98.5 (471/478) | 0 / 30 / 1 | 0 / 23 / 6 | 7 / 9, p = 0.804 |
+| L2 | 99.4 (475/478) | 97.5 (466/478) | 0 / 24 / 1 | 0 / 24 / 10 | 12 / 3, p = 0.0352 |
+| L3 | 98.3 (470/478) | 93.7 (448/478) | 0 / 28 / 2 | 0 / 24 / 28 | 29 / 7, p = 0.000313 |
+| L4 | 96.2 (460/478) | 87.0 (416/478) | 0 / 35 / 5 | 1 / 25 / 58 | 59 / 15, p = 2.55e-07 |
+| all | 98.2 | 95.1 | 0 / 142 / 11 | 1 / 121 / 104 | |
