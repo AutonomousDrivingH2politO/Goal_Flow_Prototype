@@ -1648,6 +1648,39 @@ row's chosen candidate came within 0.12 m of a true pin. Reported: chosen or any
 both safety columns on the 65 stalls AND zero on the safety set. If none beats (k), Slot 1 is (k). Ties go to (o) (no
 track-geometry assumption), then (l). No spec, no planner change from this entry.
 
+**Decisions after the memory counterfactuals (Can, 2026-12-06): no Slot 1 yet; the simulator's odometry model first.**
+(FIT_DIAG.md sections 6-7: the (k) / (l) / (o) rule selected nothing; the drift-free red flags are near misses from circle-fit
+error, no frame bug; the simulator's odom frame is not rigid.)
+
+**SIMULATOR VERSION CHANGE "rigid odometry" (simulator v2; written before any code).** One change, same parameters:
+- *v1 (additive, R1 and everything before):* `belief = true pose + drift`, the drift a world-frame random walk in
+  (x, y, yaw) with per-replan increments N(0, drift_xy), N(0, drift_xy), N(0, drift_yaw_deg) scaled by sqrt(ds / 0.30 m);
+  a heading error does not rotate the believed displacement, so the odom frame is not rigid.
+- *v2 (rigid):* the believed pose is propagated: `belief_{k+1} = belief_k (+) (Delta_k (+) n_k)`, with `Delta_k` = the true
+  motion from replan k to k+1 expressed in the car frame at k (`inv(true_k) (+) true_{k+1}`) and `n_k` = the same per-level
+  noise as v1 (x, y, yaw; same sigmas, same sqrt(ds / 0.30 m) scaling, same random draws in the same order), applied in the
+  car frame. Between replans the controller uses `belief_k (+) (inv(true_k) (+) true_now)` (no noise between replans, as in
+  v1 where the drift is constant between replans). With zero noise the belief equals the true pose in both versions. With
+  a constant heading error the odom frame is a rigid transform of the world, so remembered points stay fixed relative to
+  the true world.
+- *Flag:* `run_episode_sem(..., odometry="rigid" | "additive")` and `closed_loop.run_episode` likewise;
+  `eval_corridor.py --odometry` (default `rigid` = v2; `additive` = v1); every row records `odometry`. Replays of v1 runs
+  (R1 / R2 / R7 and the December baselines; `diagnose_goalflow_run.replay` and the FIT_DIAG scripts) use `additive`.
+  Training-data generation is not regenerated (unchanged unless asked).
+- *Tests (before any run):* (1) with zero noise both versions give identical episodes; (2) with a constant heading offset
+  (and no other noise) remembered points stay fixed relative to the true world (no lateral creep with distance driven) in
+  v2, and creep in v1; (3) `additive` reproduces R1 rows exactly.
+
+**Re-baseline plan on simulator v2** (nothing runs before Can's go): (a), (a)+filter, (c) at w12 and w14 on dev seeds
+800000-800499 x L0-L4; then GoalFlow (`goalflow_juno`, B_best) at w12 and w14; setting E for GoalFlow. Old results stay valid
+as "simulator v1"; reports label every number with its simulator version.
+
+**REVISED Slot 1 selection rule (replaces the rule above; applied on the new v2 GoalFlow reference).** Among (k), (l), (o),
+pick the variant with the most unblocked stalls such that (i) chosen-candidate red flags (within 0.12 m of a true pin) on
+the safety set are <= the reference's on the same scans; (ii) no chosen candidate has true clearance < 0.05 m; (iii) the
+"any safe candidate within 0.12 m" column is reported but not decisive; (iv) the later pilot has zero collisions. Ties go to
+the simpler variant ((k) < (l) < (o)).
+
 **Local data housekeeping (Can, 2026-12-05; nothing in R1-R12 or the Kaggle training reads these folders).**
 - `data/sim` (old generic-track data, 3.3 GB) is archived as `sim.zip` (2.3 GB) in a private Google Drive folder;
   SHA-256 `e958d8b44ed87f2d3119cf28747844444edf2b6972181b67eaf00c95629051d5`, stored in `data/sim_archive.sha256`.
