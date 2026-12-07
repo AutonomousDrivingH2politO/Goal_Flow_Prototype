@@ -14,6 +14,11 @@
 # A started run is detached (own session and process group, `caffeinate -i`, no terminal): it survives Claude Code or the
 # terminal closing and needs no network. It never starts another run. One run at a time: start refuses while any
 # eval_corridor.py process exists. Test overrides (not for R1-R12): SEEDS, LEVELS, OUTDIR, WORKERS, TORCH_THREADS, GF_DEVICE.
+# Simulator v3 reference (DEVIATIONS 2026-12-07): runs V3w12 / V3w14 = seed 0, B_best, --odometry rigid --maploc bounded;
+# PLANNER (goalflow_juno_fast if the v3 equivalence gate passed, else goalflow_juno) must be given:
+#   PLANNER=goalflow_juno_fast scripts/goalflow_eval.sh start V3w12
+# R1-R12 stay simulator v1 (--odometry additive --maploc odom, passed explicitly), planner goalflow_juno.
+# Gate / test folders: OUTDIR=... SEEDS=... PLANNER=... scripts/goalflow_eval.sh start V3w12 (OUTDIR: no auto-commit).
 SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 cd "$(dirname "$SELF")/.." || exit 1
 ROOT=reports/lidar_demo/sem_course/goalflow_eval
@@ -24,14 +29,27 @@ DEV=${GF_DEVICE:-split}              # E: network on MPS, rollout / scoring / cr
 SEEDS=${SEEDS:-800000-800499}
 LEVELS=${LEVELS:-L0,L1,L2,L3,L4}
 
-spec() {   # R<k> -> K SEED CK PRESET DIR CKFILE TOTAL
-  K=${1#R}
-  case "$K" in [1-9]|1[0-2]) ;; *) echo "run must be R1..R12 (got '$1')"; exit 2;; esac
-  local i=$(( (K - 1) % 6 ))
-  SEED=$(( i / 2 ))
-  if [ "$K" -le 6 ]; then CK=B_best; CKFILE=goalflow_B_best.pt; else CK=B; CKFILE=goalflow_B.pt; fi
-  if [ $(( i % 2 )) -eq 0 ]; then PRESET=sem_course_w12; else PRESET=sem_course_w14; fi
-  DIR=${OUTDIR:-$ROOT/R${K}_seed${SEED}_${CK}_${PRESET#sem_course_}}
+spec() {   # R<k> | V3w12 | V3w14 -> K SEED CK PRESET DIR CKFILE TOTAL ODO ML PL
+  case "$1" in
+  V3w12|V3w14)
+    K=$1; SEED=0; CK=B_best; CKFILE=goalflow_B_best.pt; ODO=rigid; ML=bounded
+    PRESET=sem_course_${1#V3}
+    PL=${PLANNER:?"V3 runs need PLANNER=goalflow_juno_fast or goalflow_juno (equivalence gate)"}
+    case "$PL" in goalflow_juno|goalflow_juno_fast) ;; *) echo "PLANNER must be goalflow_juno or goalflow_juno_fast"; exit 2;; esac
+    DIR=${OUTDIR:-$ROOT/V3_seed0_B_best_${PRESET#sem_course_}_${PL}}
+    ;;
+  *)
+    K=${1#R}
+    case "$K" in [1-9]|1[0-2]) ;; *) echo "run must be R1..R12, V3w12 or V3w14 (got '$1')"; exit 2;; esac
+    local i=$(( (K - 1) % 6 ))
+    SEED=$(( i / 2 ))
+    if [ "$K" -le 6 ]; then CK=B_best; CKFILE=goalflow_B_best.pt; else CK=B; CKFILE=goalflow_B.pt; fi
+    if [ $(( i % 2 )) -eq 0 ]; then PRESET=sem_course_w12; else PRESET=sem_course_w14; fi
+    ODO=additive; ML=odom; PL=goalflow_juno
+    DIR=${OUTDIR:-$ROOT/R${K}_seed${SEED}_${CK}_${PRESET#sem_course_}}
+    K=R$K
+    ;;
+  esac
   local a=${SEEDS%-*} b=${SEEDS#*-}
   local nl; nl=$(echo "$LEVELS" | tr ',' '\n' | grep -c .)
   TOTAL=$(( (b - a + 1) * nl ))
@@ -45,9 +63,9 @@ cmd=$1; run=$2
 case "$cmd" in
 start)
   spec "$run"
-  if [ -f "$DIR/summary.md" ]; then echo "R$K already complete ($DIR/summary.md)"; exit 0; fi
+  if [ -f "$DIR/summary.md" ]; then echo "$K already complete ($DIR/summary.md)"; exit 0; fi
   if pgrep -f "scripts/eval_corridor.py" > /dev/null; then
-    echo "an evaluation is already running (one run at a time); not starting R$K:"; pgrep -fl "scripts/eval_corridor.py" | cut -c1-200; exit 1; fi
+    echo "an evaluation is already running (one run at a time); not starting $K:"; pgrep -fl "scripts/eval_corridor.py" | cut -c1-200; exit 1; fi
   W0=runs/l2_juno_seed$SEED
   if ! grep -q '"ok": true' "$W0/WEIGHTS_CHECK.json" 2>/dev/null; then
     echo "seed $SEED has no passing weights check: run  $PY scripts/check_juno_weights.py --seed $SEED"; exit 1; fi
@@ -59,20 +77,21 @@ start)
   nohup "$PY" -c 'import os, sys; os.setsid(); os.execvp(sys.argv[1], sys.argv[1:])' \
     caffeinate -i /bin/bash "$SELF" _run "$run" < /dev/null > /dev/null 2>&1 &
   sleep 3
-  if group_alive; then echo "R$K started: $DIR (process group $(pgid_of)); $(done_rows)/$TOTAL episodes already done"
-  else echo "R$K did not start; see $DIR/run.log"; exit 1; fi
+  if group_alive; then echo "$K started: $DIR (process group $(pgid_of)); $(done_rows)/$TOTAL episodes already done"
+  else echo "$K did not start; see $DIR/run.log"; exit 1; fi
   ;;
 _run)   # inside the detached group (called by start)
   spec "$run"
   ps -o pgid= -p $$ | tr -d ' ' > "$DIR/PGID"
   echo "start $(date '+%Y-%m-%d %H:%M:%S') epoch $(date +%s) done $(done_rows) total $TOTAL head $(git rev-parse --short HEAD) pgid $(cat "$DIR/PGID") workers $W torch_threads $TT device $DEV" >> "$DIR/times.txt"
-  echo "=== start $(date '+%Y-%m-%d %H:%M:%S') R$K seed$SEED/$CK $PRESET" >> "$DIR/run.log"
+  echo "=== start $(date '+%Y-%m-%d %H:%M:%S') $K seed$SEED/$CK $PRESET planner $PL odometry $ODO maploc $ML" >> "$DIR/run.log"
   if [ "$TT" = default ]; then export GFSEM_TORCH_THREADS=default; unset OMP_NUM_THREADS OPENBLAS_NUM_THREADS MKL_NUM_THREADS VECLIB_MAXIMUM_THREADS  # library defaults
   else export GFSEM_TORCH_THREADS=$TT OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1; fi
   export GFSEM_GF_DEVICE=$DEV
   PYTHONUNBUFFERED=1 MPLBACKEND=Agg \
-    "$PY" scripts/eval_corridor.py --planners goalflow_juno --levels "$LEVELS" --seeds "$SEEDS" --workers "$W" \
+    "$PY" scripts/eval_corridor.py --planners "$PL" --levels "$LEVELS" --seeds "$SEEDS" --workers "$W" \
     --mount roof --speed-mode juno_bangbang --scene-preset "$PRESET" --slow-mode brake --beams emx \
+    --odometry "$ODO" --maploc "$ML" \
     --gf-ckpt "runs/l2_juno_seed$SEED/$CKFILE" --gf-ckpt-label "seed$SEED/$CK" --out "$DIR" >> "$DIR/run.log" 2>&1
   rc=$?
   echo "end $(date '+%Y-%m-%d %H:%M:%S') exit $rc done $(done_rows) total $TOTAL$([ -f "$DIR/summary.md" ] && echo ' COMPLETE')" >> "$DIR/times.txt"
@@ -80,7 +99,7 @@ _run)   # inside the detached group (called by start)
   # whatever else is staged; not pushed). Not for test folders (OUTDIR). Result in run.log.
   if [ "$rc" -eq 0 ] && [ -f "$DIR/summary.md" ] && [ -z "$OUTDIR" ]; then
     F=("$DIR/summary.md" "$DIR/results.csv" "$DIR/times.txt")
-    if git add -- "${F[@]}" && git commit -q -m "GoalFlow dev evaluation R$K (seed$SEED/$CK, $PRESET): $(done_rows)/$TOTAL episodes, summary, results.csv, times
+    if git add -- "${F[@]}" && git commit -q -m "GoalFlow dev evaluation $K (seed$SEED/$CK, $PRESET): $(done_rows)/$TOTAL episodes, summary, results.csv, times
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_015KCxHAWvRZ6hok54h3DnPn" -- "${F[@]}" >> "$DIR/run.log" 2>&1; then
@@ -95,7 +114,7 @@ status)
   n=$(done_rows)
   st="not running"; group_alive && st="RUNNING (process group $(pgid_of))"
   [ -f "$DIR/summary.md" ] && st="COMPLETE"
-  echo "R$K seed$SEED/$CK $PRESET: $n/$TOTAL episodes ($(( 100 * n / TOTAL ))%), $st"
+  echo "$K seed$SEED/$CK $PRESET: $n/$TOTAL episodes ($(( 100 * n / TOTAL ))%), $st"
   [ "$st" = COMPLETE ] && { grep '^=== commit\|^=== COMMIT' "$DIR/run.log" 2>/dev/null | tail -1 | sed 's/^/  /'; }
   last=$(grep '^start' "$DIR/times.txt" 2>/dev/null | tail -1)
   if [ -n "$last" ] && [ "$st" != COMPLETE ]; then
@@ -112,13 +131,13 @@ status)
   ;;
 alive)
   spec "$run"
-  if group_alive; then echo "R$K RUNNING, process group $(pgid_of):"; ps -o pid,pgid,etime,%cpu,command -p "$(pgrep -g "$(pgid_of)" | paste -sd, -)" | cut -c1-150; exit 0
-  else echo "R$K not running"; pgrep -fl "scripts/eval_corridor.py" | cut -c1-150; exit 1; fi
+  if group_alive; then echo "$K RUNNING, process group $(pgid_of):"; ps -o pid,pgid,etime,%cpu,command -p "$(pgrep -g "$(pgid_of)" | paste -sd, -)" | cut -c1-150; exit 0
+  else echo "$K not running"; pgrep -fl "scripts/eval_corridor.py" | cut -c1-150; exit 1; fi
   ;;
 stop)
   spec "$run"
   g=$(pgid_of)
-  if [ -z "$g" ] || ! pgrep -g "$g" > /dev/null; then echo "R$K not running"; else
+  if [ -z "$g" ] || ! pgrep -g "$g" > /dev/null; then echo "$K not running"; else
     kill -TERM -- "-$g"
     for _ in $(seq 20); do pgrep -g "$g" > /dev/null || break; sleep 1; done
     pgrep -g "$g" > /dev/null && { echo "still alive after 20 s: SIGKILL"; kill -KILL -- "-$g"; sleep 2; }
@@ -127,7 +146,7 @@ stop)
   rm -f "$DIR/RUNNING.lock"
   left=$(pgrep -fl "eval_corridor.py.*$DIR" ; [ -n "$g" ] && pgrep -g "$g")
   if [ -n "$left" ]; then echo "WARNING: processes left:"; echo "$left"; exit 1; fi
-  echo "R$K stopped; no processes left; $(done_rows)/$TOTAL episodes kept in rows.jsonl"
+  echo "$K stopped; no processes left; $(done_rows)/$TOTAL episodes kept in rows.jsonl"
   ;;
 list)
   for k in $(seq 12); do "$SELF" status "R$k" | head -1; done

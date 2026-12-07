@@ -267,6 +267,6 @@ v2: `reports/lidar_demo/sem_course/baselines_v2/sem_course_w14_c` {'rigid+odom':
 | (c) w12 | 98.3 | 95.1 | 99.1 | 97.5 | 0 / 120 / 10 |
 | (c) w14 | 98.2 | 95.1 | 99.0 | 98.3 | 1 / 119 / 13 |
 
-v3 restores v1-level success everywhere (no level of any config is significantly worse than v1, three are better at
+v3 restores v1-level success everywhere (no level of any config is significantly worse than v1, two are better at
 L4), and removes the v2 drift exits (91-104 per config on v2 -> 6-13). Collisions: 4 in 15000 episodes, all side swipes
 of a pin out of the scan (blind zone); (a)+filter has none.

@@ -12,19 +12,20 @@ localisation** (`--odometry rigid --maploc bounded`, the `eval_corridor.py` defa
 runs use `goalflow_juno_fast` (C++ rollout + no shadow, `scripts/build_rollout_ext.sh` must have been run) if the gate passes.
 
 **Can's go (2026-12-07), in order, one at a time, report + commit + push + update this file after each step; hold after 4:**
-1. **[RUNNING, started 00:44]** Classical baselines on v3: `nohup ./scripts/run_baselines_v3.sh > /dev/null 2>&1 &` ->
+1. **[DONE 04:57]** Classical baselines on v3: `nohup ./scripts/run_baselines_v3.sh > /dev/null 2>&1 &` ->
    `reports/lidar_demo/sem_course/baselines_v3/` ((a), (a)+filter, (c) x w12, w14; resumable; chain.log, RUNNING.lock).
    Per config: `scripts/compare_runs.py` vs v1 (`baselines/`) and v2 (`baselines_v2/`), (a) vs (a)+filter on v3, into
    `baselines_v3/COMPARISON_v3.md`; replay every collision (`scripts/replay_baseline_collision.py`, add `maploc`).
-2. Equivalence gate on v3 (DEVIATIONS pre-registered: 800000-800009 x L0-L4, w12, B_best, goalflow_juno vs
+2. **[RUNNING]** Equivalence gate on v3 (`OUTDIR=.../goalflow_eval/gate_v3/{juno,fast} SEEDS=800000-800009 PLANNER=... scripts/goalflow_eval.sh start V3w12`, juno first, then fast; then `scripts/equivalence_gate.py --a gate_v3/juno --b gate_v3/fast --md gate_v3/GATE.md`) (DEVIATIONS pre-registered: 800000-800009 x L0-L4, w12, B_best, goalflow_juno vs
    goalflow_juno_fast, PASS iff all 50 outcomes identical and every per-episode metric within 1e-3; plan-time distributions).
 3. Selection study `scripts/selection_study.py` (read-only, recorded v1 scans; DEVIATIONS rule + set-A list before running;
    nice 19).
 4. GoalFlow reference on v3 (gate PASS: goalflow_juno_fast, else goalflow_juno; B_best, w12 then w14, setting E): usual
    table, McNemar vs (a) v3, stalls false alarm vs truly blocked, exits classified (i)-(iv), plan-time distribution.
 
-**Progress (step 1):** (a) w12 99.6%, (a) w14 99.5%, (a)+filter w12 98.8% (COMPARISON_v3.md; 3 (a) collisions = blind-zone
-passes, replays in `baselines_v3/diagnostic/`). Post-stop analysis: `baselines_v3/POST_STOP_NOTE.md`.
+**Step 1 result:** (a) 99.6 / 99.5%, (a)+filter 98.8 / 98.5%, (c) 99.1 / 99.0% (w12 / w14); v1 level restored, v2 drift exits
+gone; 4 collisions in 15000 episodes, all blind-zone side swipes (COMPARISON_v3.md "Step 1 summary", replays in
+`baselines_v3/diagnostic/`). Post-stop analysis: `baselines_v3/POST_STOP_NOTE.md`.
 
 **All results so far = "course v1"** (mid-sector stop line, fixed goal line, LiDAR edges; DEVIATIONS "COURSE LABEL").
 **Course v2 proposal = DRAFT in DEVIATIONS, not implemented; nothing built until Can approves.** Queued after step 4 and
