@@ -19,9 +19,10 @@ runs use `goalflow_juno_fast` (C++ rollout + no shadow, `scripts/build_rollout_e
 2. **[DONE 05:10: FAIL -> step 4 uses goalflow_juno]** Equivalence gate on v3 (`goalflow_eval/gate_v3/GATE.md`: outcomes
    50/50 identical, 45 episodes with a metric > 1e-3) (`OUTDIR=.../goalflow_eval/gate_v3/{juno,fast} SEEDS=800000-800009 PLANNER=... scripts/goalflow_eval.sh start V3w12`, juno first, then fast; then `scripts/equivalence_gate.py --a gate_v3/juno --b gate_v3/fast --md gate_v3/GATE.md`) (DEVIATIONS pre-registered: 800000-800009 x L0-L4, w12, B_best, goalflow_juno vs
    goalflow_juno_fast, PASS iff all 50 outcomes identical and every per-episode metric within 1e-3; plan-time distributions).
-3. **[DONE 06:40: no variant qualifies]** Selection study `scripts/selection_study.py` (`goalflow_eval/SELECTION_STUDY.md`) (read-only, recorded v1 scans; DEVIATIONS rule + set-A list before running;
+3. **[DONE 06:25: no variant qualifies]** Selection study `scripts/selection_study.py` (`goalflow_eval/SELECTION_STUDY.md`) (read-only, recorded v1 scans; DEVIATIONS rule + set-A list before running;
    nice 19).
-4. GoalFlow reference on v3 (gate PASS: goalflow_juno_fast, else goalflow_juno; B_best, w12 then w14, setting E): usual
+4. **[RUNNING w12 since 06:26, then w14: `PLANNER=goalflow_juno scripts/goalflow_eval.sh start V3w12` / `V3w14`, folders
+   `goalflow_eval/V3_seed0_B_best_{w12,w14}_goalflow_juno`]** GoalFlow reference on v3 (gate FAILED -> goalflow_juno; B_best, w12 then w14, setting E): usual
    table, McNemar vs (a) v3, stalls false alarm vs truly blocked, exits classified (i)-(iv), plan-time distribution.
 
 **Step 1 result:** (a) 99.6 / 99.5%, (a)+filter 98.8 / 98.5%, (c) 99.1 / 99.0% (w12 / w14); v1 level restored, v2 drift exits
