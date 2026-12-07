@@ -16,7 +16,8 @@ runs use `goalflow_juno_fast` (C++ rollout + no shadow, `scripts/build_rollout_e
    `reports/lidar_demo/sem_course/baselines_v3/` ((a), (a)+filter, (c) x w12, w14; resumable; chain.log, RUNNING.lock).
    Per config: `scripts/compare_runs.py` vs v1 (`baselines/`) and v2 (`baselines_v2/`), (a) vs (a)+filter on v3, into
    `baselines_v3/COMPARISON_v3.md`; replay every collision (`scripts/replay_baseline_collision.py`, add `maploc`).
-2. **[RUNNING]** Equivalence gate on v3 (`OUTDIR=.../goalflow_eval/gate_v3/{juno,fast} SEEDS=800000-800009 PLANNER=... scripts/goalflow_eval.sh start V3w12`, juno first, then fast; then `scripts/equivalence_gate.py --a gate_v3/juno --b gate_v3/fast --md gate_v3/GATE.md`) (DEVIATIONS pre-registered: 800000-800009 x L0-L4, w12, B_best, goalflow_juno vs
+2. **[DONE 05:10: FAIL -> step 4 uses goalflow_juno]** Equivalence gate on v3 (`goalflow_eval/gate_v3/GATE.md`: outcomes
+   50/50 identical, 45 episodes with a metric > 1e-3) (`OUTDIR=.../goalflow_eval/gate_v3/{juno,fast} SEEDS=800000-800009 PLANNER=... scripts/goalflow_eval.sh start V3w12`, juno first, then fast; then `scripts/equivalence_gate.py --a gate_v3/juno --b gate_v3/fast --md gate_v3/GATE.md`) (DEVIATIONS pre-registered: 800000-800009 x L0-L4, w12, B_best, goalflow_juno vs
    goalflow_juno_fast, PASS iff all 50 outcomes identical and every per-episode metric within 1e-3; plan-time distributions).
 3. Selection study `scripts/selection_study.py` (read-only, recorded v1 scans; DEVIATIONS rule + set-A list before running;
    nice 19).
