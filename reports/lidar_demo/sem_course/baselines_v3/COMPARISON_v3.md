@@ -33,3 +33,42 @@ v2: `reports/lidar_demo/sem_course/baselines_v2/sem_course_w12_a` {'rigid+odom':
   near-field blind zone. (a) is a single-scan planner with no obstacle memory, so its last plan passed the pin's centre
   at 0.77 m, which is contact distance for this car.
 - **Same seed on v1 and v2:** success (min clearance 0.27 / 0.21 m).
+
+### (a) w14: v1 vs v3
+
+v1: `reports/lidar_demo/sem_course/baselines/sem_course_w14_a` {'additive+odom': 2500}; v3: `reports/lidar_demo/sem_course/baselines_v3/sem_course_w14_a` {'rigid+bounded': 2500}.
+
+| level | v1: success % (feasible) | v3: success % | v1 coll / stall / exit | v3 coll / stall / exit | McNemar b (v1 only) / c (v3 only), p |
+|---|---|---|---|---|---|
+| L0 | 99.2 (474/478) | 99.2 (474/478) | 0 / 23 / 3 | 0 / 23 / 3 | 0 / 0, p = 1 |
+| L1 | 99.4 (475/478) | 99.4 (475/478) | 0 / 24 / 1 | 0 / 24 / 1 | 3 / 3, p = 1 |
+| L2 | 99.4 (475/478) | 100.0 (478/478) | 0 / 23 / 2 | 0 / 22 / 0 | 0 / 3, p = 0.25 |
+| L3 | 99.8 (477/478) | 99.6 (476/478) | 0 / 21 / 2 | 1 / 22 / 1 | 2 / 1, p = 1 |
+| L4 | 99.0 (473/478) | 99.4 (475/478) | 0 / 24 / 3 | 1 / 23 / 1 | 3 / 5, p = 0.727 |
+| all | 99.3 | 99.5 | 0 / 115 / 11 | 2 / 114 / 6 | |
+
+### (a) w14: v2 vs v3
+
+v2: `reports/lidar_demo/sem_course/baselines_v2/sem_course_w14_a` {'rigid+odom': 2500}; v3: `reports/lidar_demo/sem_course/baselines_v3/sem_course_w14_a` {'rigid+bounded': 2500}.
+
+| level | v2: success % (feasible) | v3: success % | v2 coll / stall / exit | v3 coll / stall / exit | McNemar b (v2 only) / c (v3 only), p |
+|---|---|---|---|---|---|
+| L0 | 99.2 (474/478) | 99.2 (474/478) | 0 / 23 / 3 | 0 / 23 / 3 | 0 / 0, p = 1 |
+| L1 | 99.0 (473/478) | 99.4 (475/478) | 0 / 24 / 3 | 0 / 24 / 1 | 1 / 3, p = 0.625 |
+| L2 | 99.0 (473/478) | 100.0 (478/478) | 0 / 22 / 5 | 0 / 22 / 0 | 0 / 5, p = 0.0625 |
+| L3 | 93.9 (449/478) | 99.6 (476/478) | 0 / 21 / 30 | 1 / 22 / 1 | 1 / 28, p = 1.12e-07 |
+| L4 | 89.7 (429/478) | 99.4 (475/478) | 1 / 22 / 48 | 1 / 23 / 1 | 1 / 47, p = 3.48e-13 |
+| all | 96.2 | 99.5 | 1 / 112 / 89 | 2 / 114 / 6 | |
+
+#### (a) w14 v3 collisions (`diagnostic/collision_800314_L3_w14_a.json`, `collision_800190_L4_w14_a.json`)
+
+Both are the same mechanism as 800106 w12: a side swipe of a pin on the right, about 0.8 m right of the ego, after the
+pin left the scan's clusters into the near-field blind zone. (a) has no obstacle memory.
+
+| seed | level | time | belief error (last scan) | pin last seen | last plan: min centre distance to pin | v1 / v2 same seed |
+|---|---|---|---|---|---|---|
+| 800314 | L3 | 14.05 s | 0.17 m, -0.3 deg | 41 scans (4.1 s) before | 0.82 m | success / success |
+| 800190 | L4 | 7.8 s | 0.58 m, 3.4 deg | 13 scans (1.3 s) before | 0.87 m | success / collision (7.9 s) |
+
+All three (a) collisions on v3 have small belief errors (0.17-0.58 m), so they are not localisation failures. They are
+blind-zone passes that single-scan (a) can't see.
