@@ -1,0 +1,112 @@
+{
+ "planner": "observed_stubfix",
+ "seed": 800106,
+ "level": "L2",
+ "preset": "sem_course_w12",
+ "odometry": "rigid",
+ "maploc": "bounded",
+ "outcome": "collision",
+ "time": 14.8,
+ "min_clearance": -0.0027568609403963162,
+ "n_scans": 149,
+ "belief_err_last_scan": {
+  "xy": 0.41374272508761584,
+  "yaw_deg": -0.5770320256916521
+ },
+ "belief_err_xy_max": 0.4314505201175819,
+ "struck": {
+  "index": 2,
+  "world": [
+   20.274,
+   -9.907
+  ],
+  "radius": 0.225,
+  "ego_last_scan": [
+   0.633,
+   -0.81
+  ],
+  "dist_from_last_scan_pose": 1.0280657856346982
+ },
+ "filter_saw_struck": {
+  "n_scans": 0,
+  "first": [],
+  "last": []
+ },
+ "struck_in_scan_clusters": {
+  "n_scans": 116,
+  "last_scan": 115,
+  "scans_before_end": 33
+ },
+ "last_scans": [
+  {
+   "scan": 144,
+   "brake": false,
+   "filter_brake": false,
+   "reason": "",
+   "path_len": 85,
+   "belief_err_xy": 0.431,
+   "pin_ego": [
+    1.23,
+    -0.86
+   ]
+  },
+  {
+   "scan": 145,
+   "brake": false,
+   "filter_brake": false,
+   "reason": "",
+   "path_len": 85,
+   "belief_err_xy": 0.43,
+   "pin_ego": [
+    1.09,
+    -0.85
+   ]
+  },
+  {
+   "scan": 146,
+   "brake": false,
+   "filter_brake": false,
+   "reason": "",
+   "path_len": 84,
+   "belief_err_xy": 0.429,
+   "pin_ego": [
+    0.95,
+    -0.83
+   ]
+  },
+  {
+   "scan": 147,
+   "brake": false,
+   "filter_brake": false,
+   "reason": "",
+   "path_len": 83,
+   "belief_err_xy": 0.421,
+   "pin_ego": [
+    0.79,
+    -0.82
+   ]
+  },
+  {
+   "scan": 148,
+   "brake": false,
+   "filter_brake": false,
+   "reason": "",
+   "path_len": 83,
+   "belief_err_xy": 0.414,
+   "pin_ego": [
+    0.63,
+    -0.81
+   ]
+  }
+ ],
+ "followed_plan": {
+  "scan": 148,
+  "scans_before_end": 0,
+  "passed_filter": true,
+  "min_centre_dist_to_struck": 0.7725303749008855,
+  "struck_ego_at_plan": [
+   0.63,
+   -0.81
+  ]
+ }
+}

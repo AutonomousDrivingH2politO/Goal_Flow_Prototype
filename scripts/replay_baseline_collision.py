@@ -2,7 +2,7 @@
 """Replay one classical-baseline episode (simulator v2) and explain a collision (read-only).
 
     OMP_NUM_THREADS=1 python scripts/replay_baseline_collision.py --planner observed_stubfix_filter --seed 800016 \
-        --level L4 --preset sem_course_w12 [--odometry rigid] [--json OUT.json]
+        --level L4 --preset sem_course_w12 [--odometry rigid] [--maploc odom|bounded] [--json OUT.json]
 
 Re-runs eval_corridor's job settings (roof, juno_bangbang, brake, emx) with every scan logged: true pose, believed pose,
 the planner's path, brake flags and (for (a)+filter) the filter's circles. At the end: outcome (vs the row), believed-vs-
@@ -26,6 +26,7 @@ def main():
     ap.add_argument("--level", default="L4")
     ap.add_argument("--preset", default="sem_course_w12")
     ap.add_argument("--odometry", default="rigid")
+    ap.add_argument("--maploc", default="odom", choices=("odom", "bounded"))
     ap.add_argument("--json")
     a = ap.parse_args()
     import eval_corridor as E
@@ -59,7 +60,8 @@ def main():
     noise = replace(NOISE_LEVELS[a.level], h_step_deg=0.08)
     simcfg = SimConfig(lidar=LidarConfig.with_mount("roof"), control=ControllerConfig(speed_mode="juno_bangbang"),
                        scene=SceneConfig.from_yaml())
-    r, m = run_episode_sem(scene, P, noise, simcfg, SemConfig(slow_mode="brake"), record=True, odometry=a.odometry)
+    r, m = run_episode_sem(scene, P, noise, simcfg, SemConfig(slow_mode="brake"), record=True, odometry=a.odometry,
+                           maploc=a.maploc)
     veh = VehicleConfig.from_yaml()
     end = np.asarray(r.trajectory[-1][:3], float)                       # true pose at the end (impact)
     rec = r.records[-1]
@@ -68,7 +70,8 @@ def main():
     j = int(np.argmin(clr))
     pin_w = scene.centres[j]
     last = log[-1]
-    out = dict(planner=a.planner, seed=a.seed, level=a.level, preset=a.preset, odometry=a.odometry, outcome=r.outcome,
+    out = dict(planner=a.planner, seed=a.seed, level=a.level, preset=a.preset, odometry=a.odometry, maploc=a.maploc,
+               outcome=r.outcome,
                time=round(float(r.time), 3), min_clearance=float(min(clr)), n_scans=len(log))
     # believed vs true at impact: the controller's belief between scans = E o true (rigid); use the last scan's error
     b, t = last["belief"], last["true"]
