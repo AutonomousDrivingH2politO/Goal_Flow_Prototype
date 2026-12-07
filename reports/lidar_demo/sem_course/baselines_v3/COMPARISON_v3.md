@@ -117,3 +117,46 @@ v2: `reports/lidar_demo/sem_course/baselines_v2/sem_course_w12_a_filter` {'rigid
 (a)+filter w12 on v3: 98.8% (v1 98.0, v2 94.9), no collision. vs v1: L4 better (9 / 27, p = 0.004). vs (a) on v3: (a)
 higher at every level, significant only at L4 (9 / 1, p = 0.02); the filter's extra stalls (125 vs 101) are the cost.
 Before vs after the stop-line stop: `POST_STOP_NOTE.md`.
+
+### (a)+filter w14: v1 vs v3
+
+v1: `reports/lidar_demo/sem_course/baselines/sem_course_w14_a_filter` {'additive+odom': 2500}; v3: `reports/lidar_demo/sem_course/baselines_v3/sem_course_w14_a_filter` {'rigid+bounded': 2500}.
+
+| level | v1: success % (feasible) | v3: success % | v1 coll / stall / exit | v3 coll / stall / exit | McNemar b (v1 only) / c (v3 only), p |
+|---|---|---|---|---|---|
+| L0 | 98.5 (471/478) | 98.5 (471/478) | 0 / 26 / 3 | 0 / 26 / 3 | 0 / 0, p = 1 |
+| L1 | 99.4 (475/478) | 99.2 (474/478) | 0 / 24 / 1 | 0 / 25 / 1 | 4 / 3, p = 1 |
+| L2 | 99.2 (474/478) | 99.6 (476/478) | 0 / 24 / 2 | 0 / 24 / 0 | 2 / 4, p = 0.688 |
+| L3 | 98.5 (471/478) | 98.1 (469/478) | 0 / 26 / 3 | 0 / 29 / 2 | 7 / 5, p = 0.774 |
+| L4 | 96.7 (462/478) | 97.3 (465/478) | 0 / 34 / 4 | 0 / 34 / 1 | 10 / 13, p = 0.678 |
+| all | 98.5 | 98.5 | 0 / 134 / 13 | 0 / 138 / 7 | |
+
+### (a)+filter w14: v2 vs v3
+
+v2: `reports/lidar_demo/sem_course/baselines_v2/sem_course_w14_a_filter` {'rigid+odom': 2500}; v3: `reports/lidar_demo/sem_course/baselines_v3/sem_course_w14_a_filter` {'rigid+bounded': 2500}.
+
+| level | v2: success % (feasible) | v3: success % | v2 coll / stall / exit | v3 coll / stall / exit | McNemar b (v2 only) / c (v3 only), p |
+|---|---|---|---|---|---|
+| L0 | 98.5 (471/478) | 98.5 (471/478) | 0 / 26 / 3 | 0 / 26 / 3 | 0 / 0, p = 1 |
+| L1 | 98.7 (472/478) | 99.2 (474/478) | 0 / 27 / 1 | 0 / 25 / 1 | 1 / 3, p = 0.625 |
+| L2 | 97.5 (466/478) | 99.6 (476/478) | 0 / 25 / 9 | 0 / 24 / 0 | 2 / 12, p = 0.0129 |
+| L3 | 92.7 (443/478) | 98.1 (469/478) | 0 / 24 / 33 | 0 / 29 / 2 | 6 / 32, p = 2.43e-05 |
+| L4 | 87.2 (417/478) | 97.3 (465/478) | 0 / 33 / 50 | 0 / 34 / 1 | 8 / 56, p = 5.56e-10 |
+| all | 94.9 | 98.5 | 0 / 135 / 96 | 0 / 138 / 7 | |
+
+### w14 on v3: (a) vs (a)+filter
+
+(a): `reports/lidar_demo/sem_course/baselines_v3/sem_course_w14_a` {'rigid+bounded': 2500}; (a)+filter: `reports/lidar_demo/sem_course/baselines_v3/sem_course_w14_a_filter` {'rigid+bounded': 2500}.
+
+| level | (a): success % (feasible) | (a)+filter: success % | (a) coll / stall / exit | (a)+filter coll / stall / exit | McNemar b ((a) only) / c ((a)+filter only), p |
+|---|---|---|---|---|---|
+| L0 | 99.2 (474/478) | 98.5 (471/478) | 0 / 23 / 3 | 0 / 26 / 3 | 3 / 0, p = 0.25 |
+| L1 | 99.4 (475/478) | 99.2 (474/478) | 0 / 24 / 1 | 0 / 25 / 1 | 1 / 0, p = 1 |
+| L2 | 100.0 (478/478) | 99.6 (476/478) | 0 / 22 / 0 | 0 / 24 / 0 | 2 / 0, p = 0.5 |
+| L3 | 99.6 (476/478) | 98.1 (469/478) | 1 / 22 / 1 | 0 / 29 / 2 | 7 / 0, p = 0.0156 |
+| L4 | 99.4 (475/478) | 97.3 (465/478) | 1 / 23 / 1 | 0 / 34 / 1 | 11 / 1, p = 0.00635 |
+| all | 99.5 | 98.5 | 2 / 114 / 6 | 0 / 138 / 7 | |
+
+(a)+filter w14 on v3: 98.5% (v1 98.5, v2 94.9), no collision. vs v1: no level differs. vs (a) on v3: (a) higher, significant
+at L3 (7 / 0, p = 0.016) and L4 (11 / 1, p = 0.006); the filter adds stalls (138 vs 114) but no collision on either width,
+while (a) has 3 blind-zone collisions over both widths.

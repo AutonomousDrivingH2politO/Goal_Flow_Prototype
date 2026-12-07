@@ -131,3 +131,15 @@ lattice's "keep" trigger, no failure on restart.
 Contact sheets (the whole course plus a zoom at the end; red box = pose at the stop, blue = end, purple = accepted plans
 after the stop): `diagnostic/post_stop/post_stop_800112_L0_w14_a.png` (exit),
 `diagnostic/post_stop/post_stop_800277_L0_w14_a.png` (stall).
+
+**sem_course_w14_a_filter** (2390 feasible episodes; failures on feasible scenes only): before stop / after stop / crossed the line without a stop
+
+| level | collision | exit | stalled | timeout | all |
+|---|---|---|---|---|---|
+| L0 | 0 / 0 / 0 | 0 / 3 / 0 | 0 / 4 / 0 | 0 / 0 / 0 | 0 / 7 / 0 |
+| L1 | 0 / 0 / 0 | 0 / 1 / 0 | 2 / 1 / 0 | 0 / 0 / 0 | 2 / 2 / 0 |
+| L2 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 2 / 0 | 0 / 0 / 0 | 0 / 2 / 0 |
+| L3 | 0 / 0 / 0 | 0 / 1 / 0 | 2 / 6 / 0 | 0 / 0 / 0 | 2 / 7 / 0 |
+| L4 | 0 / 0 / 0 | 0 / 0 / 0 | 2 / 11 / 0 | 0 / 0 / 0 | 2 / 11 / 0 |
+| all | 0 / 0 / 0 | 0 / 5 / 0 | 6 / 24 / 0 | 0 / 0 / 0 | 6 / 29 / 0 |
+
