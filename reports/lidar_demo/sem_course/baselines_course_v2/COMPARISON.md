@@ -1,0 +1,35 @@
+# Course v2 classical baselines (DEVIATIONS "COURSE V2 FINAL SPEC" + "COURSE V2 DECISIONS")
+
+Dev seeds 800000-800499 x L0-L4, simulator v3 (`--odometry rigid --maploc bounded`), roof mount, EMX beams, juno_bangbang,
+light-brake slow mode; road mode 12 km/h, coasting from the first pin within 40 m of the front bumper, planning handover
+at 11 m from the front bumper; camera edges (ZED 2i model); LiDAR 45 m. Per config: `scripts/course_v2_report.py`. The
+course v1 column (simulator v3, same planner and width) is context only: course v2 is a new draw, not paired by seed, and
+course v1 counted a stop-line overshoot as success.
+
+### sem_course_v2_w12_a (2500 episodes)
+
+| level | feasible | success % | collision % | exit % | stalled+timeout % | stop_miss % | score mean | course v1 success % (v3) | speed at handover median [km/h] | > 8 km/h at handover % | speed at first pin median [km/h] | > 8 km/h at first pin % | exit handover % | hand-backs / run |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| L0 | 478 | 96.4 | 0.0 | 0.0 | 3.6 | 0.0 | 0.25 | 99.8 | 10.9 | 99.8 | 8.6 | 73.1 | 96.7 | 0.06 |
+| L1 | 478 | 96.9 | 0.2 | 0.0 | 2.9 | 0.0 | 0.17 | 99.6 | 10.8 | 99.8 | 8.2 | 58.2 | 96.9 | 0.07 |
+| L2 | 478 | 96.2 | 0.2 | 0.0 | 3.3 | 0.2 | 0.04 | 99.4 | 10.9 | 99.8 | 8.3 | 57.5 | 96.4 | 0.08 |
+| L3 | 478 | 94.1 | 0.0 | 0.0 | 3.6 | 2.3 | -0.23 | 99.8 | 10.9 | 99.8 | 8.4 | 60.3 | 96.4 | 0.15 |
+| L4 | 478 | 81.8 | 0.2 | 0.2 | 4.6 | 13.2 | -3.05 | 99.6 | 10.9 | 99.8 | 8.4 | 63.2 | 95.4 | 0.45 |
+
+All levels (feasible, 2390): success 2225, collision 3, exit 1, stalled 86, timeout 0, stop_miss 75; score mean -0.56. No-route scenes: 109 of 110 stopped without contact, 0 collisions.
+Collisions / exits (level, seed, speed mode, controller at the end): L1 800173 slow obstacle; L2 800342 nominal obstacle; L4 800228  obstacle; L4 800255 nominal obstacle.
+stop_miss causes: no exit handover 0, stop outside 3.5 m 0, crossed without stop 75.
+
+- **Success 96.4 / 96.9 / 96.2 / 94.1 / 81.8 %** (L0-L4); collisions 3 and exits 1 in 2,390 feasible episodes; no-route
+  scenes 109 of 110 stopped without contact.
+- **The L4 drop is the stop line, not the obstacle sector:** 63 of 87 L4 failures are stop_miss, all "crossed without a
+  stop" after a normal exit handover, by a median of **0.04 m** (L3: 11, median 0.04 m). Road mode brakes from 12 km/h
+  for a target 1.0 m before the line, placed through the map pose; the L4 along-track map error (sigma 0.6 m + jitter)
+  plus the 0.1 s decision step (0.33 m at 12 km/h) eat the 1.0 m. Course v1 had 12 such overshoots at L4 at 6-8 km/h,
+  but there an overshoot was not a failure. Not changed (needs Can): e.g. a larger stop target or a 20 Hz stop check.
+- **Speed:** the planning handover happens at a median 10.9 km/h (p10-p90 9.9-11.9), **above 8 km/h in 99.8%** of
+  episodes (coasting starts a median 19.3 m before the first pin, i.e. at the spawn: the 15-20 m approach is shorter than
+  the ~31 m a 0.1 m/s^2 coast needs from 12 to 8 km/h). At the first pin the median is 8.2-8.6 km/h, above 8 km/h in
+  58-73%.
+- Stalls 2.9-4.6% per level (course v1 (a): 4-5% stalls incl. the post-stop ones).
+
