@@ -72,3 +72,46 @@ pin left the scan's clusters into the near-field blind zone. (a) has no obstacle
 
 All three (a) collisions on v3 have small belief errors (0.17-0.58 m), so they are not localisation failures. They are
 blind-zone passes that single-scan (a) can't see.
+
+### (a)+filter w12: v1 vs v3
+
+v1: `reports/lidar_demo/sem_course/baselines/sem_course_w12_a_filter` {'additive+odom': 2500}; v3: `reports/lidar_demo/sem_course/baselines_v3/sem_course_w12_a_filter` {'rigid+bounded': 2500}.
+
+| level | v1: success % (feasible) | v3: success % | v1 coll / stall / exit | v3 coll / stall / exit | McNemar b (v1 only) / c (v3 only), p |
+|---|---|---|---|---|---|
+| L0 | 99.2 (474/478) | 99.2 (474/478) | 0 / 25 / 0 | 0 / 25 / 0 | 0 / 0, p = 1 |
+| L1 | 99.8 (477/478) | 99.2 (474/478) | 0 / 21 / 1 | 0 / 22 / 3 | 4 / 1, p = 0.375 |
+| L2 | 98.5 (471/478) | 99.0 (473/478) | 0 / 27 / 2 | 0 / 24 / 3 | 5 / 7, p = 0.774 |
+| L3 | 98.5 (471/478) | 98.7 (472/478) | 0 / 26 / 3 | 0 / 25 / 2 | 5 / 6, p = 1 |
+| L4 | 94.1 (450/478) | 97.9 (468/478) | 0 / 46 / 4 | 0 / 29 / 3 | 9 / 27, p = 0.00393 |
+| all | 98.0 | 98.8 | 0 / 145 / 10 | 0 / 125 / 11 | |
+
+### (a)+filter w12: v2 vs v3
+
+v2: `reports/lidar_demo/sem_course/baselines_v2/sem_course_w12_a_filter` {'rigid+odom': 2500}; v3: `reports/lidar_demo/sem_course/baselines_v3/sem_course_w12_a_filter` {'rigid+bounded': 2500}.
+
+| level | v2: success % (feasible) | v3: success % | v2 coll / stall / exit | v3 coll / stall / exit | McNemar b (v2 only) / c (v3 only), p |
+|---|---|---|---|---|---|
+| L0 | 99.2 (474/478) | 99.2 (474/478) | 0 / 25 / 0 | 0 / 25 / 0 | 0 / 0, p = 1 |
+| L1 | 98.7 (472/478) | 99.2 (474/478) | 0 / 24 / 3 | 0 / 22 / 3 | 1 / 3, p = 0.625 |
+| L2 | 97.5 (466/478) | 99.0 (473/478) | 0 / 23 / 10 | 0 / 24 / 3 | 4 / 11, p = 0.118 |
+| L3 | 93.1 (445/478) | 98.7 (472/478) | 0 / 28 / 27 | 0 / 25 / 2 | 4 / 31, p = 3.47e-06 |
+| L4 | 85.8 (410/478) | 97.9 (468/478) | 1 / 36 / 52 | 0 / 29 / 3 | 6 / 64, p = 2.44e-13 |
+| all | 94.9 | 98.8 | 1 / 136 / 92 | 0 / 125 / 11 | |
+
+### w12 on v3: (a) vs (a)+filter
+
+(a): `reports/lidar_demo/sem_course/baselines_v3/sem_course_w12_a` {'rigid+bounded': 2500}; (a)+filter: `reports/lidar_demo/sem_course/baselines_v3/sem_course_w12_a_filter` {'rigid+bounded': 2500}.
+
+| level | (a): success % (feasible) | (a)+filter: success % | (a) coll / stall / exit | (a)+filter coll / stall / exit | McNemar b ((a) only) / c ((a)+filter only), p |
+|---|---|---|---|---|---|
+| L0 | 99.8 (477/478) | 99.2 (474/478) | 0 / 22 / 0 | 0 / 25 / 0 | 3 / 0, p = 0.25 |
+| L1 | 99.6 (476/478) | 99.2 (474/478) | 0 / 20 / 3 | 0 / 22 / 3 | 2 / 0, p = 0.5 |
+| L2 | 99.4 (475/478) | 99.0 (473/478) | 1 / 20 / 3 | 0 / 24 / 3 | 3 / 1, p = 0.625 |
+| L3 | 99.8 (477/478) | 98.7 (472/478) | 0 / 19 / 3 | 0 / 25 / 2 | 5 / 0, p = 0.0625 |
+| L4 | 99.6 (476/478) | 97.9 (468/478) | 0 / 20 / 4 | 0 / 29 / 3 | 9 / 1, p = 0.0215 |
+| all | 99.6 | 98.8 | 1 / 101 / 13 | 0 / 125 / 11 | |
+
+(a)+filter w12 on v3: 98.8% (v1 98.0, v2 94.9), no collision. vs v1: L4 better (9 / 27, p = 0.004). vs (a) on v3: (a)
+higher at every level, significant only at L4 (9 / 1, p = 0.02); the filter's extra stalls (125 vs 101) are the cost.
+Before vs after the stop-line stop: `POST_STOP_NOTE.md`.

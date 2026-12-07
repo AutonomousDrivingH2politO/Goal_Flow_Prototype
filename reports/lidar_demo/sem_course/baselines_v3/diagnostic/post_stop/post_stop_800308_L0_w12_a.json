@@ -1,0 +1,391 @@
+{
+ "planner": "observed_stubfix",
+ "seed": 800308,
+ "level": "L0",
+ "preset": "sem_course_w12",
+ "odometry": "rigid",
+ "maploc": "bounded",
+ "outcome": "stalled",
+ "time": 51.3,
+ "stop_reached": true,
+ "stop_pos": -1.145,
+ "final_cause": "emergency_check_with_plan",
+ "final_detail": "planner: plan; mode brake; emergency True; stop line False (done)",
+ "layout": {
+  "track_width": 12.0,
+  "sector": [
+   13.11,
+   38.11
+  ],
+  "s_stop": 27.5,
+  "stop_frac_of_sector": 0.575,
+  "s_goal": 40.11,
+  "track_end": 60.11,
+  "curvature": -0.03305499452200034,
+  "n_pins": 9,
+  "pins_after_stop": 2,
+  "last_pin_s": 37.71
+ },
+ "stop_pose": {
+  "s": 23.81,
+  "d": -0.457,
+  "heading_vs_track_deg": -12.6,
+  "left_edge_gap": 5.746,
+  "right_edge_gap": 4.559,
+  "remaining_to_goal": 16.31,
+  "pins_ahead": [
+   {
+    "s": 0.74,
+    "d": -3.4
+   },
+   {
+    "s": 7.35,
+    "d": -1.82
+   },
+   {
+    "s": 13.9,
+    "d": -5.37
+   },
+   {
+    "s": 2.43,
+    "d": 1.91
+   }
+  ]
+ },
+ "replans_after_stop": 382,
+ "plans_after_stop": 382,
+ "brakes_after_stop": 0,
+ "brake_reasons_after_stop": {},
+ "first_after_stop": [
+  {
+   "t": 13.1,
+   "s": 23.81,
+   "d": -0.457,
+   "heading_vs_track_deg": -12.6,
+   "v": 0.0,
+   "mode": "nominal",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 66,
+   "path_end_sd": [
+    41.14,
+    -4.46
+   ]
+  },
+  {
+   "t": 13.2,
+   "s": 23.81,
+   "d": -0.457,
+   "heading_vs_track_deg": -12.6,
+   "v": 0.0,
+   "mode": "nominal",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 66,
+   "path_end_sd": [
+    41.14,
+    -4.46
+   ]
+  },
+  {
+   "t": 13.3,
+   "s": 23.81,
+   "d": -0.458,
+   "heading_vs_track_deg": -12.61,
+   "v": 0.1,
+   "mode": "nominal",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 66,
+   "path_end_sd": [
+    41.14,
+    -4.46
+   ]
+  },
+  {
+   "t": 13.4,
+   "s": 23.83,
+   "d": -0.462,
+   "heading_vs_track_deg": -12.64,
+   "v": 0.2,
+   "mode": "nominal",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 66,
+   "path_end_sd": [
+    41.14,
+    -4.46
+   ]
+  },
+  {
+   "t": 13.5,
+   "s": 23.85,
+   "d": -0.467,
+   "heading_vs_track_deg": -12.7,
+   "v": 0.3,
+   "mode": "nominal",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 66,
+   "path_end_sd": [
+    41.14,
+    -4.46
+   ]
+  },
+  {
+   "t": 13.6,
+   "s": 23.89,
+   "d": -0.475,
+   "heading_vs_track_deg": -12.77,
+   "v": 0.4,
+   "mode": "brake",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 66,
+   "path_end_sd": [
+    41.14,
+    -4.46
+   ]
+  },
+  {
+   "t": 13.7,
+   "s": 23.93,
+   "d": -0.485,
+   "heading_vs_track_deg": -12.87,
+   "v": 0.5,
+   "mode": "brake",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 66,
+   "path_end_sd": [
+    41.14,
+    -4.46
+   ]
+  },
+  {
+   "t": 13.8,
+   "s": 23.98,
+   "d": -0.497,
+   "heading_vs_track_deg": -12.99,
+   "v": 0.6,
+   "mode": "brake",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 65,
+   "path_end_sd": [
+    41.14,
+    -4.46
+   ]
+  },
+  {
+   "t": 13.9,
+   "s": 24.04,
+   "d": -0.511,
+   "heading_vs_track_deg": -13.12,
+   "v": 0.59,
+   "mode": "brake",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 65,
+   "path_end_sd": [
+    41.14,
+    -4.46
+   ]
+  },
+  {
+   "t": 14.0,
+   "s": 24.09,
+   "d": -0.521,
+   "heading_vs_track_deg": -13.22,
+   "v": 0.29,
+   "mode": "brake",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 65,
+   "path_end_sd": [
+    41.14,
+    -4.46
+   ]
+  },
+  {
+   "t": 14.1,
+   "s": 24.1,
+   "d": -0.524,
+   "heading_vs_track_deg": -13.25,
+   "v": 0.0,
+   "mode": "brake",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 65,
+   "path_end_sd": [
+    41.14,
+    -4.46
+   ]
+  },
+  {
+   "t": 14.2,
+   "s": 24.1,
+   "d": -0.524,
+   "heading_vs_track_deg": -13.25,
+   "v": 0.0,
+   "mode": "brake",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 65,
+   "path_end_sd": [
+    41.14,
+    -4.46
+   ]
+  }
+ ],
+ "non_keep_after_stop": [],
+ "last_after_stop": [
+  {
+   "t": 50.5,
+   "s": 34.38,
+   "d": -4.033,
+   "heading_vs_track_deg": -12.86,
+   "v": 0.0,
+   "mode": "brake",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 24,
+   "path_end_sd": [
+    41.14,
+    -4.46
+   ]
+  },
+  {
+   "t": 50.6,
+   "s": 34.38,
+   "d": -4.033,
+   "heading_vs_track_deg": -12.86,
+   "v": 0.0,
+   "mode": "brake",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 24,
+   "path_end_sd": [
+    41.14,
+    -4.46
+   ]
+  },
+  {
+   "t": 50.7,
+   "s": 34.38,
+   "d": -4.033,
+   "heading_vs_track_deg": -12.86,
+   "v": 0.0,
+   "mode": "brake",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 24,
+   "path_end_sd": [
+    41.14,
+    -4.46
+   ]
+  },
+  {
+   "t": 50.8,
+   "s": 34.38,
+   "d": -4.033,
+   "heading_vs_track_deg": -12.86,
+   "v": 0.0,
+   "mode": "brake",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 24,
+   "path_end_sd": [
+    41.14,
+    -4.46
+   ]
+  },
+  {
+   "t": 50.9,
+   "s": 34.38,
+   "d": -4.033,
+   "heading_vs_track_deg": -12.86,
+   "v": 0.0,
+   "mode": "brake",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 24,
+   "path_end_sd": [
+    41.14,
+    -4.46
+   ]
+  },
+  {
+   "t": 51.0,
+   "s": 34.38,
+   "d": -4.033,
+   "heading_vs_track_deg": -12.86,
+   "v": 0.0,
+   "mode": "brake",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 24,
+   "path_end_sd": [
+    41.14,
+    -4.46
+   ]
+  },
+  {
+   "t": 51.1,
+   "s": 34.38,
+   "d": -4.033,
+   "heading_vs_track_deg": -12.86,
+   "v": 0.0,
+   "mode": "brake",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 24,
+   "path_end_sd": [
+    41.14,
+    -4.46
+   ]
+  },
+  {
+   "t": 51.2,
+   "s": 34.38,
+   "d": -4.033,
+   "heading_vs_track_deg": -12.86,
+   "v": 0.0,
+   "mode": "brake",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 24,
+   "path_end_sd": [
+    41.14,
+    -4.46
+   ]
+  }
+ ],
+ "end": {
+  "s": 34.38,
+  "d": -4.033,
+  "heading_vs_track_deg": -12.86,
+  "max_corner_d": 5.016,
+  "remaining_to_goal": 5.73
+ }
+}
