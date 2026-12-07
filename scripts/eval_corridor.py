@@ -291,6 +291,7 @@ def run_env(workers: int) -> dict:
 
 def run_one(job: tuple) -> dict:
     _one_thread()
+    from dataclasses import replace as _replace0
     from gfsem.sim.closed_loop import run_episode
     from gfsem.sim.config import LidarConfig, SimConfig
     name, seed, level = job[:3]
@@ -302,6 +303,7 @@ def run_one(job: tuple) -> dict:
     beams = job[8] if len(job) > 8 else "default"
     odometry = job[9] if len(job) > 9 else "additive"     # old-style job tuples = simulator v1
     maploc = job[10] if len(job) > 10 else "odom"         # job tuples without it = map quantities through odometry (v1 / v2)
+    coast_decel = job[11] if len(job) > 11 else None      # course v2 sensitivity: coast deceleration override [m/s^2]
     noise = level
     if beams == "emx":                                   # EMX beam pattern (0.08 deg) on the level's noise
         from dataclasses import replace as _rpn
@@ -323,6 +325,9 @@ def run_one(job: tuple) -> dict:
         P.rc = _rp(P.rc, track_width=_SCFG[0].track_width if _SCFG[0] is not None else 12.0)
     if hasattr(P, "lidar"):
         P.lidar = LidarConfig.with_mount(mount)          # GoalFlow's visibility guard uses the run's mount
+        if v2:
+            from gfsem.sim.course_v2 import V2Config
+            P.lidar = _replace0(P.lidar, max_range=V2Config().lidar_max_range)
     gf = name.startswith("goalflow")
     from dataclasses import replace as _replace
     from gfsem.sim.config import ControllerConfig, JunoSpeedConfig, SceneConfig
@@ -345,8 +350,9 @@ def run_one(job: tuple) -> dict:
         if v2:                                           # course v2: handovers, receding goal, camera edges
             from gfsem.sim.course_v2 import run_episode_v2
             from gfsem.sim.sem import SemConfig
+            jc = JunoSpeedConfig() if coast_decel is None else JunoSpeedConfig(d_coast=float(coast_decel))
             simcfg = SimConfig(lidar=LidarConfig.with_mount(mount),
-                               control=ControllerConfig(speed_mode="juno_bangbang"), scene=scfg)
+                               control=ControllerConfig(speed_mode="juno_bangbang", juno=jc), scene=scfg)
             r, sem_m = run_episode_v2(scene, P, noise, simcfg, SemConfig(slow_mode=slow_mode), record=gf,
                                       odometry=odometry, maploc=maploc)
         elif preset:                                     # slow_not_stop + Juno dynamics + stop line + 30 s stall limit
@@ -449,24 +455,38 @@ def summarise(rows: list[dict], out: Path, seeds: list[int], levels: list[str], 
                 f"| {np.percentile([r['peak_lat_acc'] for r in rs], 95):.2f} "
                 f"| {np.mean([r['time'] for r in succ]) if succ else float('nan'):.1f} |")
     if (_PRESET[0] or "").startswith("sem_course_v2"):
-        L.append("\n## Course v2 (DEVIATIONS \"COURSE V2 FINAL SPEC\"): **speed band under review (Art. 238)**\n")
+        L.append("\n## Course v2 (DEVIATIONS \"COURSE V2 FINAL SPEC\" and \"COURSE V2 DECISIONS\")\n")
         L.append("Success = no collision / exit, both handovers, stop within 3.5 m before the stop line. Composite score: "
-                 "collision -100, exit -50, stalled / timeout / stop_miss -20, success +1. Feasible scenes.\n")
+                 "collision -100, exit -50, stalled / timeout / stop_miss -20, success +1. Road mode 12 km/h; coasting from the "
+                 "first pin within 40 m of the front bumper; planning handover at 11 m from the front bumper. Feasible "
+                 "scenes.\n")
         L.append("| planner | noise | stop_miss | entry handover | exit handover | hand-backs / run | stop ok | "
-                 "front to first pin at entry, median [m] | camera age mean / max [s] | score mean |")
-        L.append("|---|---|---|---|---|---|---|---|---|---|")
+                 "front bumper to first pin at coast start / at handover, median [m] | speed at handover, median (p10-p90) "
+                 "[km/h] | above 8 km/h at handover | speed at first pin, median [km/h] | above 8 km/h at first pin | "
+                 "camera age mean / max [s] | score mean |")
+        L.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+
+        def fin(rs, k):
+            return [r[k] for r in rs if isinstance(r.get(k), (int, float)) and np.isfinite(r[k])]
+
+        def med(x):
+            return f"{np.median(x):.1f}" if x else "-"
         for name in LABELS:
             for lvl in levels:
                 f = [r for r in by.get((name, lvl), []) if r["feasible"]]
                 if not f or "entry_handover" not in f[0]:
                     continue
-                ep = [r["entry_pin_dist"] for r in f if isinstance(r["entry_pin_dist"], (int, float)) and np.isfinite(r["entry_pin_dist"])]
-                am = [r["cam_age_mean"] for r in f if np.isfinite(r["cam_age_mean"])]
-                ax = [r["cam_age_max"] for r in f if np.isfinite(r["cam_age_max"])]
+                ve, vp = fin(f, "v_entry_kmh"), fin(f, "v_first_pin_kmh")
+                am, ax = fin(f, "cam_age_mean"), fin(f, "cam_age_max")
+                fe = [r for r in f if r["entry_handover"]]
+                fp = [r for r in f if isinstance(r.get("v_first_pin_kmh"), float) and np.isfinite(r["v_first_pin_kmh"])]
                 L.append(f"| {LABELS[name]} | {lvl} | {pct([r['outcome'] == 'stop_miss' for r in f])} "
                          f"| {pct([r['entry_handover'] for r in f])} | {pct([r['exit_handover'] for r in f])} "
                          f"| {np.mean([r['hand_backs'] for r in f]):.2f} | {pct([r['stop_ok'] for r in f])} "
-                         f"| {np.median(ep) if ep else float('nan'):.2f} "
+                         f"| {med(fin(f, 'coast_pin_dist'))} / {med(fin(f, 'entry_pin_dist'))} "
+                         f"| {med(ve)} ({np.percentile(ve, 10) if ve else float('nan'):.1f}-"
+                         f"{np.percentile(ve, 90) if ve else float('nan'):.1f}) "
+                         f"| {pct([r['entry_above_8'] for r in fe])} | {med(vp)} | {pct([r['first_pin_above_8'] for r in fp])} "
                          f"| {np.mean(am) if am else float('nan'):.3f} / {np.max(ax) if ax else float('nan'):.3f} "
                          f"| {np.mean([r['score'] for r in f]):.2f} |")
     # planning time
@@ -532,6 +552,8 @@ def main():
     ap.add_argument("--l3", action="store_true", help="run 'observed' as config (b): stub fix + approved L3 set")
     ap.add_argument("--mount", default="front_axle", help="LiDAR mount preset (gfsem.sim.config.LIDAR_MOUNTS)")
     ap.add_argument("--spawn-speed", type=float, default=None, help="spawn and initial target speed (default: scene)")
+    ap.add_argument("--coast-decel", type=float, default=None,
+                    help="course v2 only: coast deceleration override [m/s^2] (sensitivity; default JunoSpeedConfig 0.1)")
     ap.add_argument("--scene-preset", default=None, choices=(None, "sem_course_w12", "sem_course_w14", "sem_course_v2_w12",
                                                              "sem_course_v2_w14"),
                     help="competition scenes + slow_not_stop + stop line + 30 s stall limit (sim/sem.py)")
@@ -561,7 +583,7 @@ def main():
     for name in a.planners.split(","):
         for lvl in (["L0"] if name in PRIVILEGED else levels):
             jobs += [(name, s, lvl, a.mount, a.speed_mode, a.spawn_speed, a.scene_preset, a.slow_mode, a.beams,
-                      a.odometry, a.maploc) for s in seeds]
+                      a.odometry, a.maploc) + ((a.coast_decel,) if a.coast_decel is not None else ()) for s in seeds]
     a.out.mkdir(parents=True, exist_ok=True)
     # one run per output folder (house rule): refuse if a live process holds the lock; replace a stale one
     import os

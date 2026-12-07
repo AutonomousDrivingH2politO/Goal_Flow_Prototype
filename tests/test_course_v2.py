@@ -78,7 +78,7 @@ def test_scene_ranges_and_determinism(scenes):
         assert v2.sector[0] <= e["sector"] <= v2.sector[1]
         assert v2.road[0] <= e["road"] <= v2.road[1]
         assert abs(e["entry_d"]) <= 0.7 and abs(math.degrees(e["entry_psi"])) <= 5.0 + 1e-9
-        assert 1.67 <= e["entry_v"] <= 2.22
+        assert 11.0 / 3.6 <= e["entry_v"] <= 13.0 / 3.6                 # road-mode band (decision 7)
         s0, s1 = sc.s_field
         assert abs(s0 - e["approach"]) < 1e-9 and abs(s1 - s0 - e["sector"]) < 1e-9
         assert abs(sc.s_stop - s1 - e["road"]) < 1e-9
@@ -117,21 +117,23 @@ def test_receding_goal(scenes):
 def test_camera_constants():
     cam = CameraConfig()
     assert abs(cam.x - (BASE_LINK_X + 1.1)) < 1e-12 and abs(cam.x - 2.30) < 1e-12 and cam.h == 1.0
-    assert abs(math.degrees(math.atan(640 / cam.fx)) - 55.0) < 1e-9
+    left = math.degrees(math.atan(cam.cx / cam.fx))
+    right = math.degrees(math.atan((cam.width_px - cam.cx) / cam.fx))
+    assert abs(left - 49.4) < 0.1 and abs(right - 51.0) < 0.1 and abs(left + right - 100.4) < 0.1   # decision 4
 
 
 def test_project_ground_exact_and_error_growth():
     cam = CameraConfig()
-    P = np.c_[np.linspace(4.5, 15, 22), np.full(22, 6.0)]                 # inside the view from x 4.2 m
+    P = np.c_[np.linspace(5.5, 15, 20), np.full(20, 6.0)]                 # left edge in view from x 5.1 m
     g, ok = project_ground(P, cam, 0.0, 0.0, None)
     assert ok.all() and np.allclose(g, P, atol=1e-9)
     # a pitch error moves the recovered point by ~x^2 (range) -> lateral shift grows with x
     g2, _ = project_ground(P, cam, math.radians(0.3), 0.0, None)
     err = np.abs(g2[:, 0] - P[:, 0])
-    assert np.all(np.diff(err) > 0) and abs((err[-1] / err[0]) / (15.0 / 4.5) ** 2 - 1.0) < 0.1     # ~ x^2
+    assert np.all(np.diff(err) > 0) and abs((err[-1] / err[0]) / (15.0 / 5.5) ** 2 - 1.0) < 0.1     # ~ x^2
     # outside the 110 deg field of view: not imaged
-    _, ok = project_ground(np.array([[2.0, 6.0]]), cam, 0.0, 0.0, None)
-    assert not ok[0]
+    _, ok = project_ground(np.array([[4.9, 6.0], [5.3, 6.0], [4.8, -6.0], [5.0, -6.0]]), cam, 0.0, 0.0, None)
+    assert ok.tolist() == [False, True, False, True]                       # 49.4 deg left, 51.0 deg right
 
 
 def test_camera_l0_exact_fov_range_occlusion(scenes):
@@ -146,7 +148,8 @@ def test_camera_l0_exact_fov_range_occlusion(scenes):
     rel = pts - np.array([cam.x, cam.y])
     r = np.hypot(*rel.T)
     assert (r >= cam.r_min - 1e-6).all() and (r <= cam.r_max + 1e-6).all()
-    assert (np.abs(np.degrees(np.arctan2(rel[:, 1], rel[:, 0]))) <= 55.0 + 1e-6).all()
+    ang = np.degrees(np.arctan2(rel[:, 1], rel[:, 0]))
+    assert (ang <= 49.42).all() and (ang >= -51.02).all()
     # a pin between the camera and the left edge hides the line behind it
     sc2 = generate_v2_scene(800001, PRESET)
     sc2.centres = np.array(from_frame(np.array([[cam.x + 4.0, 4.6]]), p)).reshape(1, 2)
@@ -233,16 +236,19 @@ def test_zed_odometry_levels():
 # ------------------------------------------------------------------------------------------------ handovers
 def test_handover_state_machine():
     v2 = V2Config()
-    hm = HandoverMonitor(v2, -0.6375)
+    FX = 2.2375                                                                # front bumper (ego x)
+    hm = HandoverMonitor(v2, -0.6375, FX)
     b = np.zeros(3)
-    assert hm.update(np.array([[6.0, 0.5]]), b, "road") == "road"          # seen once: not yet
-    assert hm.update(np.array([[5.8, 0.5]]), b, "road") == "obstacle"      # same pin, 2nd scan: entry
-    hm2 = HandoverMonitor(v2, -0.6375)
-    assert hm2.update(np.array([[6.0, 0.5]]), b, "road") == "road"
-    assert hm2.update(np.array([[6.0, -3.0]]), b, "road") == "road"        # a different spot: no entry (debounce)
-    assert hm2.update(np.array([[9.5, 0.0]]), b, "road") == "road"        # beyond 8 m: ignored
+    assert hm.update(np.array([[FX + 10.0, 0.5]]), b, "road") == "road"       # 10 m from the bumper, once: not yet
+    assert hm.update(np.array([[FX + 9.8, 0.5]]), b, "road") == "obstacle"    # same pin, 2nd scan: entry
+    hm2 = HandoverMonitor(v2, -0.6375, FX)
+    assert hm2.update(np.array([[FX + 6.0, 0.5]]), b, "road") == "road"
+    assert hm2.update(np.array([[FX + 6.0, -3.0]]), b, "road") == "road"      # a different spot: no entry (debounce)
+    assert hm2.update(np.array([[FX + 11.5, 0.0]]), b, "road") == "road"      # beyond 11 m from the bumper
+    assert hm2.update(np.array([[FX + 11.5, 0.0]]), b, "road") == "road"      # ... even on 2 scans
+    assert hm2.coast                                                           # but within 40 m on 2 scans: coasting
     # exit: pins remembered until the car is past them; 5 clear scans needed
-    hm3 = HandoverMonitor(v2, -0.6375)
+    hm3 = HandoverMonitor(v2, -0.6375, FX)
     hm3.update(np.array([[4.0, 1.0]]), b, "road")
     hm3.update(np.array([[4.0, 1.0]]), b, "road")
     x = 0.0
@@ -253,9 +259,41 @@ def test_handover_state_machine():
     first = out.index("road")
     # the pin (world x 4.0) is behind the rear bumper once x > 4.64 -> scan 10 (x 5.0) is the first clear one
     assert first == 9 + v2.exit_scans - 1
-    # hand-back: a confirmed pin ahead again
     assert hm3.update(np.array([[5.0, 0.0]]), np.array([x, 0, 0]), "road") == "road"
-    assert hm3.update(np.array([[4.8, 0.0]]), np.array([x + 0.2, 0, 0]), "road") == "obstacle"
+    assert hm3.update(np.array([[4.8, 0.0]]), np.array([x + 0.2, 0, 0]), "road") == "obstacle"   # hand-back
+
+
+def test_coast_trigger_range():
+    v2 = V2Config()
+    FX = 2.2375
+    for d, want in ((39.5, True), (40.5, False)):
+        hm = HandoverMonitor(v2, -0.6375, FX)
+        hm.update(np.array([[FX + d, 0.0]]), np.zeros(3), "road")
+        assert not hm.coast                                                    # one scan never triggers
+        hm.update(np.array([[FX + d, 0.0]]), np.zeros(3), "road")
+        assert hm.coast == want
+
+
+def test_road_speed_modes_never_brake():
+    from gfsem.sim.config import JunoSpeedConfig
+    from gfsem.sim.course_v2 import RoadSpeed
+    from gfsem.sim.sem import SemConfig
+    jc = JunoSpeedConfig()
+    sp = RoadSpeed(jc, SemConfig(), 0.05, (11 / 3.6, 13 / 3.6))
+    v = 1.0
+    for _ in range(400):                                                       # accelerate into the road band
+        v = sp.target(v, "road")
+        assert not sp.braking
+    assert 10.5 / 3.6 <= v <= 13.5 / 3.6
+    v0 = v
+    for _ in range(200):                                                       # 10 s coasting
+        v = sp.target(v, "coast")
+        assert not sp.braking and sp.cmd is None
+    assert abs((v0 - v) - jc.d_coast * 10.0) < 0.05 + jc.a_open * jc.valve_delay
+
+
+def test_lidar_range_course_v2():
+    assert V2Config().lidar_max_range >= 45.0
 
 
 # ------------------------------------------------------------------------------------------------ end to end

@@ -155,7 +155,11 @@ class V2Config:
     p_edge_markers: float = 0.3
     curvature: CurvatureConfig = CurvatureConfig()
     # modes and handovers
-    handover_range: float = 8.0
+    handover_range: float = 8.0           # exit handover: no pin ahead within this distance of the ego origin
+    entry_range: float = 11.0             # planning handover: first pin within this distance of the FRONT BUMPER (Can)
+    coast_range: float = 40.0             # road mode starts coasting: pin within this distance of the front bumper (Can)
+    road_band_kmh: tuple[float, float] = (11.0, 13.0)   # road mode 12 km/h, valve band +-1 km/h (assumption)
+    lidar_max_range: float = 45.0         # course v2 LiDAR range (v1: 40 m); a pin 40 m from the bumper is ~41.2 m away
     entry_scans: int = 2
     exit_scans: int = 5
     memory_merge: float = 0.5
@@ -184,8 +188,7 @@ def generate_v2_scene(seed: int, preset: str, v2: V2Config = V2Config(), sem: Se
     d0 = float(np.clip(r5.normal(0, v2.entry_lat_sigma), -v2.entry_lat_clip, v2.entry_lat_clip))
     psi0 = math.radians(float(np.clip(r5.normal(0, v2.entry_yaw_sigma_deg), -v2.entry_yaw_clip_deg,
                                       v2.entry_yaw_clip_deg)))
-    jc_lo, jc_hi = 1.67, 2.22                                         # nominal band 6-8 km/h (JunoSpeedConfig)
-    v0 = float(r5.uniform(jc_lo, jc_hi))
+    v0 = float(r5.uniform(*v2.road_band_kmh)) / 3.6                   # rolling entry at road-mode speed (11-13 km/h)
     s0, s1 = A, A + L
     s_stop = s1 + R
     Sk, Kk = curvature_profile(r5, -v2.track_back, s1, s_stop + v2.after_stop, v2.curvature)
@@ -252,7 +255,11 @@ class CameraConfig:
     x: float = BASE_LINK_X + 1.1          # ego x of the camera (base_link + 1.1 m) = 2.30 m
     y: float = 0.0
     h: float = 1.0                        # above the ground (base_link at ground + 1.0 m)
-    hfov_deg: float = 110.0               # 2.1 mm lens (Can)
+    # AD-SEM rectified HD720 intrinsics (Can, 2026-12-07 decision 4): 100.4 deg horizontal (49.4 left / 51.0 right)
+    fx: float = 532.655
+    fy: float = 532.595
+    cx: float = 621.155
+    cy: float = 349.68
     width_px: int = 1280
     height_px: int = 720
     r_min: float = 2.0                    # reliable 2-12 m, degraded 12-15 m (Can)
@@ -271,14 +278,6 @@ class CameraConfig:
     fps: tuple[float, float] = (24.0, 27.0)   # real frame rate (Can)
     every: int = 3                        # segmentation on every 3rd frame -> ~8.5 Hz
     latency: float = 0.06                 # inference (assumption until measured on the Orin)
-
-    @property
-    def fx(self) -> float:
-        return (self.width_px / 2) / math.tan(math.radians(self.hfov_deg) / 2)
-
-    @property
-    def fy(self) -> float:
-        return self.fx
 
 
 def _rot(pitch: float, roll: float) -> np.ndarray:
@@ -300,7 +299,7 @@ def project_ground(P: np.ndarray, cam: CameraConfig, pitch: float, roll: float, 
     Xs = np.where(ok, X, 1.0)
     u = -cam.fx * vc[:, 1] / Xs                              # px right of the centre
     w = -cam.fy * vc[:, 2] / Xs                              # px below the centre
-    ok &= (np.abs(u) <= cam.width_px / 2) & (w > 0) & (w <= cam.height_px / 2)
+    ok &= (u >= -cam.cx) & (u <= cam.width_px - cam.cx) & (w > 0) & (w <= cam.height_px - cam.cy)
     if px_noise is not None:
         u = u + px_noise[:, 0]
         w = w + px_noise[:, 1]
@@ -402,49 +401,59 @@ class CameraEdges:
 
 # ----------------------------------------------------------------------------------------------------------- handover
 class HandoverMonitor:
-    """Road mode <-> obstacle planner (spec 4). Pins = bollard-class clusters of the LiDAR scan inside the track (map pose).
-    A pin counts once it is seen within ``handover_range`` at the same place (``memory_merge``, odometry frame) on
-    ``entry_scans`` consecutive scans (the debounce: a single-scan clutter cluster never takes control); confirmed pins
-    are remembered in the odometry frame. Entry / hand-back: a confirmed pin ahead (ego x > 0) within the range. Exit:
-    for ``exit_scans`` consecutive scans no raw pin ahead within the range in the current scan, no remembered pin ahead
-    within the range, and every remembered pin behind the rear bumper."""
+    """Road mode <-> obstacle planner (spec 4 + decisions 2, 6, 7). Pins = pin-class clusters of the LiDAR scan inside the
+    track (map pose), tracked in the odometry frame: a detection matches last scan's within ``memory_merge``.
+    - Coast trigger: a pin within ``coast_range`` of the front bumper at the same place on ``entry_scans`` consecutive
+      scans (sticky until the planning handover).
+    - Entry / hand-back: a pin ahead within ``entry_range`` of the FRONT BUMPER at the same place on ``entry_scans``
+      consecutive scans (a single-scan clutter cluster never takes control). Such pins are remembered.
+    - Exit: for ``exit_scans`` consecutive scans no raw pin ahead within ``handover_range`` of the ego origin, no
+      remembered pin ahead within it, and every remembered pin behind the rear bumper."""
 
-    def __init__(self, v2: V2Config, rear_x: float):
-        self.v2, self.rear_x = v2, rear_x
+    def __init__(self, v2: V2Config, rear_x: float, front_x: float):
+        self.v2, self.rear_x, self.front_x = v2, rear_x, front_x
         self.mem = np.zeros((0, 2))
-        self.cand = []                                  # (world xy, consecutive count) seen on the previous scan
+        self.cand = []                                  # (world xy, consecutive scans within coast range, within entry range)
         self.n_clear = 0
+        self.coast = False
 
-    def _near(self, P: np.ndarray) -> np.ndarray:
-        return np.hypot(P[:, 0], P[:, 1]) <= self.v2.handover_range if len(P) else np.zeros(0, bool)
+    def _ahead_near(self, P: np.ndarray) -> np.ndarray:
+        if not len(P):
+            return np.zeros(0, bool)
+        return (P[:, 0] > 0) & (np.hypot(P[:, 0], P[:, 1]) <= self.v2.handover_range)
 
     def update(self, pins_ego: np.ndarray, belief: np.ndarray, mode: str) -> str:
         v2 = self.v2
         P = np.asarray(pins_ego, float).reshape(-1, 2)
-        near = self._near(P)
-        W = from_frame(P[near], belief) if near.any() else np.zeros((0, 2))
-        new, confirmed = [], []
-        for w in W:
-            n = 1
-            for (c, cnt) in self.cand:
+        db = np.hypot(P[:, 0] - self.front_x, P[:, 1]) if len(P) else np.zeros(0)       # distance from the front bumper
+        keep = db <= v2.coast_range
+        W = from_frame(P[keep], belief) if keep.any() else np.zeros((0, 2))
+        new, entry_pins = [], []
+        for w, d, p in zip(W, db[keep], P[keep]):
+            n40 = 1
+            n11 = 1 if d <= v2.entry_range else 0
+            for (c, c40, c11) in self.cand:
                 if math.hypot(*(c - w)) < v2.memory_merge:
-                    n = max(n, cnt + 1)
-            new.append((w, n))
-            if n >= v2.entry_scans:
-                confirmed.append(w)
+                    n40 = max(n40, c40 + 1)
+                    if d <= v2.entry_range:
+                        n11 = max(n11, c11 + 1)
+            new.append((w, n40, n11))
+            if n40 >= v2.entry_scans:
+                self.coast = True
+            if n11 >= v2.entry_scans and p[0] > 0:
+                entry_pins.append(w)
         self.cand = new
-        for w in confirmed:
+        for w in entry_pins:
             if not len(self.mem) or np.hypot(*(self.mem - w).T).min() >= v2.memory_merge:
                 self.mem = np.vstack([self.mem, w])
         if mode == "road":
-            C = to_frame(np.asarray(confirmed), belief) if confirmed else np.zeros((0, 2))
-            if len(C) and bool((C[:, 0] > 0).any()):
+            if entry_pins:
                 self.n_clear = 0
                 return "obstacle"
             return "road"
         mem_e = to_frame(self.mem, belief) if len(self.mem) else np.zeros((0, 2))
-        raw_ahead = bool((near & (P[:, 0] > 0)).any()) if len(P) else False
-        mem_ahead = bool((self._near(mem_e) & (mem_e[:, 0] > 0)).any()) if len(mem_e) else False
+        raw_ahead = bool(self._ahead_near(P).any())
+        mem_ahead = bool(self._ahead_near(mem_e).any())
         past = (not len(mem_e)) or bool((mem_e[:, 0] < self.rear_x).all())
         self.n_clear = self.n_clear + 1 if (not raw_ahead and not mem_ahead and past) else 0
         if self.n_clear >= v2.exit_scans:
@@ -468,6 +477,40 @@ def _pins_in_track(obs, track, map_pose, ccfg, scfg):
     return np.zeros((0, 2)), circ
 
 
+class RoadSpeed(JunoPolicySpeed):
+    """Juno's valve bang-bang with course v2's road modes (decision 7): "road" = the 11-13 km/h valve band (12 km/h);
+    "coast" = drive cut, valve closed, no brake (coast deceleration ``d_coast``). The obstacle planner's modes
+    ("nominal", "slow", "brake") are unchanged."""
+
+    def __init__(self, jc, sem, dt, road_band_ms):
+        super().__init__(jc, sem, dt)
+        self.road = road_band_ms
+
+    def target(self, v: float, mode: str) -> float:
+        if mode not in ("road", "coast"):
+            return super().target(v, mode)
+        c = self.c
+        if mode == "road":
+            lo, hi = self.road
+            if v >= hi:
+                self.want_open = False
+            elif v <= lo:
+                self.want_open = True
+        else:
+            self.want_open = False
+        self.cmd = None
+        self.valve.append(self.want_open)
+        valve_on = self.valve.pop(0)
+        if self.brk is None:
+            d_on = 0.0
+        else:
+            self.brk.append(0.0)
+            d_on = self.brk.pop(0)
+        self.braking = d_on > 0
+        a = -d_on if d_on > 0 else (c.a_open if valve_on else -c.d_coast)
+        return max(0.0, v + a * self.dt)
+
+
 SCORE = {"collision": -100, "exit": -50, "stalled": -20, "timeout": -20, "stop_miss": -20, "success": 1}
 
 
@@ -482,6 +525,7 @@ def run_episode_v2(scene: Scene, planner, noise: NoiseLevel | str = "L0", cfg: S
     from ..planners.corridor import CorridorConfig
     from .closed_loop import EpisodeResult, poses_from_frame, side_signature
     cfg = cfg or SimConfig()
+    cfg = replace(cfg, lidar=replace(cfg.lidar, max_range=v2.lidar_max_range))     # decision 8: 45 m on course v2
     noise = NOISE_LEVELS[noise] if isinstance(noise, str) else noise
     veh, ctl, track, jc = cfg.vehicle, cfg.control, scene.track, cfg.control.juno
     seed = scene.seed if noise_seed is None else noise_seed
@@ -491,14 +535,14 @@ def run_episode_v2(scene: Scene, planner, noise: NoiseLevel | str = "L0", cfg: S
     planner.reset()
     ccfg = CorridorConfig()
     scfg = v2_scene_config(scene.preset, v2=v2)
-    spd = JunoPolicySpeed(jc, sem, ctl.dt)
+    spd = RoadSpeed(jc, sem, ctl.dt, (v2.road_band_kmh[0] / 3.6, v2.road_band_kmh[1] / 3.6))
     e = scene.v2
     p0 = track.pose(0.0, e["entry_d"], e["entry_psi"])
     st = VehicleState(p0[0], p0[1], p0[2], e["entry_v"], 0.0)              # rolling entry
     odo = Odometry(odometry, noise, rng_drift)
     mloc = MapLoc(maploc, noise, track, np.random.default_rng([seed, 3]), sigma=maploc_sigma)
     x_rng = veh.body_x
-    hand = HandoverMonitor(v2, x_rng[0])
+    hand = HandoverMonitor(v2, x_rng[0], x_rng[1])
     h = track.width / 2
 
     def centre_path(belief_, map_pose_):                   # road mode: centreline ahead, placed through the map pose
@@ -521,7 +565,7 @@ def run_episode_v2(scene: Scene, planner, noise: NoiseLevel | str = "L0", cfg: S
     idx = 0
     s_obs = track.frenet(scene.centres)[0] if scene.n else np.zeros(0)
     ctrl = "road"                                           # who drives: road follower or the obstacle planner
-    mode = "nominal"
+    mode = "road"
     plan_ok = True
     outcome, t = "timeout", 0.0
     min_clr = np.inf
@@ -534,7 +578,9 @@ def run_episode_v2(scene: Scene, planner, noise: NoiseLevel | str = "L0", cfg: S
              collision_mode="", final_cause="", final_detail="", entry_handover=False, entry_s=float("nan"),
              entry_t=float("nan"), entry_pin_dist=float("nan"), exit_handover=False, exit_s=float("nan"),
              exit_t=float("nan"), hand_backs=0, ctrl_at_end="", cam_age_mean=float("nan"), cam_age_max=float("nan"),
-             cam_updates=0, course_len=round(course_len, 2), sector=list(map(float, scene.s_field)),
+             cam_updates=0, coast_s=float("nan"), coast_t=float("nan"), coast_pin_dist=float("nan"),
+             v_entry_kmh=float("nan"), v_first_pin_kmh=float("nan"), entry_above_8=False, first_pin_above_8=False,
+             d_coast=jc.d_coast, course_len=round(course_len, 2), sector=list(map(float, scene.s_field)),
              entry_d=e["entry_d"], entry_psi_deg=math.degrees(e["entry_psi"]), entry_v=e["entry_v"], score=0)
     ages = []
     stationary = 0.0
@@ -565,8 +611,12 @@ def run_episode_v2(scene: Scene, planner, noise: NoiseLevel | str = "L0", cfg: S
                 ages.append(age)
             obs.goal_line = receding_goal(track, map_pose if mloc.bounded else belief, v2).astype(np.float32)
             pins, circ_scan = _pins_in_track(obs, track, map_pose, ccfg, scfg)
+            was_coast = hand.coast
             new_ctrl = hand.update(pins, belief, ctrl)
             s_true = float(np.asarray(track.frenet(true_pose[:2])[0]))
+            if hand.coast and not was_coast:
+                m["coast_s"], m["coast_t"] = round(s_true, 2), round(t, 2)
+                m["coast_pin_dist"] = round(pins_first_s - (s_true + x_rng[1]), 2) if scene.n else float("nan")
             if new_ctrl != ctrl:
                 if new_ctrl == "obstacle":
                     if not m["entry_handover"]:
@@ -574,6 +624,8 @@ def run_episode_v2(scene: Scene, planner, noise: NoiseLevel | str = "L0", cfg: S
                         m["entry_s"], m["entry_t"] = round(s_true, 2), round(t, 2)
                         front = s_true + x_rng[1]
                         m["entry_pin_dist"] = round(pins_first_s - front, 2) if scene.n else float("nan")
+                        m["v_entry_kmh"] = round(3.6 * st.v, 2)
+                        m["entry_above_8"] = bool(3.6 * st.v > 8.0)
                         planner.reset()
                     else:
                         m["hand_backs"] += 1
@@ -632,7 +684,12 @@ def run_episode_v2(scene: Scene, planner, noise: NoiseLevel | str = "L0", cfg: S
                     stop_brake = d_to <= d_line + 0.2
                 elif stop_state == "hold":
                     stop_brake = True
-            new_mode = "brake" if (emergency or stop_brake) else ("nominal" if plan_ok else "slow")
+            if emergency or stop_brake:
+                new_mode = "brake"
+            elif ctrl == "road":
+                new_mode = "coast" if (hand.coast and not m["entry_handover"]) else "road"
+            else:
+                new_mode = "nominal" if plan_ok else "slow"
             if new_mode == "brake" and mode != "brake":
                 m["emergency_brakes" if emergency else "stopline_brakes"] += 1
             if new_mode != mode:
@@ -684,6 +741,9 @@ def run_episode_v2(scene: Scene, planner, noise: NoiseLevel | str = "L0", cfg: S
             peak_jerk = max(peak_jerk, abs(lat - lat_prev) / ctl.dt)
         lat_prev = lat
         front_t = float(np.asarray(track.frenet(from_frame(np.array([[x_rng[1], 0.0]]), pose))[0]).reshape(-1)[0])
+        if scene.n and not np.isfinite(m["v_first_pin_kmh"]) and front_t >= pins_first_s:
+            m["v_first_pin_kmh"] = round(3.6 * st.v, 2)
+            m["first_pin_above_8"] = bool(3.6 * st.v > 8.0)
         if stop_state == "approach" and front_t > scene.s_stop:
             m["stop_pos"] = round(front_t - scene.s_stop, 3)
             outcome = "stop_miss"                             # crossed the line without a valid stop

@@ -2316,6 +2316,47 @@ choice; no run).** Code: `src/gfsem/sim/course_v2.py`; tests `tests/test_course_
   only when set; `lidar.scan(road_edges=False)` skips the LiDAR edges (default True); `Scene` gets optional `course`,
   `preset`, `v2`; `BASE_LINK_X` in `sim/config.py`; `eval_corridor.py --scene-preset sem_course_v2_w12 / _w14`.
 
+**COURSE V2 DECISIONS (Can, 2026-12-07 evening; written before any course v2 run; supersede the final spec and the
+implementation notes where they differ).**
+1. *Curvature:* the proposed range is adopted as an **assumption** (approach and sector straight with p 0.5, else R
+   100-300 m; after the sector down to R 30 m). It is replaced by the real profile once Can has the track coordinates
+   from the SEM Data & Telemetry Portal (Art. 240).
+2. *Planning handover (road mode -> obstacle planner):* measured from the **front bumper**: the first pin detected within
+   **11 m of the front bumper** on two consecutive scans at the same place (0.5 m, odometry frame). Hand-back uses the
+   same rule. The exit handover is unchanged (no pin ahead within 8 m of the ego origin, raw scan and memory, 5 scans,
+   all remembered pins behind the rear bumper); the handover memory holds the pins confirmed by the 11 m rule.
+3. *Camera height* 1.00 m (AD-SEM transform, base_link at the ground + 1.0 m) until Can measures it. **Conflict noted:**
+   `configs/vehicle.yaml` gives 1.25 m (SVO2 headers, 2026-11-18).
+4. *Camera FOV: the rectified intrinsics* (AD-SEM HD720: fx 532.655, fy 532.595, cx 621.155, cy 349.68), i.e. 100.4 deg
+   horizontal (49.4 deg left, 51.0 deg right of the axis), 34.8 deg below the axis; not 110 deg.
+5. *stop_miss = -20* in the composite score.
+6. *Judgment calls kept, labelled:* (i) the two-scan same-place confirmation for handovers (a single clutter cluster
+   never takes control); (ii) camera noise zero at L0 and constant (spec values) at L1-L4 (and EMX / zed levels).
+7. *Speed (Can: last year Juno drove the road at ~12 km/h and slowed to 6-8 km/h for the obstacles; Art. 238 is met).*
+   The "speed band under review" label is dropped.
+   - **Road mode: 12 km/h**, Juno's valve bang-bang in an 11-13 km/h band (+-1 km/h as the 6-8 km/h band around 7;
+     assumption). The rolling entry speed is drawn in the same band. 12-15 km/h only as a later sensitivity check.
+   - **Slow-down by coasting, no braking:** when the first pin is detected within **40 m of the front bumper** on two
+     consecutive scans (same place), road mode cuts the drive and coasts (existing coast model, 0.1 m/s^2; assumption
+     until Can measures Juno's coast-down) until the planning handover. In the obstacle planner the speed policy is
+     unchanged (nominal band 6-8 km/h by the valve, i.e. coasting down from above; light braking only in its slow mode
+     when uncertain; emergency brake).
+   - **Expected consequence (stated before the runs):** coasting from 12 to 8 km/h at 0.1 m/s^2 takes ~31 m, and the
+     pins are 15-20 m + the sector away at the spawn, so the obstacle planner will usually start above 8 km/h. Reported,
+     not hidden: speed at the planning handover and at the first pin (front bumper reaching the first pin's arc
+     position) per episode, and the share above 8 km/h.
+   - After the exit handover road mode accelerates back to 12 km/h with Juno's valve model; the stop at the stop line is
+     road mode's (full brake from 12 km/h, as on the car's road-centre mode).
+   - **Sensitivity:** coast deceleration 0.05 m/s^2 on (a), w12 (`--coast-decel 0.05`).
+8. *LiDAR range:* the simulator's max range was **40 m** for every run so far (EMX rated 200 m at 10% reflectivity). A
+   pin 40 m from the front bumper is ~41.2 m from the roof sensor, so **course v2 uses 45 m** (`V2Config.lidar_max_range`;
+   course v1 keeps 40 m). Checked: at L2 the first pin is clustered as a pin in 20 of 20 scans at 40, 30 and 11 m from the
+   bumper.
+9. *Runs (Can's go):* course v2 classical baselines (a), (a)+filter, (c) at w12 and w14, dev seeds 800000-800499 x
+   L0-L4, simulator v3 (`--odometry rigid --maploc bounded`), roof mount, EMX beams, juno_bangbang, light-brake slow
+   mode; one at a time; then the coast sensitivity; per-config report (success, composite score, collisions, stalls,
+   exits per level, handover and speed statistics). Then the GoalFlow course v2 training plan is drafted, not run.
+
 **QUEUED (colleague's CARLA seed 9005, Can 2026-12-07; memory work; diagnostic first, needs Can's go to run).**
 Footprint-only side circles: filter circles beside or behind the front edge of the footprint (circle centre at ego x
 <= body front 2.2375 m) constrain each candidate only through its swept footprint along the candidate (poses after the
