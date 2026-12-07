@@ -1805,6 +1805,71 @@ used for any pre-registered decision. Runs after the v3 GoalFlow reference (step
   pin dead ahead -> the car never stops; it keeps driving at >= 4 km/h on the largest-clearance candidate, and the
   outcome (pass or collision) is reported.
 
+**STEP 5 (final plan, Can 2026-12-07; written before any code; supersedes the "No standing still" entry and its
+REVISION / addendum above, 2cf1b1e / 2aa87b3): never-stop GoalFlow + handover + composite score + decision-scan
+logging.** Simulator only, exploratory; nothing is adopted into any planner variant without Can's go. Runs after steps
+1-4 of the v3 plan.
+*Real-car context (Can):* on Juno, GoalFlow drives only the obstacle sector; after it, control switches to the
+TwinLiteNet road-centre mode, which does the stop at the stop line. The engine can't run below 4 km/h; a safety driver
+is on board. In the simulator GoalFlow is deliberately allowed to crash, to collect failure data.
+- *Never-stop rule.* Before the handover the car never brakes to a standstill. If no candidate passes the safety
+  filter it drives the least-bad candidate at the minimum speed of 4 km/h:
+  - least-bad = the largest observed clearance to the filter circles (box to circle surface along the executed path),
+    among candidates not crossing the observed edge (densified edge points, margin 0 m);
+  - if every candidate crosses the observed edge: the largest-clearance candidate overall;
+  - ties go to the current score.
+
+  No emergency floor, and the simulator's emergency check is off before the handover. This is a **simulator-only**
+  choice for collecting crash data. On the car the hard safety filter and the emergency stop stay, and any never-stop
+  behaviour on the car needs Can's explicit go.
+- *Handover.* GoalFlow drives until both hold:
+  - no bollard-class circle is ahead within 8 m (current scan and near-field memory, ego x > 0) for 5 consecutive scans;
+  - the car is past the last remembered pin (every remembered pin at ego x < 0).
+
+  Then a road-centre follower takes over: pure pursuit on the track centreline placed through the v3 map-localisation
+  pose, under the current speed policy (`slow_not_stop` bands), stopping within the 3.5 m stop-line window (the existing
+  stop-line behaviour; the follower brakes for the stop line only). Hand back to GoalFlow if a bollard-class circle
+  reappears ahead within 8 m. Values fixed now; they are assumptions until tuned on the car.
+- *Success* for the step-5 variants = the full task: obstacle sector without collision or exit, handover, stop within
+  3.5 m, goal reached. That makes it comparable with the references.
+- *Composite run score* (fixed, never tunable): collision -100, exit -50, stall (30 s rule) -20, success +1; any other
+  outcome (e.g. timeout) 0. Reported next to success from now on. The stall term can't trigger for the never-stop
+  variants before the handover, but it still applies to the references.
+- *Variants* (flags `nostall`, `handover`, default off; existing variants unchanged):
+  - `goalflow_juno_fast_nostall` (`goalflow_juno_nostall` if the equivalence gate failed);
+  - `observed_stubfix_filter_nostall` = (a)+filter with the same never-stop rule (applied to (a)'s single path: rejected
+    by the filter -> driven at 4 km/h anyway, unless it crosses the observed edge and the previous accepted path does
+    not) and the same handover.
+- *Tests (before any run).*
+  1. Flags off: identical to the base variants on the 216 recorded scans and a few recorded episodes.
+  2. A scripted phantom circle makes the filter reject everything: the car creeps at 4 km/h and passes once the
+     phantom clears.
+  3. A scripted course with a pin occluded until 6 m: no premature handover (memory / hand-back covers it).
+  4. A clean sector: the handover fires once and the follower stops within 3.5 m.
+- *Runs.* Dev seeds 800000-800499 x L0-L4, w12 and w14, both variants, simulator v3, setting E for GoalFlow.
+- *Logging.*
+  - Per episode: handover position, distance past the last true pin, premature handovers (a true pin still ahead
+    within 8 m at handover), hand-backs, and any collision or exit after the handover (attributed to the follower).
+  - Decision scans (every scan before the handover): the candidate set (executed paths) and per-candidate observed
+    features: clearance to circles and to the observed edge, curvature, goal score, progress, chosen or not. True
+    clearances are logged for diagnostics only. The chosen candidate gets an outcome label within the next 3 s of
+    driving: collision / exit / fine. Stored per run as npz, git-ignored, with a committed schema note.
+- *Report* vs the v3 references on the same seeds, per level:
+  - success, composite score, collisions, exits, stalls; McNemar per level;
+  - every collision replayed with its cause: creep decision or not, which circle and pin, true vs observed clearance;
+  - reference false-alarm stalls that became successes, and truly-blocked stalls that became collisions or exits;
+  - handover statistics; failure-labelled scans by type and level.
+- *Supervision* (steps 5, 5b, 6):
+  - a read-only Sonnet monitor subagent checks every ~15 min during runs (progress vs ETA, log errors, dead workers,
+    CPU idle >= 5%, RAM, anomalies);
+  - a fresh read-only Sonnet verifier recomputes the headline numbers from the raw files and checks compliance with
+    this entry before the report; a mismatch blocks the report.
+  - Both get the project rules: simulator only, never actuate the car, public repo, test seeds never used.
+- *Queued after step 5 (each gets its own DEVIATIONS entry before code):*
+  - 5b: an offline failure-risk critic on the step-5 decision scans (observed inputs only, split by seed).
+  - 6: Optuna weight tuning on the composite score, with **tuning seeds 920000-920199 and confirmation seeds
+    930000-930199 (new ranges)**; test seeds untouched; dev seeds reserved for slot comparisons.
+
 **Local data housekeeping (Can, 2026-12-05; nothing in R1-R12 or the Kaggle training reads these folders).**
 - `data/sim` (old generic-track data, 3.3 GB) is archived as `sim.zip` (2.3 GB) in a private Google Drive folder;
   SHA-256 `e958d8b44ed87f2d3119cf28747844444edf2b6972181b67eaf00c95629051d5`, stored in `data/sim_archive.sha256`.
