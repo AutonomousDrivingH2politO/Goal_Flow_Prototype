@@ -1748,6 +1748,43 @@ believed poses.
 - *Training data:* GoalFlow's BEV goal line (raster channel 5) and its ego vector come from the map pose. The next
   training-data generation must use v3 explicitly (`--odometry rigid --maploc bounded`).
 
+**"No standing still" variants (Can, 2026-12-07; exploratory, simulator only; written before any code).** Reported, not
+used for any pre-registered decision. Runs after the v3 GoalFlow reference (step 5 of the v3 plan).
+- *Rule.* Apart from the mandatory stop at the stop line (unchanged: target the stop, hold 1.0 s, resume), the car may
+  not stand still by choice. If no candidate passes the safety filter, the planner does not brake. It returns the
+  *least-bad* candidate at the slow speed (4 km/h, as `slow_not_stop`; the simulator treats it as slow mode):
+  - the candidate with the largest observed clearance to the filter circles (box-to-circle-surface distance along the
+    executed path, as the filter measures it);
+  - among candidates that do not cross the observed edge (densified edge points, margin 0 m);
+  - ties go to the current score.
+- *Emergency floor (fixed).*
+  - The planner brakes if the least-bad candidate's observed clearance is < 0.05 m, or if no candidate avoids the
+    observed edge.
+  - The simulator's emergency check (followed path vs observed circles inside the stopping distance at the current
+    speed, `SemConfig.margin` = 0.12 m for every other planner) uses 0.05 m for these variants, so a creep path is not
+    braked by the 0.12 m check it was chosen to undercut.
+  - After an emergency brake the car resumes creeping as soon as a candidate clears the floor (every scan re-decides).
+- *Unchanged.* The 30 s stationary rule. Collisions end the episode as before.
+- *Variants.* Planner flag `nostall`, default off; existing variants unchanged.
+  - `goalflow_juno_fast_nostall` = goalflow_juno_fast + nostall: the least-bad choice is over GoalFlow's 126 candidates.
+  - `observed_stubfix_filter_nostall` = (a)+filter + nostall. (a) yields one path, so the rule applies to it: if the
+    filter rejects (a)'s path, the car drives it at 4 km/h if its observed clearance is >= 0.05 m and it does not
+    cross the observed edge, else brakes. When (a) itself finds no path, slow_not_stop already keeps following the last
+    accepted plan at 4 km/h, now with the 0.05 m emergency check.
+- *Tests (before any run).*
+  1. Flag off is identical to the base variants: GoalFlow on the 216 recorded scans, (a)+filter on a few recorded
+     episodes.
+  2. Scripted phantom: the filter rejects every candidate because of a phantom circle; the car creeps and passes once
+     the phantom clears.
+  3. Scripted real pin dead ahead: the emergency floor brakes, no collision.
+- *Runs (exploratory).*
+  - Dev seeds 800000-800499 x L0-L4, w12 and w14, simulator v3, both variants, setting E for GoalFlow.
+  - Compared with the v3 references on the same seeds: success, collisions, stalls and exits per level, McNemar per
+    level (variant vs reference).
+  - Every collision replayed with its cause: creep decision or not, which circle and pin, true vs observed clearance.
+  - How many of the reference's false-alarm stalls become successes, and how many truly-blocked stalls become
+    collisions or exits.
+
 **Local data housekeeping (Can, 2026-12-05; nothing in R1-R12 or the Kaggle training reads these folders).**
 - `data/sim` (old generic-track data, 3.3 GB) is archived as `sim.zip` (2.3 GB) in a private Google Drive folder;
   SHA-256 `e958d8b44ed87f2d3119cf28747844444edf2b6972181b67eaf00c95629051d5`, stored in `data/sim_archive.sha256`.
