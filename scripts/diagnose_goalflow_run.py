@@ -166,17 +166,19 @@ def main():
     ap.add_argument("--render", type=int, default=3)
     ap.add_argument("--all-exits", action="store_true", help="replay every exit (renders still only the rule's picks)")
     ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--base", default="reports/lidar_demo/sem_course/baselines", help="opponent (a) baseline folder root (v3 runs: baselines_v3)")
     a = ap.parse_args()
+    base = Path(a.base)
     run = sorted(ROOT.glob(f"{a.run}_*"))[0]
     out = run / "diagnostic"
     out.mkdir(exist_ok=True)
     R = list(csv.DictReader(open(run / "results.csv")))
     preset = R[0]["scene_preset"]
-    A = {(r["seed"], r["noise"]): r for r in csv.DictReader(open(BASE / f"{preset}_a" / "results.csv"))}
+    A = {(r["seed"], r["noise"]): r for r in csv.DictReader(open(base / f"{preset}_a" / "results.csv"))}
     feas = [r for r in R if r["feasible"] == "True"]
     md = [f"# {run.name}: stalls and track exits (diagnostic, existing rows)\n",
           f"Feasible scenes: {len({r['seed'] for r in feas})} of {len({r['seed'] for r in R})}. Opponent rows: "
-          f"`{BASE.name}/{preset}_a/results.csv` (same seeds; they predate final_cause and the held-path clearance, so "
+          f"`{base.name}/{preset}_a/results.csv` (same seeds; they predate final_cause and the held-path clearance, so "
           "for (a) only outcomes and fail_cause exist). Planning latency is not modelled in the closed loop.\n",
           "## (1) Stalls on feasible scenes\n",
           "False alarm = held path clear of the true pins (stall_followed_true_clearance >= 0.12 m); truly blocked = "
