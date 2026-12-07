@@ -1784,6 +1784,24 @@ used for any pre-registered decision. Runs after the v3 GoalFlow reference (step
   - Every collision replayed with its cause: creep decision or not, which circle and pin, true vs observed clearance.
   - How many of the reference's false-alarm stalls become successes, and how many truly-blocked stalls become
     collisions or exits.
+- *REVISION (Can, 2026-12-07, before any code; replaces "Emergency floor" and the stop-line clause above).* Inside the
+  course (before the goal line) the car never brakes to a standstill. It only lowers its speed to 4 km/h. Reasons (Can):
+  Juno's safety driver stops the car in real time if a crash is imminent, so the planner needs no emergency stop; and
+  Juno has a combustion engine that chokes below 4 km/h, so 4 km/h is the floor, not an arbitrary value. Therefore, for
+  these variants:
+  - no emergency floor and no planner brake: when no candidate passes the filter, the least-bad candidate is driven at
+    4 km/h whatever its clearance (largest observed clearance among candidates not crossing the observed edge; if every
+    candidate crosses the observed edge, the largest-clearance candidate overall; ties go to the current score);
+  - the simulator's emergency check is off and speed never goes below 4 km/h before the goal line (light braking down
+    to 4 km/h as in slow_not_stop is allowed; braking to a standstill is not);
+  - no stop at the stop line (the car passes it at its current speed, at least 4 km/h);
+  - stopping after the goal line is allowed (unchanged);
+  - a contact with a pin is a collision and ends the episode (it stands for a safety-driver intervention); the 30 s
+    stationary rule can no longer trigger.
+
+  Tests 1 (flag off identical) and 2 (phantom: the car creeps and passes) unchanged. Test 3 becomes: a scripted real
+  pin dead ahead -> the car never stops; it keeps driving at >= 4 km/h on the largest-clearance candidate, and the
+  outcome (pass or collision) is reported.
 
 **Local data housekeeping (Can, 2026-12-05; nothing in R1-R12 or the Kaggle training reads these folders).**
 - `data/sim` (old generic-track data, 3.3 GB) is archived as `sim.zip` (2.3 GB) in a private Google Drive folder;
