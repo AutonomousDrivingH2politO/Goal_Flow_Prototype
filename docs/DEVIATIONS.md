@@ -2028,14 +2028,15 @@ real competition:
   - Art. 242: the safety driver may stop the car manually after the rear crosses the finish line.
 - **Chapter II track map (Art. 240).** The "Obstacle Avoidance" zone lies on the final straight in sector 3; the finish
   line is at the end of that straight. A rough estimate, scaling the drawn lap to 1.30 km (+-50%): the zone is
-  ~80-120 m long and ends ~60-90 m before the finish line. The map does not show the stop line.
+  ~80-120 m long and ends ~60-90 m before the finish line (the marked zone, not the pinned stretch; see 2 below). The map
+  does not show the stop line.
 - **Not specified anywhere:** the number of pins, the length of the obstacle area (beyond the map), the track width, and
   the stop line's position.
 - **Consequences for this draft.**
   1. A finish line spanning the track does exist, after the obstacle zone, but not right after the pins. A receding goal
      inside the zone is still the right planner input; the episode ends at the stop line or the finish.
-  2. The obstacle zone may be longer than 25-30 m (the map suggests ~100 m). Sector length and pin count are an open
-     question for Can; this draft keeps 25-30 m and 8-12 pins as estimates, with a longer-sector option.
+  2. **Sector length decided (Can, 2026-12-07, final): the pinned stretch is 25-30 m with 8-12 pins.** The ~100 m
+     "Obstacle Avoidance" box on the map is not the pinned stretch.
   3. Never standing still except at the stop line is a rule (Art. 240), not only a simulator choice. On the car the
      safety filter and the emergency stop stay (Can).
   4. **Time limit vs Juno's speed band:** 1.30 km in 8 min needs >= 9.75 km/h on average. Juno's 6-8 km/h band would
@@ -2046,8 +2047,8 @@ real competition:
 - **Layout.** On the car: about 2/3 normal road (road-centre mode), then the obstacle sector, then about 50 m of road to
   the stop line. In the simulator:
   - an approach of 15-20 m (uniform) before the first pin, driven by the road-centre follower;
-  - the obstacle sector: length uniform 25-30 m, today's pin density (8-12 per 25 m, scaled with the length: 8-12 at
-    25 m up to 10-14 at 30 m) and today's placement rules (rows / scatter / wall, door rule, edge keep-out, oracle
+  - the obstacle sector (final, Can): length uniform 25-30 m, 8-12 pins (uniform, not scaled with the length), and
+    today's placement rules (rows / scatter / wall, door rule, edge keep-out, oracle
     feasibility);
   - then 30-70 m (uniform) of road to the stop line, with the stop sign (post + board as today).
   - The track continues 10 m past the stop line. Curvature: today's track model (straight or constant curvature)
