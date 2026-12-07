@@ -1957,13 +1957,42 @@ real competition:
   - The follower is pure pursuit on the track centreline placed through the v3 map pose. It drives under the speed
     policy to the stop line and stops within 3.5 m: target 1.0 m before the line, hold 1.0 s. The episode ends after
     the hold.
-- **Edges.**
-  - Default observation model "camera": painted white lines detected from 1-12 m ahead, field of view +-35 deg,
-    lateral noise sigma 0.05 m growing linearly to 0.15 m at 12 m, and dropouts (each 1 m edge segment missing with
-    p = 0.1 per scan, plus a whole side missing with p = 0.02 per scan).
-  - The LiDAR doesn't see paint.
-  - Option: cone edge markers in a fraction of scenes (default 30%), placed as today and visible to the LiDAR.
-  - All values are estimates until checked against the car's camera pipeline.
+- **Edges: camera model from Juno's ZED 2i** (Can, 2026-12-07; AD-SEM `dev` as described by Can at 03c7bf8; intrinsics
+  and mount checked read-only on the local AD-SEM `origin/dev` 287ffca). Painted white lines are seen by the camera
+  only; the LiDAR doesn't see paint.
+  - *Sensor.* ZED 2i left camera, HD720 1280 x 720, 30 fps grab; fx 532.655, fy 532.595, cx 621.155, cy 349.68
+    (distortion ignored: rectified image). The edge is the boundary of the TwinLiteNet+ road mask projected to the
+    ground by a flat-ground homography (the BEV), as AD-SEM's road-centre pipeline does.
+  - *Mount.* 1.1 m ahead of base_link, 1.0 m above the ground, no rotation (pitch 0). The simulator maps base_link to its
+    vehicle reference point; to be checked against the car (rear axle vs body origin).
+  - *Field of view (derived).* Horizontal 49.4 deg left / 51.0 deg right of the axis; vertical 34.8 deg below the axis.
+    - The ground is visible from 1.44 m ahead of the camera (2.54 m ahead of base_link).
+    - An edge at |y| m enters the image at camera x >= |y| / tan(49.4 deg) = 0.86 |y|. With the car centred: 5.2 m on
+      w12, 6.0 m on w14.
+    - So **the edges beside the car and up to ~5-6 m ahead are out of view**. The planners need edge memory (as
+      today's `edge_memory`), or the map.
+  - *Range.* Detections from the near limit to 12 m ahead of the camera. The BEV is calibrated at 7.5 m and 10 m
+    (`bev_matrix.npz` rows `y_7_5`, `y_10`); beyond 10 m it is extrapolated. Depth max 20 m is irrelevant for paint.
+  - *Noise (derived, per detected edge point).*
+    - Boundary pixel noise sigma 2 px (estimate) gives:
+      - along-range error 2 x^2 / (fy h): 0.09 m at 5 m, 0.21 m at 7.5 m, 0.38 m at 10 m;
+      - lateral error 2 x / fx: 0.02 / 0.03 / 0.04 m.
+    - Attitude: the flat-ground homography assumes pitch 0 and roll 0. A per-frame pitch error delta (vibration, braking
+      squat, road slope) scales the projected distance by about (1 + x delta / h), so a lateral edge at y shifts by
+      about y x delta / h. With a 0.5 deg pitch error: 0.26 m at x 5 m, 0.39 m at 7.5 m, 0.52 m at 10 m for y = 6 m.
+      Model it as a per-frame pitch sigma 0.3 deg and roll sigma 0.3 deg plus a per-episode bias sigma 0.2 deg
+      (estimates; Juno's attitude spread unmeasured). It is applied as a real re-projection of the true line points, so
+      the error grows with x^2 as on the car.
+  - *Occlusion.* A pin between the camera and the line hides the line behind it (a ray test from the camera to each
+    line point against the pin circles, 0.225 m).
+  - *Dropouts (estimates).* Each 1 m line segment missing with p = 0.1 per frame (worn paint, glare), and a whole side
+    missing with p = 0.02 per frame (segmentation failure).
+  - *Rate and latency (estimates, to be measured on the Orin).* Segmentation at 10 Hz (the scan rate), 0.1 s latency.
+  - *Option:* cone edge markers (Art. 406e / 408b-c, "where the white line is not clear", and at track exits) in 30% of
+    scenes, placed as today and visible to the LiDAR and as cones.
+  - The camera's depth also sees the pins (AD-SEM's Nav2 costmap uses the ZED point cloud: obstacle height 0.8-1.5 m,
+    range 0.5-15 m, ~5 Hz). It is not modelled: pins stay LiDAR-only, as today, unless Can wants camera depth as a
+    second obstacle source.
 - **Success** = the obstacle sector without collision or exit, both handovers, and a stop within 3.5 m of the stop
   line. Composite score as in step 5 (collision -100, exit -50, stall -20, success +1). The 30 s stationary rule
   applies; the time limit scales with the length (120 s + 2 s per metre over 45 m).
@@ -1982,6 +2011,7 @@ real competition:
   check.
 - **GoalFlow:**
   - Raster channel 5 (goal) becomes the receding segment. The edge channels come from the camera model.
+  - The edge channels then show only the camera's view (from ~5-6 m ahead) plus memory.
   - The ego vector: speed and steer are unchanged; any goal-relative entry is recomputed from the receding goal.
   - The training data must be regenerated: teacher on course v2, v3 errors, receding goal, camera edges, rolling entry.
     Course v1 checkpoints are out of distribution on course v2 (different goal channel), so a course v2 comparison
