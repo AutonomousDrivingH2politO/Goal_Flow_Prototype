@@ -1963,8 +1963,17 @@ real competition:
   - *Sensor.* ZED 2i left camera, HD720 1280 x 720, 30 fps grab; fx 532.655, fy 532.595, cx 621.155, cy 349.68
     (distortion ignored: rectified image). The edge is the boundary of the TwinLiteNet+ road mask projected to the
     ground by a flat-ground homography (the BEV), as AD-SEM's road-centre pipeline does.
-  - *Mount.* 1.1 m ahead of base_link, 1.0 m above the ground, no rotation (pitch 0). The simulator maps base_link to its
-    vehicle reference point; to be checked against the car (rear axle vs body origin).
+  - *Mount.* `base_link -> zed_camera_link` = (+1.1, 0, +1.0) m, no rotation (pitch 0). **Where base_link is on Juno**
+    (Can, 2026-12-07): to the left of the car, about 0.4 m from the front axle. The simulator's reference is the rear
+    axle (wheelbase 1.60 m; front overhang 0.64 m assumed, not measured).
+    - If base_link is 0.4 m *behind* the front axle: base_link x = 1.20 m and the camera x = 2.30 m from the rear
+      axle, about 0.06 m ahead of the assumed front bumper (2.24 m). If 0.4 m *ahead*: camera x = 3.10 m, 0.86 m past
+      the bumper, implausible. The draft assumes behind: **camera at x = 2.30 m from the rear axle**.
+    - The camera shares base_link's lateral offset (y = 0 in the transform), so it sits **left of the centreline by
+      base_link's offset** (value open). Height 1.0 m above base_link: base_link's height (ground or axle) is open.
+    - The derived numbers below assume the camera height above the ground h = 1.0 m and lateral offset 0. A left offset
+      e shifts the visible-edge distances: the left edge enters view (|y| - e) x 0.86 earlier, the right edge
+      (|y| + e) x 0.86 later.
   - *Field of view (derived).* Horizontal 49.4 deg left / 51.0 deg right of the axis; vertical 34.8 deg below the axis.
     - The ground is visible from 1.44 m ahead of the camera (2.54 m ahead of base_link).
     - An edge at |y| m enters the image at camera x >= |y| / tan(49.4 deg) = 0.86 |y|. With the car centred: 5.2 m on
