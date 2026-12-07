@@ -33,3 +33,23 @@ stop_miss causes: no exit handover 0, stop outside 3.5 m 0, crossed without stop
   58-73%.
 - Stalls 2.9-4.6% per level (course v1 (a): 4-5% stalls incl. the post-stop ones).
 
+### sem_course_v2_w14_a (2500 episodes)
+
+| level | feasible | success % | collision % | exit % | stalled+timeout % | stop_miss % | score mean | course v1 success % (v3) | speed at handover median [km/h] | > 8 km/h at handover % | speed at first pin median [km/h] | > 8 km/h at first pin % | exit handover % | hand-backs / run |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| L0 | 478 | 95.8 | 0.0 | 0.0 | 4.2 | 0.0 | 0.12 | 99.2 | 10.8 | 99.0 | 8.6 | 72.9 | 96.2 | 0.08 |
+| L1 | 478 | 96.7 | 0.0 | 0.0 | 3.1 | 0.2 | 0.30 | 99.4 | 10.8 | 99.0 | 8.4 | 61.9 | 97.1 | 0.09 |
+| L2 | 478 | 95.8 | 0.2 | 0.2 | 3.8 | 0.0 | -0.11 | 100.0 | 10.8 | 99.0 | 8.4 | 59.9 | 96.2 | 0.11 |
+| L3 | 478 | 93.1 | 0.0 | 0.2 | 3.8 | 2.9 | -0.51 | 99.6 | 10.8 | 99.0 | 8.4 | 64.1 | 96.4 | 0.18 |
+| L4 | 478 | 85.1 | 0.0 | 0.0 | 5.9 | 9.0 | -2.12 | 99.4 | 10.8 | 99.0 | 8.5 | 65.4 | 94.4 | 0.35 |
+
+All levels (feasible, 2390): success 2230, collision 1, exit 2, stalled 99, timeout 0, stop_miss 58; score mean -0.46. No-route scenes: 110 of 110 stopped without contact, 0 collisions.
+Collisions / exits (level, seed, speed mode, controller at the end): L2 800131  obstacle; L2 800313 nominal obstacle; L3 800473  obstacle.
+stop_miss causes: no exit handover 0, stop outside 3.5 m 0, crossed without stop 58.
+
+- **Success 95.8 / 96.7 / 95.8 / 93.1 / 85.1 %**; 1 collision and 2 exits in 2,390 feasible episodes; no-route 110 of 110
+  stopped without contact. The run was interrupted at 1974/2500 (client teardown ~21:30) and resumed from rows.jsonl.
+- Same pattern as w12: the L3-L4 drop is the stop line (58 stop_miss, all crossed without a stop, median 0.05 m).
+- Speed at the planning handover median 10.8 km/h, above 8 km/h in 99.0%; at the first pin 8.4-8.6 km/h, above 8 km/h in
+  60-73%.
+
