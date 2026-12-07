@@ -202,3 +202,71 @@ v2: `reports/lidar_demo/sem_course/baselines_v2/sem_course_w12_c` {'rigid+odom':
 
 (c) w12 on v3: 99.1% (v1 98.3, v2 95.1), no collision. vs v1: L4 better (10 / 23, p = 0.035). vs (a) on v3: equal except
 L4, where (a) is better (10 / 0, p = 0.002; (c) stalls more, 30 vs 20).
+
+### (c) w14: v1 vs v3
+
+v1: `reports/lidar_demo/sem_course/baselines/sem_course_w14_c` {'additive+odom': 2500}; v3: `reports/lidar_demo/sem_course/baselines_v3/sem_course_w14_c` {'rigid+bounded': 2500}.
+
+| level | v1: success % (feasible) | v3: success % | v1 coll / stall / exit | v3 coll / stall / exit | McNemar b (v1 only) / c (v3 only), p |
+|---|---|---|---|---|---|
+| L0 | 99.0 (473/478) | 99.0 (473/478) | 0 / 25 / 2 | 0 / 25 / 2 | 0 / 0, p = 1 |
+| L1 | 98.1 (469/478) | 99.4 (475/478) | 0 / 30 / 1 | 0 / 23 / 2 | 3 / 9, p = 0.146 |
+| L2 | 99.4 (475/478) | 99.6 (476/478) | 0 / 24 / 1 | 0 / 23 / 1 | 2 / 3, p = 1 |
+| L3 | 98.3 (470/478) | 99.0 (473/478) | 0 / 28 / 2 | 0 / 22 / 5 | 5 / 8, p = 0.581 |
+| L4 | 96.2 (460/478) | 98.3 (470/478) | 0 / 35 / 5 | 1 / 26 / 3 | 8 / 18, p = 0.0755 |
+| all | 98.2 | 99.0 | 0 / 142 / 11 | 1 / 119 / 13 | |
+
+### (c) w14: v2 vs v3
+
+v2: `reports/lidar_demo/sem_course/baselines_v2/sem_course_w14_c` {'rigid+odom': 2500}; v3: `reports/lidar_demo/sem_course/baselines_v3/sem_course_w14_c` {'rigid+bounded': 2500}.
+
+| level | v2: success % (feasible) | v3: success % | v2 coll / stall / exit | v3 coll / stall / exit | McNemar b (v2 only) / c (v3 only), p |
+|---|---|---|---|---|---|
+| L0 | 99.0 (473/478) | 99.0 (473/478) | 0 / 25 / 2 | 0 / 25 / 2 | 0 / 0, p = 1 |
+| L1 | 98.5 (471/478) | 99.4 (475/478) | 0 / 23 / 6 | 0 / 23 / 2 | 1 / 5, p = 0.219 |
+| L2 | 97.5 (466/478) | 99.6 (476/478) | 0 / 24 / 10 | 0 / 23 / 1 | 1 / 11, p = 0.00635 |
+| L3 | 93.7 (448/478) | 99.0 (473/478) | 0 / 24 / 28 | 0 / 22 / 5 | 4 / 29, p = 1.09e-05 |
+| L4 | 87.0 (416/478) | 98.3 (470/478) | 1 / 25 / 58 | 1 / 26 / 3 | 6 / 60, p = 2.73e-12 |
+| all | 95.1 | 99.0 | 1 / 121 / 104 | 1 / 119 / 13 | |
+
+### w14 on v3: (a) vs (c)
+
+(a): `reports/lidar_demo/sem_course/baselines_v3/sem_course_w14_a` {'rigid+bounded': 2500}; (c): `reports/lidar_demo/sem_course/baselines_v3/sem_course_w14_c` {'rigid+bounded': 2500}.
+
+| level | (a): success % (feasible) | (c): success % | (a) coll / stall / exit | (c) coll / stall / exit | McNemar b ((a) only) / c ((c) only), p |
+|---|---|---|---|---|---|
+| L0 | 99.2 (474/478) | 99.0 (473/478) | 0 / 23 / 3 | 0 / 25 / 2 | 2 / 1, p = 1 |
+| L1 | 99.4 (475/478) | 99.4 (475/478) | 0 / 24 / 1 | 0 / 23 / 2 | 1 / 1, p = 1 |
+| L2 | 100.0 (478/478) | 99.6 (476/478) | 0 / 22 / 0 | 0 / 23 / 1 | 2 / 0, p = 0.5 |
+| L3 | 99.6 (476/478) | 99.0 (473/478) | 1 / 22 / 1 | 0 / 22 / 5 | 5 / 2, p = 0.453 |
+| L4 | 99.4 (475/478) | 98.3 (470/478) | 1 / 23 / 1 | 1 / 26 / 3 | 8 / 3, p = 0.227 |
+| all | 99.5 | 99.0 | 2 / 114 / 6 | 1 / 119 / 13 | |
+
+(c) w14 on v3: 99.0% (v1 98.2, v2 95.1). vs v1: no level differs (L4 8 / 18, p = 0.08). vs (a) on v3: no level differs.
+
+#### (c) w14 v3 collision: L4 seed 800083 (`diagnostic/collision_800083_L4_w14_c.json`)
+
+- **What happened:** collision at 22.45 s, min clearance -0.003 m. A side swipe of a pin on the left, 0.76 m ahead and
+  0.81 m left of the ego at the last scan, in the second half of the sector (the stop line is at 25.4 m, the pin at
+  about 35 m).
+- **Why:** the pin was last in the scan's clusters 17 scans (1.7 s) before impact. The followed plan passed its centre at
+  0.77 m and passed the filter.
+- **Belief error at the last scan: 2.83 m, -13.3 deg.** That is large; rigid L4 odometry after about 35 m (v3 bounds
+  only the map localisation, not odometry). The pin was out of sight for its last 1.7 s, so a drift-displaced memory
+  is the likely cause, as for 800016 on v2; not proven.
+- **Same seed:** success on v1, exit on v2.
+
+### Step 1 summary (course v1, simulator v3; success % on feasible scenes, collisions / stalls / exits over 2500 episodes)
+
+| config | v1 | v2 | v3 | v3 L4 | v3 coll / stall / exit |
+|---|---|---|---|---|---|
+| (a) w12 | 99.5 | 95.8 | 99.6 | 99.6 | 1 / 101 / 13 |
+| (a) w14 | 99.3 | 96.2 | 99.5 | 99.4 | 2 / 114 / 6 |
+| (a)+filter w12 | 98.0 | 94.9 | 98.8 | 97.9 | 0 / 125 / 11 |
+| (a)+filter w14 | 98.5 | 94.9 | 98.5 | 97.3 | 0 / 138 / 7 |
+| (c) w12 | 98.3 | 95.1 | 99.1 | 97.5 | 0 / 120 / 10 |
+| (c) w14 | 98.2 | 95.1 | 99.0 | 98.3 | 1 / 119 / 13 |
+
+v3 restores v1-level success everywhere (no level of any config is significantly worse than v1, three are better at
+L4), and removes the v2 drift exits (91-104 per config on v2 -> 6-13). Collisions: 4 in 15000 episodes, all side swipes
+of a pin out of the scan (blind zone); (a)+filter has none.
