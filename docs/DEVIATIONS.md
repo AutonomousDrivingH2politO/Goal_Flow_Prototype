@@ -1870,6 +1870,65 @@ is on board. In the simulator GoalFlow is deliberately allowed to crash, to coll
   - 6: Optuna weight tuning on the composite score, with **tuning seeds 920000-920199 and confirmation seeds
     930000-930199 (new ranges)**; test seeds untouched; dev seeds reserved for slot comparisons.
 
+**SELECTION STUDY (Can, 2026-12-07; step 3 of the v3 plan; rule and set-A list written before running).** A read-only,
+offline study of likelihood-based path selection. No planner change, no closed-loop run, no change to goalflow_juno or
+the v3 work. `scripts/selection_study.py` implements the variants as overrides next to the real `GoalFlow.plan` call
+(like the latency test) and runs at nice 19 with 5 workers.
+- **The scans are recorded simulator-v1 scans** (course v1; R1 / R2 / R7: additive odometry, map through odometry).
+  - Each episode is replayed with its run's exact settings (`diagnose_goalflow_run.replay`) and must reproduce its row
+    (outcome, time, replans); a replay that doesn't is excluded and counted.
+  - At each selected scan the variants are computed after the real call, from the same seed
+    (`seed * 1_000_003 + k`). The torch CPU and MPS random states are saved and restored around them, so the episode is
+    unchanged.
+  - Check on every scan: the recomputed samples equal the planner's, and S0 (circle mask) equals the planner's choice.
+- **Variants** (the same 126 samples per scan, M = 128, goal_K = 3, Mk = 42; the same per-scan seed):
+  - S0: the current score: -l1 minmax(goal distance) + l2 minmax(progress) + l4 minmax(goal score) + edge critic
+    (l1 1, l2 0.5, l4 1, edge_w as run).
+  - S1: raw goal log-probability of the candidate's own goal (log_softmax(dis) + logsigmoid(dac), not normalised);
+    within a goal group, ties go to the smaller endpoint-to-goal distance. No edge critic, no progress.
+  - S2: S1 + lambda log(sample density in the goal group). Gaussian kernel over the executed paths; distance = mean
+    point distance; bandwidth = median pairwise distance in the group; lambda = 1.
+  - S3: S2 + l2 minmax(progress), l2 = 0.5.
+  - G2: S2 with distinct goals: diverse_goals without the goal_floor cut (up to 3 goals >= goal_sep 1.5 m apart, best
+    first), 42 samples per goal, new samples drawn from the same per-scan seed.
+- **Masks**, applied before ranking; no survivor = brake (counted):
+  - (i) circle filter (the planner's circles, margin 0.12 m);
+  - (ii) circle filter + observed-edge hard check (the footprint along the executed path must not contain a densified
+    observed edge point, margin 0 m).
+- **Scan sets.**
+  - A: 500 plan scans from R1 successful feasible episodes. 20 episodes per level, drawn at random with rng seed
+    20261208, x 5 random "plan"-trigger scan indices each (list below).
+  - B: the 32 class (ii) exits of R1 + R2 + R7 (14 / 7 / 11), at the decision scan (the last plan call).
+  - C: the 65 real-pin stalls of R1 (fit_diag group `stall_real_pin`): the last 10 plan scans before the first brake of
+    the stall's terminal brake run. One stall ends on plan calls; for it the last brake run before those is used.
+- **Teacher reference.** The privileged lattice teacher (as the training data), planned from the true state at that scan
+  and tracked by pure pursuit. It is resampled at the 16 distance stations over 12 m, the training targets'
+  definition, in the ego frame. ADE = mean distance between the chosen executed path and the teacher's, over the 16
+  stations. If the teacher brakes, there is no ADE (counted).
+- **Metrics** per variant x mask x set:
+  - share of scans where the choice differs from S0 (same mask);
+  - ADE to the teacher (median, p90);
+  - true min clearance to the nearest true pin (p5, median; box to circle along the densified chosen path);
+  - chosen path crosses the TRUE edge (count; footprint corners beyond the half-width) and the observed edge (count);
+  - raw path curvature-feasible (share);
+  - brake rate;
+  - G2: distinct goals per scan, before vs after.
+- **Pre-registered rule.** A variant (per mask, against S0 with the same mask) qualifies for a pilot only if, on set A:
+  - median ADE is not worse than S0;
+  - p5 true-pin clearance is not lower than S0 by more than 0.02 m;
+  - the brake rate rises by at most 1 percentage point;
+  - AND on set B it has fewer chosen paths crossing the true edge than S0.
+
+  Among qualifiers, the lowest set-A median ADE is picked; ties go S1 < S2 < S3 < G2, then mask (i) < (ii). All variants
+  are reported. Output: `goalflow_eval/SELECTION_STUDY.md` (tables per set, a paragraph per variant),
+  `SELECTION_STUDY.json`, and 3 set-B contact sheets where S0 and the selected variant differ.
+- **Set-A scan list** (R1 = seed 0 B_best w12; "seed: plan-call indices", 0-based over the episode's plan calls):
+  - L0: 800036: 53 73 148 174 198; 800067: 12 64 70 135 151; 800072: 40 44 110 138 156; 800081: 60 87 142 167 229; 800135: 33 64 116 167 197; 800147: 17 106 132 162 203; 800189: 26 100 171 215 220; 800190: 2 9 21 26 85; 800195: 24 130 179 219 244; 800196: 35 58 68 129 185; 800220: 92 118 187 189 226; 800251: 6 44 55 61 62; 800314: 36 83 86 98 198; 800331: 104 115 162 204 215; 800348: 24 91 97 108 196; 800375: 25 103 162 176 177; 800431: 38 108 122 156 227; 800442: 2 63 65 102 185; 800447: 10 13 16 88 112; 800493: 41 56 115 143 208.
+  - L1: 800003: 5 173 199 204 235; 800008: 67 122 190 210 215; 800023: 73 98 121 131 216; 800025: 70 81 87 149 220; 800044: 17 29 56 137 199; 800196: 24 67 94 187 216; 800238: 56 80 156 180 183; 800240: 74 143 164 184 191; 800246: 81 141 146 152 187; 800255: 9 56 65 180 221; 800283: 21 23 58 224 227; 800313: 92 109 159 217 218; 800320: 40 59 154 162 173; 800333: 53 88 131 174 183; 800335: 9 41 49 165 194; 800352: 74 77 122 137 177; 800354: 123 159 172 177 227; 800356: 102 120 132 136 240; 800452: 1 30 39 111 175; 800495: 32 49 112 180 200.
+  - L2: 800009: 18 55 75 156 171; 800033: 88 90 162 184 192; 800048: 13 25 91 97 185; 800070: 28 82 100 134 213; 800076: 26 30 92 109 185; 800086: 35 41 161 171 221; 800109: 8 13 49 136 204; 800111: 1 61 116 133 168; 800175: 32 76 80 136 152; 800241: 48 68 120 124 177; 800250: 18 59 81 176 216; 800269: 51 69 83 177 211; 800333: 42 46 51 126 140; 800351: 6 60 89 152 218; 800418: 27 37 146 185 191; 800431: 52 123 153 183 190; 800439: 3 70 105 147 178; 800442: 68 180 208 216 221; 800479: 69 167 169 191 210; 800491: 64 108 141 143 161.
+  - L3: 800027: 67 93 106 138 175; 800035: 42 84 95 122 197; 800046: 59 83 104 158 168; 800087: 11 92 126 215 219; 800126: 72 130 162 173 199; 800128: 11 40 44 58 158; 800145: 6 101 118 128 166; 800146: 16 30 102 104 219; 800153: 31 56 59 66 211; 800157: 52 64 102 115 161; 800179: 17 58 76 144 172; 800216: 3 149 179 188 208; 800224: 43 58 183 203 227; 800239: 3 33 52 171 215; 800288: 92 140 142 176 199; 800305: 32 50 61 101 225; 800307: 22 84 140 185 213; 800401: 26 28 102 179 240; 800405: 72 112 130 146 148; 800436: 42 71 103 154 175.
+  - L4: 800014: 98 130 156 170 216; 800064: 45 47 87 118 177; 800104: 41 42 64 100 132; 800154: 13 39 121 185 219; 800181: 12 26 140 178 193; 800194: 0 99 111 163 199; 800236: 20 41 43 53 100; 800293: 9 29 30 134 147; 800308: 4 23 116 184 235; 800321: 27 30 52 133 176; 800325: 22 38 112 183 185; 800330: 29 54 99 171 192; 800331: 68 127 155 185 197; 800334: 71 103 133 181 205; 800342: 12 72 79 152 175; 800345: 10 68 102 159 226; 800379: 0 18 79 175 206; 800401: 14 60 89 98 224; 800448: 112 116 155 166 175; 800494: 82 128 132 171 193.
+
 **STEP 6 REPLACED: autoresearch-style selection loop (Can, 2026-12-07; written before any code).** Replaces the Optuna
 weight-tuning protocol of step 6 (no Optuna, no package change). Modelled on Karpathy's "autoresearch": a fixed
 evaluation harness, one editable file, a human-written `program.md`, a fixed budget per experiment, keep only
