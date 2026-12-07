@@ -1883,14 +1883,48 @@ real competition:
 - there is no goal line across the track; the obstacle area ends and the road continues between white edge lines;
 - the edges are mostly painted white lines (LiDAR barely sees paint; the camera detects them), sometimes cones.
 
-*Rules check.*
-- What is recorded (Phase 1, from Chapter IV Art. 406-408):
-  - pins 0.45 m diameter, 1.10 m tall, static;
-  - a complete stop within 3.5 m before the stop line, then continue;
-  - the 30 s stationary limit (Art. 407f).
-- Course length 25-30 m, 8-12 pins and track width were marked *estimates*; Chapter II was not published then.
-- The current rules pages could not be read automatically (the site loads them with JavaScript), so nothing new is
-  verified. The values below stay estimates until Can supplies the Chapter II / IV text.
+*Rules check (Chapter IV 2026 v1.1 of 26/11/2025; Chapter II Poland 2026, Silesia Ring, 24-28 June 2026; read
+2026-12-07 from copies Can supplied).*
+- **Chapter IV, layout.**
+  - Art. 406b: the challenge area is marked by a start line and a finish line spanning the track width.
+  - Art. 406c: **one stop line at a fixed location between start and finish**.
+  - Art. 406d: static obstacles, which may be moved between attempts.
+  - Art. 406e: edge = a white line (as in motorsport), racing curbs or a transition to grass; traffic cones or barriers
+    where the white line is not clear.
+- **Chapter IV, markings (Art. 408).**
+  - Start and finish lines: 0.15 m yellow. Stop line: 0.15 m orange, spanning the track.
+  - Boundaries: solid white line, visual road-edge markers, inflatable protection or cones where necessary.
+  - Track exits: broken white line with orange cones.
+  - Stop sign: red octagon on a yellow board, 0.5-1 m above the track.
+  - Obstacle: blue inflatable pin, 1.10 m high, 0.45 m diameter.
+- **Chapter IV, validity (Art. 407).**
+  - 407b: the vehicle waits behind the start line; 407d: the attempt begins when the whole body crosses it.
+  - 407e: no contact with obstacles or barriers; a complete stop within 3.5 m of each stop line; stay entirely within the
+    boundaries; fully cross the finish line within the maximum time; autonomous from the front crossing the start line
+    to the rear crossing the finish.
+  - 407f: stationary for more than 30 s = invalid.
+- **Chapter IV, other.** Art. 409: track characteristics and time limits are in Chapter II. Art. 415: ranking by
+  efficiency, then by sectors completed; an efficiency score needs all sectors.
+- **Chapter II.**
+  - Art. 238: **maximum 8 min for 1.30 km**, i.e. an average of at least 2.71 m/s = 9.75 km/h.
+  - Art. 240: **3 sectors; "the vehicle should continue through all sectors continuously, stopping only at the
+    designated stop line"**.
+  - Art. 242: the safety driver may stop the car manually after the rear crosses the finish line.
+- **Chapter II track map (Art. 240).** The "Obstacle Avoidance" zone lies on the final straight in sector 3; the finish
+  line is at the end of that straight. A rough estimate, scaling the drawn lap to 1.30 km (+-50%): the zone is
+  ~80-120 m long and ends ~60-90 m before the finish line. The map does not show the stop line.
+- **Not specified anywhere:** the number of pins, the length of the obstacle area (beyond the map), the track width, and
+  the stop line's position.
+- **Consequences for this draft.**
+  1. A finish line spanning the track does exist, after the obstacle zone, but not right after the pins. A receding goal
+     inside the zone is still the right planner input; the episode ends at the stop line or the finish.
+  2. The obstacle zone may be longer than 25-30 m (the map suggests ~100 m). Sector length and pin count are an open
+     question for Can; this draft keeps 25-30 m and 8-12 pins as estimates, with a longer-sector option.
+  3. Never standing still except at the stop line is a rule (Art. 240), not only a simulator choice. On the car the
+     safety filter and the emergency stop stay (Can).
+  4. **Time limit vs Juno's speed band:** 1.30 km in 8 min needs >= 9.75 km/h on average. Juno's 6-8 km/h band would
+     take 9.8-13 min, so the attempt would be invalid under Art. 238 unless the speed is raised on the road parts. This
+     is outside the simulator's scope but decides the speed policy. Flagged to Can.
 
 *Proposed course v2 (simulator).*
 - **Layout.** On the car: about 2/3 normal road (road-centre mode), then the obstacle sector, then about 50 m of road to
