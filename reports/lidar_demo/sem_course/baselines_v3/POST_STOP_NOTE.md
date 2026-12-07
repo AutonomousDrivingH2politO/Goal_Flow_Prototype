@@ -143,3 +143,15 @@ after the stop): `diagnostic/post_stop/post_stop_800112_L0_w14_a.png` (exit),
 | L4 | 0 / 0 / 0 | 0 / 0 / 0 | 2 / 11 / 0 | 0 / 0 / 0 | 2 / 11 / 0 |
 | all | 0 / 0 / 0 | 0 / 5 / 0 | 6 / 24 / 0 | 0 / 0 / 0 | 6 / 29 / 0 |
 
+
+**sem_course_w12_c** (2390 feasible episodes; failures on feasible scenes only): before stop / after stop / crossed the line without a stop
+
+| level | collision | exit | stalled | timeout | all |
+|---|---|---|---|---|---|
+| L0 | 0 / 0 / 0 | 0 / 2 / 0 | 0 / 1 / 0 | 0 / 0 / 0 | 0 / 3 / 0 |
+| L1 | 0 / 0 / 0 | 0 / 1 / 0 | 0 / 2 / 0 | 0 / 0 / 0 | 0 / 3 / 0 |
+| L2 | 0 / 0 / 0 | 0 / 1 / 0 | 0 / 1 / 0 | 0 / 0 / 0 | 0 / 2 / 0 |
+| L3 | 0 / 0 / 0 | 0 / 1 / 0 | 0 / 1 / 0 | 0 / 0 / 0 | 0 / 2 / 0 |
+| L4 | 0 / 0 / 0 | 0 / 3 / 0 | 6 / 3 / 0 | 0 / 0 / 0 | 6 / 6 / 0 |
+| all | 0 / 0 / 0 | 0 / 8 / 0 | 6 / 8 / 0 | 0 / 0 / 0 | 6 / 16 / 0 |
+
