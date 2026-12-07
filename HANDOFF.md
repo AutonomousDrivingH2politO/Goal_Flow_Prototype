@@ -29,7 +29,8 @@ passes, replays in `baselines_v3/diagnostic/`). Post-stop analysis: `baselines_v
 **All results so far = "course v1"** (mid-sector stop line, fixed goal line, LiDAR edges; DEVIATIONS "COURSE LABEL").
 **Course v2 proposal = DRAFT in DEVIATIONS, not implemented; nothing built until Can approves.** Queued after step 4 and
 **ON HOLD:** step 5 (never-stop + handover + composite score + decision-scan logging; DEVIATIONS "STEP 5"), 5b (failure-risk
-critic), 6 (Optuna tuning; seeds 920000-920199 / 930000-930199). Step 5 is to be re-registered on course v2.
+critic), 6 (autoresearch selection loop, replaces Optuna; DEVIATIONS "STEP 6 REPLACED"; seeds 920000-920199 /
+930000-930199). Step 5 is to be re-registered on course v2.
 
 
 ## 0. Current status: Juno-conditions track, GoalFlow dev evaluation on the Mac

@@ -1870,6 +1870,63 @@ is on board. In the simulator GoalFlow is deliberately allowed to crash, to coll
   - 6: Optuna weight tuning on the composite score, with **tuning seeds 920000-920199 and confirmation seeds
     930000-930199 (new ranges)**; test seeds untouched; dev seeds reserved for slot comparisons.
 
+**STEP 6 REPLACED: autoresearch-style selection loop (Can, 2026-12-07; written before any code).** Replaces the Optuna
+weight-tuning protocol of step 6 (no Optuna, no package change). Modelled on Karpathy's "autoresearch": a fixed
+evaluation harness, one editable file, a human-written `program.md`, a fixed budget per experiment, keep only
+improvements. Runs after steps 5 and 5b. Simulator only; nothing is adopted into any planner variant without Can's go.
+- *Branch.* `autoresearch/selection`, off `feature/lidar-sim-demo` at the time of setup. Experiments are commits on
+  this branch; a rejected experiment is undone with `git revert` (no force-push, no history rewrite).
+- *Fixed harness (immutable).* `scripts/ar_eval.py`:
+  - simulator v3 (`--odometry rigid --maploc bounded`), tuning seeds 920000-920199;
+  - the composite score (collision -100, exit -50, stall -20, success +1, other 0);
+  - the safety filter, the observed-edge hard check, the handover rules of step 5.
+
+  Its SHA-256 is recorded at setup in `autoresearch/HARNESS_SHA256`. Every experiment checks it first and aborts if it
+  changed.
+- *The one editable file.* `src/gfsem/planners/selection.py`: candidate scoring and selection only. That covers the
+  weights, the use of the 5b failure-risk critic, goal handling, tie-breaks, and the creep choice within 4-5 km/h.
+  - `goalflow_juno_fast_nostall` calls it. With the default contents it reproduces the current behaviour exactly; a
+    test runs on the 216 recorded scans and on a few recorded step-5 episodes.
+  - Nothing else may change: no planner, simulator, harness, model, test or data file.
+- *program.md.* Written by the main session from this entry: goal, rules, allowed changes, budget. **Can reviews it
+  before the loop starts.**
+- *Budget per experiment (fixed).*
+  - Stage 1, offline: the new selection is applied to the logged step-5 decision scans (seconds). The score is the
+    composite score's analogue on the logged candidates: the chosen candidate's outcome label (collision -100, exit
+    -50, fine +1) summed over scans.
+  - Stage 2, closed loop, only if stage 1 beats the current best's stage-1 score: 100 tuning episodes (seeds
+    920000-920019 x L0-L4, w12, fast variant, setting E).
+  - **KEPT** only if the stage-2 composite score beats the current best AND its collisions are <= the current best's.
+    Otherwise the experiment is reverted.
+  - The starting "current best" is the default `selection.py`, run once through both stages before the first
+    experiment.
+- *Log.* `autoresearch/results.tsv`, one line per experiment, kept or not: id, idea in one line, offline score,
+  closed-loop score, collisions, exits, kept (yes / no), commit.
+- *Roles (subagents, model sonnet).*
+  - Researcher: runs the loop and proposes and implements one idea per experiment, in `selection.py` only. At most 50
+    experiments per night, then it stops.
+  - Verifier (fresh context, read-only), for every KEPT experiment: checks the harness SHA-256, checks that only
+    `selection.py` changed (diff against the previous best), and recomputes the stage-2 numbers from the raw files. A
+    mismatch reverts the experiment.
+  - Monitor (read-only): as in step 5, during long runs.
+  - Main session, after the loop: runs the best kept version **once** on the confirmation seeds 930000-930199 (all
+    levels, w12, fast variant) vs the untuned variant on the same seeds. Accepted only if the composite score improves
+    AND collisions do not increase. Then writes `AUTORESEARCH_REPORT.md`: results.tsv summary, kept ideas, the
+    confirmation result, the verdict.
+- *Rules for all three subagents.* Simulator only; never actuate the car; public repo (no names, credentials or local
+  paths); test seeds never used; dev seeds untouched; no edits outside `selection.py`.
+- *Open points for Can (flagged, not decided).*
+  1. Stage 1 can only score re-ranking ideas, because the logged candidate sets are fixed. Ideas that change candidate
+     generation (goal handling, number of goals, sampling) have no offline score. Options: they skip stage 1 and go
+     straight to stage 2 (counting against the 50), or they are not allowed.
+  2. Selection bias: 50 tries against the same 100 episodes will keep some improvements that are noise (one collision
+     moves the score by 100). The confirmation run guards against this. A minimum margin for KEEP (e.g. beat the best
+     by >= 5 points) would reduce false keeps; not added.
+  3. Time: stage 2 is about 15 min (about 400 episodes/h), so 50 experiments that all reach stage 2 take about 12.5 h,
+     more than a night. Stage 1 filters most.
+  4. Step 5 (and so the logged decision scans and the harness's handover rules) is on hold pending course v2. If
+     course v2 is approved, the harness uses the course v2 preset.
+
 **COURSE LABEL (Can, 2026-12-07).** Every sem_course result so far (December baselines, R1-R12, v2 and v3 baselines,
 the running v3 chain, the equivalence gate, the selection study and the v3 GoalFlow reference) is **"course v1"
 (mid-sector stop line, fixed goal line, LiDAR edges)**. The running chain finishes unchanged under this label. **Step 5
