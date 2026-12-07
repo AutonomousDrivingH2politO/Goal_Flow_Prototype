@@ -1,5 +1,7 @@
 # Failures before vs after the stop-line stop, and the L0 post-stop failures (read-only, 2026-12-07)
 
+**Course v1** (mid-sector stop line, fixed goal line, LiDAR edges); see DEVIATIONS "COURSE LABEL".
+
 Scripts: `scripts/stop_split.py` (table), `scripts/replay_post_stop.py` (replays). Replay JSONs and contact sheets:
 `diagnostic/post_stop/`. No planner or chain change.
 

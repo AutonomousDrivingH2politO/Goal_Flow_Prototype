@@ -1,4 +1,6 @@
 
+
+**Course v1** (mid-sector stop line, fixed goal line, LiDAR edges); see DEVIATIONS "COURSE LABEL".
 ### (a) w12: v1 vs v3
 
 v1: `reports/lidar_demo/sem_course/baselines/sem_course_w12_a` {'additive+odom': 2500}; v3: `reports/lidar_demo/sem_course/baselines_v3/sem_course_w12_a` {'rigid+bounded': 2500}.

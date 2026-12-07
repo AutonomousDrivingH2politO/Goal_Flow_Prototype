@@ -1870,6 +1870,116 @@ is on board. In the simulator GoalFlow is deliberately allowed to crash, to coll
   - 6: Optuna weight tuning on the composite score, with **tuning seeds 920000-920199 and confirmation seeds
     930000-930199 (new ranges)**; test seeds untouched; dev seeds reserved for slot comparisons.
 
+**COURSE LABEL (Can, 2026-12-07).** Every sem_course result so far (December baselines, R1-R12, v2 and v3 baselines,
+the running v3 chain, the equivalence gate, the selection study and the v3 GoalFlow reference) is **"course v1"
+(mid-sector stop line, fixed goal line, LiDAR edges)**. The running chain finishes unchanged under this label. **Step 5
+(never-stop + handover) is on hold** until course v2 is decided: its handover cannot fire before a mid-sector stop line
+(`baselines_v3/POST_STOP_NOTE.md`).
+
+**COURSE V2 PROPOSAL (DRAFT, Can 2026-12-07; not implemented, nothing built until Can approves).** Corrections from the
+real competition:
+- there is no stop line inside the obstacle sector; the real stop line with the stop sign comes much later, in the
+  road-centre mode's part;
+- there is no goal line across the track; the obstacle area ends and the road continues between white edge lines;
+- the edges are mostly painted white lines (LiDAR barely sees paint; the camera detects them), sometimes cones.
+
+*Rules check.*
+- What is recorded (Phase 1, from Chapter IV Art. 406-408):
+  - pins 0.45 m diameter, 1.10 m tall, static;
+  - a complete stop within 3.5 m before the stop line, then continue;
+  - the 30 s stationary limit (Art. 407f).
+- Course length 25-30 m, 8-12 pins and track width were marked *estimates*; Chapter II was not published then.
+- The current rules pages could not be read automatically (the site loads them with JavaScript), so nothing new is
+  verified. The values below stay estimates until Can supplies the Chapter II / IV text.
+
+*Proposed course v2 (simulator).*
+- **Layout.** On the car: about 2/3 normal road (road-centre mode), then the obstacle sector, then about 50 m of road to
+  the stop line. In the simulator:
+  - an approach of 15-20 m (uniform) before the first pin, driven by the road-centre follower;
+  - the obstacle sector: length uniform 25-30 m, today's pin density (8-12 per 25 m, scaled with the length: 8-12 at
+    25 m up to 10-14 at 30 m) and today's placement rules (rows / scatter / wall, door rule, edge keep-out, oracle
+    feasibility);
+  - then 30-70 m (uniform) of road to the stop line, with the stop sign (post + board as today).
+  - The track continues 10 m past the stop line. Curvature: today's track model (straight or constant curvature)
+    over the whole length.
+- **Entry.**
+  - The car arrives driving at the nominal speed band, not from a standing start.
+  - Lateral offset ~ N(0, 0.35 m), clipped to +-0.7 m from the centre; heading error ~ N(0, 2 deg), clipped to +-5 deg.
+  - Own random stream: `default_rng([seed, 5])`.
+- **Entry handover (road mode -> obstacle planner).**
+  - Fires when a bollard-class circle is detected ahead within 8 m (current scan) on 2 consecutive scans.
+  - Mirrors the exit trigger; it is debounced so that a single false cluster doesn't take control.
+  - The obstacle planner gets the near-field memory from then on.
+- **Goal: receding, no goal line.**
+  - The obstacle planners get a short segment across the road at a fixed arc distance ahead of the car (12 m, the
+    GoalFlow horizon), with half-length = the track half-width minus 0.5 m.
+  - It is placed from the v3 map pose and goes in the same input slot as today's goal line (`goal_line`, endpoints
+    right / left; GoalFlow raster channel 5).
+  - It is recomputed every scan, so it never leaves the road and has no endpoints at the edges to snap to.
+- **Exit handover (obstacle planner -> road-centre follower).**
+  - Fires when no bollard-class circle is ahead within 8 m (current scan and memory, ego x > 0) for 5 consecutive
+    scans AND the car is past the last remembered pin.
+  - Hand back if a bollard reappears ahead within 8 m.
+  - The follower is pure pursuit on the track centreline placed through the v3 map pose. It drives under the speed
+    policy to the stop line and stops within 3.5 m: target 1.0 m before the line, hold 1.0 s. The episode ends after
+    the hold.
+- **Edges.**
+  - Default observation model "camera": painted white lines detected from 1-12 m ahead, field of view +-35 deg,
+    lateral noise sigma 0.05 m growing linearly to 0.15 m at 12 m, and dropouts (each 1 m edge segment missing with
+    p = 0.1 per scan, plus a whole side missing with p = 0.02 per scan).
+  - The LiDAR doesn't see paint.
+  - Option: cone edge markers in a fraction of scenes (default 30%), placed as today and visible to the LiDAR.
+  - All values are estimates until checked against the car's camera pipeline.
+- **Success** = the obstacle sector without collision or exit, both handovers, and a stop within 3.5 m of the stop
+  line. Composite score as in step 5 (collision -100, exit -50, stall -20, success +1). The 30 s stationary rule
+  applies; the time limit scales with the length (120 s + 2 s per metre over 45 m).
+- **Simulator errors:** v3 (rigid odometry, bounded map localisation). It is a new preset, `sem_course_v2_w12 / _w14`;
+  course v1 presets stay unchanged and reproducible.
+- **Seeds:** same split ranges (train 100000+, val, dev 800000-800499, test 500000-500499). The course v2 layouts are a
+  new draw, so course v1 and course v2 results are not paired by seed.
+
+*What changes per planner.*
+- **(a) observed_stubfix:**
+  - The corridor end logic snaps to the goal line's endpoints. With the receding segment it targets the segment
+    instead. This removes the goal-line-corner exits (800112 / 800116 / 800283) by construction.
+  - The goal-cut guard and "no edges" brake need re-checking with camera edges (sparser, noisier, dropouts).
+- **(a)+filter:** as (a). Its filter circles and memory are unchanged; it gets the same handovers.
+- **(c) observed_l3_noedge:** as (a) for the goal. It doesn't use edges, so the camera model only affects the exit
+  check.
+- **GoalFlow:**
+  - Raster channel 5 (goal) becomes the receding segment. The edge channels come from the camera model.
+  - The ego vector: speed and steer are unchanged; any goal-relative entry is recomputed from the receding goal.
+  - The training data must be regenerated: teacher on course v2, v3 errors, receding goal, camera edges, rolling entry.
+    Course v1 checkpoints are out of distribution on course v2 (different goal channel), so a course v2 comparison
+    needs the retrained model.
+- **Teacher (privileged lattice):** it plans to the receding segment and uses true edges and pins. It drives the
+  obstacle sector only; the follower drives the road.
+
+*What has to be re-run / retrained.*
+- Classical baselines (a), (a)+filter, (c) on course v2, w12 and w14, dev seeds x L0-L4 (6 configs), compared with
+  course v1 only descriptively (not paired).
+- GoalFlow: the next training round with the validation fix, v3 errors and course v2 data. Then the reference run (w12,
+  w14) and, if needed, the equivalence gate for the fast backend on the new inputs.
+- The selection study and failure-risk critic (5b) are re-done on course v2 decision scans if pursued.
+
+*Never-stop (step 5) and the handover on course v2.*
+- The step-5 design fits course v2 directly. The never-stop variants (sim only) apply between the entry and exit
+  handovers; the follower does the stop at the real stop line.
+- Step 5 success (sector clean, handovers, stop within 3.5 m) = course v2 success.
+- Logging as in step 5, plus the entry-handover position.
+- Step 5 runs on course v2 after the classical course v2 baselines and the retrained GoalFlow, and is re-registered
+  then.
+
+*Expected run times (estimates).*
+- Course v2 episodes are longer: about 70-120 m vs about 45 m today. The road parts are cheap (follower, no lattice /
+  network), so the planner time stays about the same.
+- Classical: about 1.3-1.6x today's 30-47 min per config, i.e. 45-75 min per config and about 5-7 h for six.
+- GoalFlow reference: about 5-6 h per width with the fast backend.
+- Training data generation and training: to be measured on a small pilot first (a 100-scene smoke run reported before
+  any full generation).
+- Implementation (preset, entry, receding goal, handovers, camera edge model, tests): about a day of code and tests
+  before any run.
+
 **Local data housekeeping (Can, 2026-12-05; nothing in R1-R12 or the Kaggle training reads these folders).**
 - `data/sim` (old generic-track data, 3.3 GB) is archived as `sim.zip` (2.3 GB) in a private Google Drive folder;
   SHA-256 `e958d8b44ed87f2d3119cf28747844444edf2b6972181b67eaf00c95629051d5`, stored in `data/sim_archive.sha256`.

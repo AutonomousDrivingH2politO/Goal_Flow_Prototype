@@ -23,6 +23,14 @@ runs use `goalflow_juno_fast` (C++ rollout + no shadow, `scripts/build_rollout_e
 4. GoalFlow reference on v3 (gate PASS: goalflow_juno_fast, else goalflow_juno; B_best, w12 then w14, setting E): usual
    table, McNemar vs (a) v3, stalls false alarm vs truly blocked, exits classified (i)-(iv), plan-time distribution.
 
+**Progress (step 1):** (a) w12 99.6%, (a) w14 99.5%, (a)+filter w12 98.8% (COMPARISON_v3.md; 3 (a) collisions = blind-zone
+passes, replays in `baselines_v3/diagnostic/`). Post-stop analysis: `baselines_v3/POST_STOP_NOTE.md`.
+
+**All results so far = "course v1"** (mid-sector stop line, fixed goal line, LiDAR edges; DEVIATIONS "COURSE LABEL").
+**Course v2 proposal = DRAFT in DEVIATIONS, not implemented; nothing built until Can approves.** Queued after step 4 and
+**ON HOLD:** step 5 (never-stop + handover + composite score + decision-scan logging; DEVIATIONS "STEP 5"), 5b (failure-risk
+critic), 6 (Optuna tuning; seeds 920000-920199 / 930000-930199). Step 5 is to be re-registered on course v2.
+
 
 ## 0. Current status: Juno-conditions track, GoalFlow dev evaluation on the Mac
 
