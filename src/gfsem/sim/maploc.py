@@ -21,6 +21,7 @@ MODES = ("odom", "bounded")
 SIGMA = {"L0": (0.0, 0.0, 0.0), "L1": (0.05, 0.10, 0.5), "L2": (0.10, 0.20, 1.0), "L3": (0.20, 0.40, 1.5),
          "L4": (0.30, 0.60, 2.0)}
 SIGMA["EMX"] = SIGMA["L1"]
+SIGMA["zed_spec"] = SIGMA["zed_2x"] = SIGMA["L1"]        # course v2 levels (assumption)
 JITTER_FRAC = 1.0 / 3.0
 
 

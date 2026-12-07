@@ -2290,6 +2290,32 @@ curvature bounds, continuity); course v2 scene ranges and determinism; entry dra
 range, occlusion, zero-noise exactness, x^2 error growth, update timing and latency, odometry move); handover state
 machine (entry debounce, exit rule, hand-back); zed odometry statistics; one end-to-end episode per preset with (a).
 
+**COURSE V2 IMPLEMENTATION NOTES (2026-12-07; implementation decisions and clarifications where the spec left a
+choice; no run).** Code: `src/gfsem/sim/course_v2.py`; tests `tests/test_course_v2.py`; report
+`reports/lidar_demo/sem_course/course_v2/IMPLEMENTATION.md`.
+- *Handover debounce (clarifies spec 4).* "On 2 consecutive scans" = the same pin (within 0.5 m in the odometry frame)
+  seen within 8 m on 2 consecutive scans; only such confirmed pins enter the handover memory. Reason: the simulator's
+  clutter clusters (up to 5 per scan at L4, half pin-labelled, some just inside the edge) are independent per scan;
+  counting any pin on 2 scans would hand control over in most L4 approaches and keep the exit from ever firing. The exit's
+  current-scan check stays raw (any pin-class cluster ahead within 8 m resets the count).
+- *Handover range* is measured from the ego origin (rear axle): in the smoke episodes the entry fired 5.1-5.4 m between
+  the front bumper and the first pin. Measuring from the front bumper instead would give ~7.5 m. Kept as specified; flagged.
+- *Planner reset* only at the first entry; a hand-back keeps the planner's state.
+- *Camera noise by level:* L0 = exact edges (no pixel / attitude noise, no dropouts), as the LiDAR edges at L0; L1-L4,
+  EMX and the zed levels share the same camera noise (spec 6 values; not scaled with the level).
+- *Oracle:* from the entry pose (s 0, entry offset and heading) to 2 m past the sector end, standing start (the oracle
+  has no speed).
+- *Outcome stop_miss* also covers a stop outside the 3.5 m window and a stop without both handovers.
+- *Stop-line logic* only in road mode after the exit handover; the emergency check is active in every mode.
+- *Curvature profile:* where a 5 m transition does not fit before the sector end, the last sector segment is held to the
+  sector end, so the road range always starts at the sector end (test-found bug, fixed before any run).
+- *Scene cache:* `data/scene_cache/course_v2/<hash of the generator's sources>/` (git-ignored). Generation costs about
+  2-6 s per feasible scene and up to ~80 s for some no-route scenes (the oracle searches the longer course); course v1
+  generation is unchanged (0.5 s).
+- *Shared-module edits (course v1 unchanged, tested):* `NoiseLevel` gets optional `vio_*` fields; `Odometry` uses them
+  only when set; `lidar.scan(road_edges=False)` skips the LiDAR edges (default True); `Scene` gets optional `course`,
+  `preset`, `v2`; `BASE_LINK_X` in `sim/config.py`; `eval_corridor.py --scene-preset sem_course_v2_w12 / _w14`.
+
 **QUEUED (colleague's CARLA seed 9005, Can 2026-12-07; memory work; diagnostic first, needs Can's go to run).**
 Footprint-only side circles: filter circles beside or behind the front edge of the footprint (circle centre at ego x
 <= body front 2.2375 m) constrain each candidate only through its swept footprint along the candidate (poses after the

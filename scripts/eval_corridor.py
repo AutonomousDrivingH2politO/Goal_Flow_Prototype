@@ -84,6 +84,9 @@ def parse_seeds(s: str) -> list[int]:
 
 @lru_cache(maxsize=4)
 def _scene(seed: int, preset: str | None = None):
+    if preset and preset.startswith("sem_course_v2"):    # course v2 (sim/course_v2.py; cached on disk)
+        from gfsem.sim.course_v2 import v2_scene
+        return v2_scene(seed, preset)
     if preset:                                           # competition presets (sim/sem.py)
         from gfsem.sim.sem import generate_sem_scene
         return generate_sem_scene(seed, preset)
@@ -305,7 +308,11 @@ def run_one(job: tuple) -> dict:
         from gfsem.sim.config import NOISE_LEVELS
         noise = _rpn(NOISE_LEVELS[level], h_step_deg=0.08)
     scene = _scene(seed, preset)
-    if preset:                                           # planners use the layout's width (per-event parameter)
+    v2 = bool(preset) and preset.startswith("sem_course_v2")
+    if v2:
+        from gfsem.sim.course_v2 import v2_scene_config
+        _SCFG[0] = v2_scene_config(preset)
+    elif preset:                                         # planners use the layout's width (per-event parameter)
         from gfsem.sim.sem import sem_scene_config
         _SCFG[0] = sem_scene_config(preset)
     else:
@@ -335,7 +342,14 @@ def run_one(job: tuple) -> dict:
     P.plan = _rec_plan
     sem_m = None
     try:
-        if preset:                                       # slow_not_stop + Juno dynamics + stop line + 30 s stall limit
+        if v2:                                           # course v2: handovers, receding goal, camera edges
+            from gfsem.sim.course_v2 import run_episode_v2
+            from gfsem.sim.sem import SemConfig
+            simcfg = SimConfig(lidar=LidarConfig.with_mount(mount),
+                               control=ControllerConfig(speed_mode="juno_bangbang"), scene=scfg)
+            r, sem_m = run_episode_v2(scene, P, noise, simcfg, SemConfig(slow_mode=slow_mode), record=gf,
+                                      odometry=odometry, maploc=maploc)
+        elif preset:                                     # slow_not_stop + Juno dynamics + stop line + 30 s stall limit
             from gfsem.sim.sem import SemConfig, run_episode_sem
             simcfg = SimConfig(lidar=LidarConfig.with_mount(mount),
                                control=ControllerConfig(speed_mode="juno_bangbang"), scene=scfg)
@@ -434,6 +448,27 @@ def summarise(rows: list[dict], out: Path, seeds: list[int], levels: list[str], 
                 f"| {np.percentile([r['min_clearance'] for r in rs if np.isfinite(r['min_clearance'])], 5):.2f} "
                 f"| {np.percentile([r['peak_lat_acc'] for r in rs], 95):.2f} "
                 f"| {np.mean([r['time'] for r in succ]) if succ else float('nan'):.1f} |")
+    if (_PRESET[0] or "").startswith("sem_course_v2"):
+        L.append("\n## Course v2 (DEVIATIONS \"COURSE V2 FINAL SPEC\"): **speed band under review (Art. 238)**\n")
+        L.append("Success = no collision / exit, both handovers, stop within 3.5 m before the stop line. Composite score: "
+                 "collision -100, exit -50, stalled / timeout / stop_miss -20, success +1. Feasible scenes.\n")
+        L.append("| planner | noise | stop_miss | entry handover | exit handover | hand-backs / run | stop ok | "
+                 "front to first pin at entry, median [m] | camera age mean / max [s] | score mean |")
+        L.append("|---|---|---|---|---|---|---|---|---|---|")
+        for name in LABELS:
+            for lvl in levels:
+                f = [r for r in by.get((name, lvl), []) if r["feasible"]]
+                if not f or "entry_handover" not in f[0]:
+                    continue
+                ep = [r["entry_pin_dist"] for r in f if isinstance(r["entry_pin_dist"], (int, float)) and np.isfinite(r["entry_pin_dist"])]
+                am = [r["cam_age_mean"] for r in f if np.isfinite(r["cam_age_mean"])]
+                ax = [r["cam_age_max"] for r in f if np.isfinite(r["cam_age_max"])]
+                L.append(f"| {LABELS[name]} | {lvl} | {pct([r['outcome'] == 'stop_miss' for r in f])} "
+                         f"| {pct([r['entry_handover'] for r in f])} | {pct([r['exit_handover'] for r in f])} "
+                         f"| {np.mean([r['hand_backs'] for r in f]):.2f} | {pct([r['stop_ok'] for r in f])} "
+                         f"| {np.median(ep) if ep else float('nan'):.2f} "
+                         f"| {np.mean(am) if am else float('nan'):.3f} / {np.max(ax) if ax else float('nan'):.3f} "
+                         f"| {np.mean([r['score'] for r in f]):.2f} |")
     # planning time
     L.append("\n## Planning time per call (this machine, single core, Python; not Orin numbers)\n")
     L.append("| planner | noise | calls / run | mean [ms] | p95 [ms] | max [ms] | non-keep calls / run | "
@@ -497,7 +532,8 @@ def main():
     ap.add_argument("--l3", action="store_true", help="run 'observed' as config (b): stub fix + approved L3 set")
     ap.add_argument("--mount", default="front_axle", help="LiDAR mount preset (gfsem.sim.config.LIDAR_MOUNTS)")
     ap.add_argument("--spawn-speed", type=float, default=None, help="spawn and initial target speed (default: scene)")
-    ap.add_argument("--scene-preset", default=None, choices=(None, "sem_course_w12", "sem_course_w14"),
+    ap.add_argument("--scene-preset", default=None, choices=(None, "sem_course_w12", "sem_course_w14", "sem_course_v2_w12",
+                                                             "sem_course_v2_w14"),
                     help="competition scenes + slow_not_stop + stop line + 30 s stall limit (sim/sem.py)")
     ap.add_argument("--gf-ckpt", default=None, help="goalflow_juno: checkpoint file (goalflow_B_best.pt / goalflow_B.pt)")
     ap.add_argument("--gf-ckpt-label", default=None, help="goalflow_juno: label written to each row (e.g. seed0/B_best)")

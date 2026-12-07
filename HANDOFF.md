@@ -29,6 +29,14 @@ runs use `goalflow_juno_fast` (C++ rollout + no shadow, `scripts/build_rollout_e
 gone; 4 collisions in 15000 episodes, all blind-zone side swipes (COMPARISON_v3.md "Step 1 summary", replays in
 `baselines_v3/diagnostic/`). Post-stop analysis: `baselines_v3/POST_STOP_NOTE.md`.
 
+**Course v2 (Can approved with values 2026-12-07): BUILT AND TESTED, NOTHING RUN; HOLD.** Spec DEVIATIONS "COURSE V2 FINAL
+SPEC" + "COURSE V2 IMPLEMENTATION NOTES"; code `src/gfsem/sim/course_v2.py`; presets `--scene-preset sem_course_v2_w12 /
+_w14` (scene cache in git-ignored `data/scene_cache/`); tests `tests/test_course_v2.py`; report
+`reports/lidar_demo/sem_course/course_v2/IMPLEMENTATION.md` with 6 open points for Can (curvature range is a PROPOSAL;
+handover range reference; camera height 1.00 vs 1.25 m; FOV; stop_miss score; run times). Next after Can's go: classical
+baselines on course v2; steps 5 / 6 re-registered on course v2 (send Can program.md for review at step 6). Queued, needs
+go: footprint-only side-circle counterfactual (DEVIATIONS "QUEUED (colleague's CARLA seed 9005").
+
 **All results so far = "course v1"** (mid-sector stop line, fixed goal line, LiDAR edges; DEVIATIONS "COURSE LABEL").
 **Course v2 proposal = DRAFT in DEVIATIONS, not implemented; nothing built until Can approves.** Queued after step 4 and
 **ON HOLD:** step 5 (never-stop + handover + composite score + decision-scan logging; DEVIATIONS "STEP 5"), 5b (failure-risk

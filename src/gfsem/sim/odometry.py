@@ -38,11 +38,20 @@ class Odometry:
         self.drift = np.zeros(3) if offset is None else np.asarray(offset, float).copy()     # additive
         self.E = None if offset is None or not np.any(offset) else np.asarray(offset, float).copy()   # rigid
         self.last_xy = None
+        self.bias = None                                 # VIO levels: drawn at the first replan
 
     def _increment(self, true_pose):
         """v1's draw: per-replan increment (or None when no drift is configured), scaled by sqrt(ds / ref_ds)."""
         nz = self.noise
         inc = None
+        if getattr(nz, "vio_trans", None):                # course v2 VIO levels: per-episode biases per metre driven
+            if self.bias is None:
+                st = nz.vio_trans / math.sqrt(2.0)
+                self.bias = np.array([self.rng.normal(0, st), self.rng.normal(0, st),
+                                      self.rng.normal(0, math.radians(nz.vio_yaw_deg_per_m or 0.0))])
+            ds = float(np.hypot(*(true_pose[:2] - self.last_xy))) if self.last_xy is not None else 0.0
+            self.last_xy = true_pose[:2].copy()
+            return self.bias * ds
         if nz.drift_xy > 0 or nz.drift_yaw_deg > 0:
             inc = np.array([self.rng.normal(0, nz.drift_xy), self.rng.normal(0, nz.drift_xy),
                             self.rng.normal(0, math.radians(nz.drift_yaw_deg))])
