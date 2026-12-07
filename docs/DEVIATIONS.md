@@ -1992,7 +1992,7 @@ the running v3 chain, the equivalence gate, the selection study and the v3 GoalF
 (never-stop + handover) is on hold** until course v2 is decided: its handover cannot fire before a mid-sector stop line
 (`baselines_v3/POST_STOP_NOTE.md`).
 
-**COURSE V2 PROPOSAL (DRAFT, Can 2026-12-07; not implemented, nothing built until Can approves).** Corrections from the
+**COURSE V2 PROPOSAL (DRAFT, Can 2026-12-07; approved with values: see COURSE V2 FINAL SPEC below, which supersedes it).** Corrections from the
 real competition:
 - there is no stop line inside the obstacle sector; the real stop line with the stop sign comes much later, in the
   road-centre mode's part;
@@ -2169,6 +2169,134 @@ real competition:
   any full generation).
 - Implementation (preset, entry, receding goal, handovers, camera edge model, tests): about a day of code and tests
   before any run.
+
+**COURSE V2 FINAL SPEC (Can's approval with values, 2026-12-07; written before any code; supersedes the draft above
+where they differ).** Course v1 (`sem_course_w12 / _w14`) stays unchanged and reproducible; course v2 is the new presets
+`sem_course_v2_w12 / _w14`. **Nothing runs on course v2 until Can's go** (after the implementation report).
+
+*1. Layout (decided).*
+- Spawn at s = 0. Approach 15-20 m (uniform) from the spawn to the sector start (the first pin is at or after it).
+- Obstacle sector: length uniform 25-30 m, **8-12 pins** (uniform, any length; final), today's placement rules (rows /
+  scatter / wall, door rule, edge keep-out, ~5% no-route scenes); feasibility by the oracle from the entry pose to 2 m
+  past the sector end.
+- After the sector, 30-70 m (uniform) of road to the stop line with the stop sign (post + board as today); the track
+  continues 10 m past the stop line.
+- Edge-marker cones in **30%** of scenes (1-6, just outside the edge, as today); LiDAR-visible, not obstacles.
+- Own random streams: layout as the generic generator; trackside objects `[seed, 77]` (as v1); course v2 extras (lengths,
+  curvature, entry) `[seed, 5]`.
+
+*2. Track curvature (Can: the Silesia Ring profile, or an agreed range).* No `.xodr` exists on this machine. Chapter II
+Art. 240 says the track coordinates are on the Shell Eco-marathon Data and Telemetry Portal; that file (or the
+colleague's `.xodr`) can be dropped in through `track_loader.PolylineTrack` and then replaces the generated profile.
+Until then, **PROPOSED range (to be agreed by Can; implemented as parameters):**
+- The centreline is a curvature profile kappa(s): piecewise-constant segments, 10-30 m long (uniform), joined by
+  linear-curvature (clothoid) transitions of 5 m.
+- Approach and obstacle sector: straight with p 0.5, else |kappa| ~ U(1/300, 1/100) (R 100-300 m: the map's zone is on
+  the final straight).
+- Road after the sector: straight with p 0.4, else |kappa| ~ U(1/200, 1/30) (R 30-200 m; 1/30 = today's generic-track
+  maximum, 3.3 x Juno's R_min 9.07 m), random sign per segment.
+- Implemented as a dense polyline (0.1 m stations) with a KD-tree Frenet projection, the same interface as `Track`.
+
+*3. Entry (decided in the draft).* Rolling start in the nominal band: v0 ~ U(6, 8 km/h); lateral offset ~ N(0, 0.35 m)
+clipped to +-0.7 m; heading error ~ N(0, 2 deg) clipped to +-5 deg; stream `[seed, 5]`.
+
+*4. Modes and handovers.*
+- **Road mode** (the TwinLiteNet road-centre follower stand-in): pure pursuit on the track centreline placed through the
+  map pose (v3), nominal band.
+- **Entry handover (road -> obstacle planner):** a bollard-class circle (`cluster_obstacles` of the LiDAR scan, camera
+  class pin) ahead (ego x > 0) within 8 m and inside the track (lateral |d| < half-width from the map pose) on 2
+  consecutive scans. The obstacle planner is reset at the handover and called from then on (its memory starts there).
+- **Exit handover (obstacle planner -> road mode):** no bollard-class circle ahead within 8 m in the current scan or in
+  the handover monitor's memory (pins seen, kept in the odometry frame, merged within 0.5 m) for 5 consecutive scans,
+  AND every remembered pin is behind the car's rear bumper (ego x < -0.64 m).
+- **Hand back** (road -> obstacle) by the entry rule (2 scans) if a pin reappears ahead within 8 m.
+- The emergency check (0.12 m on the followed path inside the stopping distance) stays active in every mode, as on the
+  car (Can: the safety filter and emergency stop stay); in road mode its circles are this scan's clusters.
+- **Stop:** in road mode only, the existing stop-line logic: target the front bumper 1.0 m before the line, hold 1.0 s;
+  the episode ends after the hold.
+
+*5. Goal: receding segment, no goal line.* Every scan, a segment across the road at arc distance 12 m ahead of the map
+pose's s, half-length = half-width - 0.5 m, placed through the map pose into the ego frame; it goes into the
+`goal_line` slot (endpoints right, left). The goal never reaches the stop line's side objects (the follower drives
+there).
+
+*6. Edges: camera model (Can's values; assumptions labelled).* The LiDAR sees no paint: course v2 has **no LiDAR
+road-edge points**. Edges come from the ZED 2i model:
+- Camera at base_link + (1.1, 0, 1.0) m = **ego (2.30, 0.0), 1.00 m above the ground** (item 7), pitch 0.
+- **Lens 2.1 mm, HFOV 110 deg** (+-55 deg; Can). Pinhole with fx = fy = 640 / tan(55 deg) = 448.1 px on HD720 (derived;
+  AD-SEM's rectified HD720 intrinsics, fx 532.655, imply ~100 deg after rectification; the 110 deg value is used).
+  Ground visible from 1.24 m (VFOV +-38.8 deg); edges at |y| enter the view from x = 0.70 |y| ahead of the camera
+  (w12 centred: 4.2 m, w14: 4.9 m).
+- **Range:** reliable 2-12 m (ground distance from the camera), degraded 12-15 m, nothing beyond 15 m (Can).
+- **Timing (Can):** camera 24-27 fps real, segmentation every 3rd frame: update intervals 3 / f with f ~ U(24, 27) fps
+  per interval (0.111-0.125 s, mean 8.5 Hz). Capture at the first simulator step (0.05 s) at or after the scheduled
+  time; the update becomes available at the first step >= capture + **60 ms inference latency** (assumption until
+  measured on the Orin). Each update keeps its capture time and the believed (odometry) pose at capture; it is held
+  between updates and at each replan moved into the current ego frame with the odometry (`to_frame(from_frame(p,
+  belief_capture), belief_now)`). Its age at the replan is logged.
+- **Geometry and noise (assumptions, labelled):** each true edge point (0.5 m spacing along both lines) is projected
+  into the image by the true camera (per-update pitch and roll errors), pixel noise is added, and it is projected back
+  to the ground by the nominal flat-ground model (pitch 0, roll 0, h 1.0 m). So range error grows with x^2 as on the
+  car. Pixel noise sigma 2 px (12-15 m band: 4 px); attitude per update: pitch sigma 0.3 deg, roll sigma 0.3 deg; per
+  episode bias: pitch sigma 0.2 deg, roll sigma 0.2 deg.
+- **Occlusion:** a ray from the camera to the ground point is blocked by an object whose height at that distance
+  ((1 - t/T) x 1.0 m) lies between its bottom and top: pins (1.10 m) always block, cones (0.40 m) block points
+  beyond 1/0.6 of their distance, the stop-sign board by its height band.
+- **Dropouts (assumptions):** each 1 m line segment missing with p 0.1 per update (0.3 in the 12-15 m band); a whole
+  side missing with p 0.02 per update.
+- Own random stream `[seed, 6]`; the LiDAR's draws are unchanged.
+- The pins stay LiDAR-only (camera depth not modelled).
+
+*7. Reference point (Can).* **base_link = 0.4 m behind the front axle = 1.20 m ahead of the rear axle (wheelbase 1.60
+m), at ground level, on the centreline.** The simulator's vehicle model (kinematic bicycle), footprint (body x from
+-0.6375 to +2.2375 m, overhangs assumed symmetric), controller (pure pursuit at the rear axle), LiDAR mount and every
+observation use the **rear-axle centre** as the ego origin. Mapping: ego = base_link + (1.20, 0, 0); a base_link point
+(x, y, z) is ego (x + 1.20, y, z). Recorded as `BASE_LINK_X = 1.20` in `sim/config.py`.
+- Flags: `configs/vehicle.yaml` gives the camera at 1.25 m above the ground (SVO2, 2026-11-18); the AD-SEM transform
+  with base_link at the ground gives 1.00 m. Course v2 uses 1.00 m (Can's item 4). The camera then sits 0.06 m ahead of
+  the assumed front bumper (front overhang unmeasured).
+
+*8. Odometry levels zed_spec / zed_2x (Can).* ZED 2i spec visual-inertial drift: **0.35% of distance (translation),
+0.005 deg/m (rotation)**; zed_2x = twice both. Model (rigid odometry, as v2 / v3): per-episode biases drawn once,
+along-track and lateral translation bias each ~ N(0, 0.35% / sqrt 2) per metre, yaw bias ~ N(0, 0.005 deg) per metre,
+applied in the car frame to each replan's true motion (so the 2D error is 0.35% of the distance at 1 sigma, plus the
+heading-driven lateral error). Perception noise and map-localisation sigmas of zed_spec / zed_2x = L1's (assumption,
+as for EMX). Reported next to L0-L4, with a table of each level's odometry error (position and heading, 1 sigma, by
+Monte Carlo) after 25 m and 100 m.
+
+*9. Success, score, limits.*
+- **Success** = no collision, no exit, both handovers fired, and a stop within 3.5 m before the stop line (front bumper)
+  followed by the 1 s hold.
+- Other outcomes: collision, exit, stalled (stationary > 30 s, rule 407f), timeout, **stop_miss** (the front crosses
+  the stop line without a valid stop).
+- Time limit: 120 s + 2 s per metre of course (spawn to stop line) over 45 m.
+- Composite score per episode (as step 5): collision -100, exit -50, stalled / timeout -20, stop_miss -20 (proposed,
+  same as a stall), success +1.
+- Logged per episode: entry / exit handover s and time, hand-backs, stop position, camera update age (mean / max).
+
+*10. Time limit (Art. 238), quoted.* Chapter II (Poland 2026), section "5. Autonomous Driving Competition", Article 238
+"Attempt Requirements": *"For the attempt to be valid, teams must complete the course in a maximum time of eight (8)
+minutes for a total distance of 1.30 km. The time requirement for Prototype and Urban Concept vehicle categories is the
+same."* Section 5 says it is read with Chapter IV, and Chapter IV Art. 409 sends time limits to Chapter II, so the
+limit applies to the autonomous event: >= 9.75 km/h on average. Until clarified, the simulator keeps the 6-8 km/h band,
+and every course v2 summary is marked **"speed band under review (Art. 238)"**.
+
+*11. Planners.* No planner change. The receding segment fills the goal slot of every planner; the camera edges fill the
+edge inputs. Course v1 GoalFlow checkpoints are out of distribution on course v2 (goal channel, camera edges);
+reported as such.
+
+*12. Tests (before any run).* Course v1 reproduces its logged rows; profile-track geometry (Frenet round trip,
+curvature bounds, continuity); course v2 scene ranges and determinism; entry draws; receding goal; camera model (FOV,
+range, occlusion, zero-noise exactness, x^2 error growth, update timing and latency, odometry move); handover state
+machine (entry debounce, exit rule, hand-back); zed odometry statistics; one end-to-end episode per preset with (a).
+
+**QUEUED (colleague's CARLA seed 9005, Can 2026-12-07; memory work; diagnostic first, needs Can's go to run).**
+Footprint-only side circles: filter circles beside or behind the front edge of the footprint (circle centre at ego x
+<= body front 2.2375 m) constrain each candidate only through its swept footprint along the candidate (poses after the
+current one), instead of blocking every candidate at the current pose. Read-only counterfactual on R1's 65 real-pin
+stalls (FIT_DIAG harness, final scans, same RNG state) and the v3 reference stalls (w12 107, w14 86): stalls with a safe
+candidate; chosen candidate within 0.12 m of a TRUE pin; stalls where any safe candidate is within 0.12 m of a TRUE pin
+(the memory counterfactuals' safety columns), plus the safety set. No planner change from this entry.
 
 **Local data housekeeping (Can, 2026-12-05; nothing in R1-R12 or the Kaggle training reads these folders).**
 - `data/sim` (old generic-track data, 3.3 GB) is archived as `sim.zip` (2.3 GB) in a private Google Drive folder;
