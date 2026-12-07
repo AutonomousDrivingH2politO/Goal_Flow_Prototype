@@ -1784,8 +1784,8 @@ used for any pre-registered decision. Runs after the v3 GoalFlow reference (step
   - Every collision replayed with its cause: creep decision or not, which circle and pin, true vs observed clearance.
   - How many of the reference's false-alarm stalls become successes, and how many truly-blocked stalls become
     collisions or exits.
-- *REVISION (Can, 2026-12-07, before any code; replaces "Emergency floor" and the stop-line clause above).* Inside the
-  course (before the goal line) the car never brakes to a standstill. It only lowers its speed to 4 km/h. Reasons (Can):
+- *REVISION (Can, 2026-12-07, before any code; replaces "Emergency floor" and the stop-line clause above).* The car
+  never brakes to a standstill (inside the course, at the goal line, or after it). It only lowers its speed to 4 km/h. Reasons (Can):
   Juno's safety driver stops the car in real time if a crash is imminent, so the planner needs no emergency stop; and
   Juno has a combustion engine that chokes below 4 km/h, so 4 km/h is the floor, not an arbitrary value. Therefore, for
   these variants:
@@ -1795,7 +1795,9 @@ used for any pre-registered decision. Runs after the v3 GoalFlow reference (step
   - the simulator's emergency check is off and speed never goes below 4 km/h before the goal line (light braking down
     to 4 km/h as in slow_not_stop is allowed; braking to a standstill is not);
   - no stop at the stop line (the car passes it at its current speed, at least 4 km/h);
-  - stopping after the goal line is allowed (unchanged);
+  - no stop at the goal line either (Can, 2026-12-07, addendum): in the competition the car must finish the rest of the
+    track after the obstacle course, so it keeps driving at >= 4 km/h; the simulator ends the episode as a success when
+    the car crosses the goal line, so nothing after the goal line is simulated;
   - a contact with a pin is a collision and ends the episode (it stands for a safety-driver intervention); the 30 s
     stationary rule can no longer trigger.
 
