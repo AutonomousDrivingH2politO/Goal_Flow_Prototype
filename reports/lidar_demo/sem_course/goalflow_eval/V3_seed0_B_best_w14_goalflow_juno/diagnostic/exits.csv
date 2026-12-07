@@ -1,0 +1,9 @@
+level,seed,time,stop_reached,stop_pos,n_brake_plans,a_outcome,replay_reproduces_row,side,s_exit,over_edge_m,s_minus_stop,s_minus_goal,track_width,path_t,exit_t,path_max_over_edge_m,path_first_out_m,car_to_path_m,verdict
+L0,800254,13.25,False,nan,0,success,True,right,26.63,0.003,-2.22,-14.37,14.0,13.2,13.25,0.11,0.75,0.227,chosen path left the track
+L0,800475,17.400000000000002,True,-1.226,0,success,True,right,29.93,0.003,6.38,-9.71,14.0,17.4,17.4,0.095,0.75,0.113,chosen path left the track
+L0,800499,12.8,False,nan,0,success,True,right,25.46,0.006,-1.87,-14.81,14.0,12.8,12.8,0.225,0.75,0.083,chosen path left the track
+L1,800059,17.7,True,-1.183,0,success,,,,,,,,,,,,,
+L1,800254,13.15,False,nan,0,success,,,,,,,,,,,,,
+L1,800499,12.8,False,nan,0,success,,,,,,,,,,,,,
+L2,800254,13.65,False,nan,0,success,,,,,,,,,,,,,
+L3,800254,13.3,False,nan,3,success,,,,,,,,,,,,,

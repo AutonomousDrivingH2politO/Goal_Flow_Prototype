@@ -21,7 +21,7 @@ runs use `goalflow_juno_fast` (C++ rollout + no shadow, `scripts/build_rollout_e
    goalflow_juno_fast, PASS iff all 50 outcomes identical and every per-episode metric within 1e-3; plan-time distributions).
 3. **[DONE 06:25: no variant qualifies]** Selection study `scripts/selection_study.py` (`goalflow_eval/SELECTION_STUDY.md`) (read-only, recorded v1 scans; DEVIATIONS rule + set-A list before running;
    nice 19).
-4. **[w12 DONE 11:07 (V3_REFERENCE.md); RUNNING w14 since 11:25: `PLANNER=goalflow_juno scripts/goalflow_eval.sh start V3w12` / `V3w14`, folders
+4. **[DONE 15:51, w12 + w14, `goalflow_eval/V3_REFERENCE.md`. HOLD after step 4 (Can). Was: `PLANNER=goalflow_juno scripts/goalflow_eval.sh start V3w12` / `V3w14`, folders
    `goalflow_eval/V3_seed0_B_best_{w12,w14}_goalflow_juno`]** GoalFlow reference on v3 (gate FAILED -> goalflow_juno; B_best, w12 then w14, setting E): usual
    table, McNemar vs (a) v3, stalls false alarm vs truly blocked, exits classified (i)-(iv), plan-time distribution.
 

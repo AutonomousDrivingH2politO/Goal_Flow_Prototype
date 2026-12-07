@@ -45,3 +45,59 @@ rollout backend is unchanged (torch in both).
   - plan calls: 546,538 scans, p50 154.9 ms, p90 189.3 ms, p99 217.8 ms, max 732.5 ms, mean 157.1 ms;
   - brake calls: 75,873 scans, p50 172.9 ms, p99 231.2 ms;
   - R1: plan p50 155.8 ms, p99 220.0 ms, max 1055.7 ms.
+
+## w14 (`V3_seed0_B_best_w14_goalflow_juno`, 2500 episodes, 11:10-15:51)
+
+### vs R2 (simulator v1, same planner and checkpoint)
+
+| level | R2 (v1): success % (feasible) | V3: success % | R2 (v1) coll / stall / exit | V3 coll / stall / exit | McNemar b (R2 (v1) only) / c (V3 only), p |
+|---|---|---|---|---|---|
+| L0 | 98.5 (471/478) | 98.5 (471/478) | 0 / 22 / 7 | 0 / 22 / 7 | 0 / 0, p = 1 |
+| L1 | 96.9 (463/478) | 97.3 (465/478) | 0 / 31 / 6 | 0 / 27 / 8 | 4 / 6, p = 0.754 |
+| L2 | 96.2 (460/478) | 95.6 (457/478) | 0 / 33 / 7 | 0 / 40 / 3 | 11 / 8, p = 0.648 |
+| L3 | 95.0 (454/478) | 95.0 (454/478) | 0 / 45 / 1 | 0 / 44 / 2 | 13 / 13, p = 1 |
+| L4 | 92.7 (443/478) | 93.9 (449/478) | 0 / 55 / 2 | 0 / 49 / 2 | 13 / 19, p = 0.377 |
+| all | 95.9 | 96.1 | 0 / 186 / 23 | 0 / 182 / 22 | |
+
+### vs (a) on v3 (same seeds)
+
+| level | (a) v3: success % (feasible) | GoalFlow v3: success % | (a) v3 coll / stall / exit | GoalFlow v3 coll / stall / exit | McNemar b ((a) v3 only) / c (GoalFlow v3 only), p |
+|---|---|---|---|---|---|
+| L0 | 99.2 (474/478) | 98.5 (471/478) | 0 / 23 / 3 | 0 / 22 / 7 | 7 / 4, p = 0.549 |
+| L1 | 99.4 (475/478) | 97.3 (465/478) | 0 / 24 / 1 | 0 / 27 / 8 | 12 / 2, p = 0.0129 |
+| L2 | 100.0 (478/478) | 95.6 (457/478) | 0 / 22 / 0 | 0 / 40 / 3 | 21 / 0, p = 9.54e-07 |
+| L3 | 99.6 (476/478) | 95.0 (454/478) | 1 / 22 / 1 | 0 / 44 / 2 | 23 / 1, p = 2.98e-06 |
+| L4 | 99.4 (475/478) | 93.9 (449/478) | 1 / 23 / 1 | 0 / 49 / 2 | 27 / 1, p = 2.16e-07 |
+| all | 99.5 | 96.1 | 2 / 114 / 6 | 0 / 182 / 22 | |
+
+- **Success 96.1%** (R2 95.9%), **no collision**. No level differs from R2. (a) on v3 is better at L1-L4 (p <= 0.013;
+  L4 99.4 vs 93.9%); L0 does not differ (7 / 4).
+- **Stalls (feasible): 86, of which 55 (64%) are false alarms** and 31 are truly blocked. By level, false / blocked:
+  L0 0 / 4, L1 6 / 4, L2 14 / 6, L3 16 / 7, L4 19 / 10. A clear candidate existed in 67 of the 86. (a) succeeds on 82
+  of these seeds (stalls on 3, collides on 1). `diagnostic/DIAGNOSTIC.md`, `stalls.csv`.
+- **Exits (feasible): 8** (L0 3, L1 3, L2 1, L3 1), all replayed (all reproduce): **7 class (ii), 1 unclassifiable**
+  (L3 800254: the last call before the exit was a brake).
+  - Seeds 800254 and 800499 account for 6 of the 8, at several levels.
+  - Unlike w12, two of the rendered exits (800254, 800499 at L0) leave on the right **before** the stop line (about 2 m
+    before it, 14-15 m before the goal); 800475 leaves 6.4 m after the stop.
+  - `diagnostic/EXIT_CLASSES.md`, `exits_classified.csv`.
+- **Before / after the stop-line stop** (feasible failures): 30 before / 63 after / 1 crossed the line without a stop.
+- **Plan time** over the whole run:
+  - plan calls: 547,663 scans, p50 156.3 ms, p90 188.2 ms, p99 216.4 ms, max 546.8 ms, mean 157.0 ms;
+  - brake calls: 68,303 scans, p50 174.5 ms, p99 230.7 ms;
+  - R2: plan p50 158.5 ms, p99 226.2 ms, max 1341.3 ms.
+
+## Summary (step 4)
+
+| run | success | L4 | coll / stall / exit (all episodes) | stalls false alarm | exits (ii) | vs (a) v3 |
+|---|---|---|---|---|---|---|
+| V3 w12 | 94.9 (R1 93.8) | 91.4 (R1 88.9) | 0 / 203 / 27 | 57 / 107 (53%) | 15 / 15 | worse at L0-L4 |
+| V3 w14 | 96.1 (R2 95.9) | 93.9 (R2 92.7) | 0 / 182 / 22 | 55 / 86 (64%) | 7 / 7 classified | worse at L1-L4 |
+
+- On v3, GoalFlow (goalflow_juno, seed 0 B_best) keeps its v1 level (no level differs from R1 / R2) and has no
+  collision in 5000 episodes.
+- It stays clearly below (a) on v3. Stalls are the main gap: about 2x (a)'s, and more than half are false alarms with a
+  clear candidate available.
+- Exits are few and all class (ii).
+- Plan time is unchanged from v1 (p50 about 155 ms, p99 about 217 ms); v3 removes the v1 latency outliers (max 547-733
+  vs 1056-1341 ms).
