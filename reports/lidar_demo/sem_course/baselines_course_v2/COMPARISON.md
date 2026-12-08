@@ -53,3 +53,26 @@ stop_miss causes: no exit handover 0, stop outside 3.5 m 0, crossed without stop
 - Speed at the planning handover median 10.8 km/h, above 8 km/h in 99.0%; at the first pin 8.4-8.6 km/h, above 8 km/h in
   60-73%.
 
+### sem_course_v2_w12_a_filter (2500 episodes)
+
+| level | feasible | success % | collision % | exit % | stalled+timeout % | stop_miss % | score mean | course v1 success % (v3) | speed at handover median [km/h] | > 8 km/h at handover % | speed at first pin median [km/h] | > 8 km/h at first pin % | exit handover % | hand-backs / run |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| L0 | 478 | 96.9 | 0.0 | 0.0 | 3.1 | 0.0 | 0.34 | 99.2 | 10.9 | 99.8 | 8.1 | 55.6 | 96.9 | 0.06 |
+| L1 | 478 | 96.0 | 0.0 | 0.2 | 3.8 | 0.0 | 0.10 | 99.2 | 10.8 | 99.8 | 7.6 | 41.4 | 96.0 | 0.07 |
+| L2 | 478 | 94.1 | 0.0 | 0.2 | 4.4 | 1.3 | -0.29 | 99.0 | 10.9 | 99.8 | 7.6 | 40.0 | 95.4 | 0.09 |
+| L3 | 478 | 88.9 | 0.0 | 0.6 | 6.3 | 4.2 | -1.52 | 98.7 | 10.9 | 99.8 | 7.7 | 41.1 | 93.3 | 0.19 |
+| L4 | 478 | 77.6 | 0.0 | 0.4 | 10.7 | 11.3 | -3.83 | 97.9 | 10.9 | 99.8 | 7.8 | 41.9 | 89.7 | 0.41 |
+
+All levels (feasible, 2390): success 2168, collision 0, exit 7, stalled 135, timeout 0, stop_miss 80; score mean -1.04. No-route scenes: 107 of 110 stopped without contact, 0 collisions.
+Collisions / exits (level, seed, speed mode, controller at the end): L1 800430  obstacle; L2 800307  obstacle; L3 800264  obstacle; L3 800307  obstacle; L3 800466  obstacle; L4 800190  obstacle; L4 800475  obstacle.
+stop_miss causes: no exit handover 0, stop outside 3.5 m 0, crossed without stop 80.
+
+- **Success 96.9 / 96.0 / 94.1 / 88.9 / 77.6 %**; **0 collisions** (vs (a) 3), 7 exits, 135 stalls (vs (a) 86); no-route
+  107 of 110 stopped without contact.
+- **(a)+filter vs (a), same course v2 seeds (paired):** the filter trades (a)'s 3 collisions for more stalls and exits. Stalls
+  where (a) succeeded on the same seed and level: L0 3, L1 8, L2 14, L3 18, L4 31; final cause at L3-L4 about half the
+  filter (filter_refusal 10 / 24) and half the planner. Same direction as on course v1 ((a)+filter below (a) at L3-L4).
+- Stop line: 80 stop_miss, all crossed without a stop (median 0.03-0.05 m).
+- Speed at the planning handover median 10.9 km/h, above 8 km/h in 99.8%; at the first pin lower than (a) (median 7.6-8.1
+  km/h, above 8 km/h in 40-56%): the filter brakes / slows earlier.
+
