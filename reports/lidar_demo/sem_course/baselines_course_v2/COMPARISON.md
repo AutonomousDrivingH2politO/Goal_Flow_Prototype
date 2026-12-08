@@ -98,3 +98,26 @@ stop_miss causes: no exit handover 0, stop outside 3.5 m 0, crossed without stop
 - Speed at the planning handover median 10.8 km/h (above 8 km/h in 99.0%); at the first pin median 7.9-8.3 km/h (above
   8 km/h in 46-58%).
 
+### sem_course_v2_w12_c (2500 episodes)
+
+| level | feasible | success % | collision % | exit % | stalled+timeout % | stop_miss % | score mean | course v1 success % (v3) | speed at handover median [km/h] | > 8 km/h at handover % | speed at first pin median [km/h] | > 8 km/h at first pin % | exit handover % | hand-backs / run |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| L0 | 478 | 94.4 | 0.0 | 0.0 | 5.6 | 0.0 | -0.19 | 99.4 | 10.9 | 99.8 | 8.1 | 53.3 | 94.4 | 0.06 |
+| L1 | 478 | 95.2 | 0.0 | 0.0 | 4.8 | 0.0 | -0.01 | 99.4 | 10.8 | 99.8 | 7.2 | 30.9 | 95.6 | 0.07 |
+| L2 | 478 | 92.5 | 0.2 | 0.2 | 5.9 | 1.3 | -0.81 | 99.6 | 10.9 | 99.8 | 7.5 | 36.2 | 93.9 | 0.10 |
+| L3 | 478 | 90.2 | 0.2 | 0.2 | 6.5 | 2.9 | -1.29 | 99.6 | 10.9 | 99.8 | 7.5 | 34.8 | 93.3 | 0.18 |
+| L4 | 478 | 79.1 | 0.0 | 0.0 | 10.5 | 10.5 | -3.39 | 97.5 | 10.9 | 99.8 | 7.5 | 36.9 | 90.2 | 0.39 |
+
+All levels (feasible, 2390): success 2157, collision 2, exit 2, stalled 159, timeout 0, stop_miss 70; score mean -1.14. No-route scenes: 110 of 110 stopped without contact, 0 collisions.
+Collisions / exits (level, seed, speed mode, controller at the end): L2 800173 nominal obstacle; L2 800232  obstacle; L3 800138 slow obstacle; L3 800401  obstacle.
+stop_miss causes: no exit handover 0, stop outside 3.5 m 0, crossed without stop 70.
+
+- **Success 94.4 / 95.2 / 92.5 / 90.2 / 79.1 %**; 2 collisions, 2 exits, 159 stalls (the most of the three configs); no-route
+  110 of 110 stopped without contact.
+- Paired vs (a) w12 (episodes only (a) / only (c) succeeded): L0 14 / 4, L1 13 / 5, L2 24 / 6, L3 31 / 12, L4 59 / 46: (a)
+  is ahead at every level, as on course v1.
+- Stop line: 70 stop_miss, all crossed without a stop.
+- Speed at the planning handover median 10.9 km/h (above 8 km/h in 99.8%); at the first pin the slowest of the three
+  (median 7.2-8.1 km/h, above 8 km/h in 31-53%).
+- Chain held after this config (Can, 2026-12-08 02:53): (c) w14 and the coast sensitivity not started.
+

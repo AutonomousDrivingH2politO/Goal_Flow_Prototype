@@ -30,7 +30,8 @@ gone; 4 collisions in 15000 episodes, all blind-zone side swipes (COMPARISON_v3.
 `baselines_v3/diagnostic/`). Post-stop analysis: `baselines_v3/POST_STOP_NOTE.md`.
 
 **Course v2: decisions adopted (DEVIATIONS "COURSE V2 DECISIONS": bumper-referenced 11 m handover, 40 m coast trigger, road 12 km/h,
-FOV 100.4 deg, LiDAR 45 m). RUNNING: classical baselines `nohup ./scripts/run_baselines_course_v2.sh > /dev/null 2>&1 &` ->
+FOV 100.4 deg, LiDAR 45 m). HELD by Can after (c) w12 (2026-12-08 02:53; done: (a), (a)+filter x w12 / w14, (c) w12; COMPARISON.md); NOT started: (c) w14,
+coast sensitivity. Resume (Can's go only): `perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV' nohup ./scripts/run_baselines_course_v2.sh > /dev/null 2>&1 &` ->
 `reports/lidar_demo/sem_course/baselines_course_v2/` ((a), (a)+filter, (c) x w12, w14, then (a) w12 coast 0.05; resumable;
 chain.log, RUNNING.lock). After it: draft (not run) the GoalFlow course v2 training plan, then HOLD.** Earlier state: Spec DEVIATIONS "COURSE V2 FINAL
 SPEC" + "COURSE V2 IMPLEMENTATION NOTES"; code `src/gfsem/sim/course_v2.py`; presets `--scene-preset sem_course_v2_w12 /
