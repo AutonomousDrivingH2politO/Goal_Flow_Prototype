@@ -1,0 +1,31 @@
+group,level,seed,r1_outcome,pilot_outcome,r1_time,pilot_time,final_cause
+false-alarm stall,L1,800295,stalled,stalled,48.7,48.7,planner_refusal
+false-alarm stall,L2,800115,stalled,stalled,48.800000000000004,48.900000000000006,planner_refusal
+false-alarm stall,L2,800119,stalled,stalled,48.400000000000006,48.400000000000006,planner_refusal
+false-alarm stall,L2,800217,stalled,stalled,45.300000000000004,45.300000000000004,planner_refusal
+false-alarm stall,L2,800254,stalled,exit,50.050000000000004,17.55,
+false-alarm stall,L2,800289,stalled,stalled,48.050000000000004,48.050000000000004,planner_refusal
+false-alarm stall,L2,800295,stalled,stalled,49.650000000000006,49.650000000000006,planner_refusal
+false-alarm stall,L2,800358,stalled,stalled,46.5,46.25,planner_refusal
+false-alarm stall,L2,800363,stalled,stalled,38.550000000000004,38.550000000000004,emergency_check_with_plan
+false-alarm stall,L2,800369,stalled,stalled,36.1,36.1,planner_refusal
+false-alarm stall,L2,800413,stalled,stalled,50.7,50.35,planner_refusal
+false-alarm stall,L2,800499,stalled,exit,41.1,10.75,
+false-alarm stall,L3,800358,stalled,stalled,45.7,45.75,planner_refusal
+false-alarm stall,L3,800453,stalled,stalled,49.85,49.400000000000006,planner_refusal
+false-alarm stall,L4,800009,stalled,success,52.800000000000004,24.0,
+false-alarm stall,L4,800115,stalled,stalled,46.800000000000004,48.5,planner_refusal
+false-alarm stall,L4,800123,stalled,success,46.75,24.85,
+false-alarm stall,L4,800217,stalled,stalled,45.650000000000006,45.550000000000004,planner_refusal
+false-alarm stall,L4,800265,stalled,stalled,45.5,44.7,planner_refusal
+false-alarm stall,L4,800408,stalled,stalled,48.0,48.0,planner_refusal
+success,L0,800066,success,success,22.1,22.1,
+success,L1,800114,success,success,22.1,22.1,
+success,L1,800438,success,success,21.950000000000003,21.950000000000003,
+success,L2,800031,success,success,21.8,21.8,
+success,L2,800046,success,success,20.900000000000002,20.900000000000002,
+success,L3,800301,success,success,23.400000000000002,23.400000000000002,
+success,L3,800329,success,success,23.5,23.5,
+success,L4,800153,success,success,22.35,22.35,
+success,L4,800169,success,success,21.950000000000003,21.950000000000003,
+success,L4,800324,success,success,23.85,23.85,

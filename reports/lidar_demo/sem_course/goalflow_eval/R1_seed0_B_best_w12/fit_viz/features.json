@@ -1,0 +1,1570 @@
+[
+ {
+  "level": "L1",
+  "seed": 800413,
+  "window": [
+   180,
+   503
+  ],
+  "n_blocking": 1,
+  "blk": [
+   {
+    "id": 5000609088,
+    "nrej": 126,
+    "pin": 11,
+    "off": 0.01378307341407747,
+    "r": 0.25,
+    "n": 14
+   }
+  ],
+  "keys": {
+   "first entry into memory": 180,
+   "first cone-labelled sighting": 190,
+   "first duplicate": null,
+   "blocking offset peaks": 503,
+   "first brake scan": 196,
+   "final scan": 503
+  },
+  "final": {
+   "vis": "blind",
+   "dist": 1.08,
+   "n_near": 1,
+   "clr": [
+    0.10791358318450306,
+    0.1436098538004917
+   ],
+   "tracks": {
+    "5000609088": {
+     "rad": 0.006,
+     "lat": 0.013,
+     "r": 0.25,
+     "n": 14
+    }
+   }
+  },
+  "sightings": {
+   "n": 14,
+   "cone": 1,
+   "new": 1,
+   "far": 0,
+   "last_near": [
+    {
+     "rad": -0.027,
+     "lat": 0.003,
+     "label": 2,
+     "far": false,
+     "matched": true,
+     "r": 0.25,
+     "k": 190,
+     "dist": 1.96
+    },
+    {
+     "rad": 0.0,
+     "lat": -0.0,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 191,
+     "dist": 1.78
+    },
+    {
+     "rad": 0.038,
+     "lat": 0.009,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 192,
+     "dist": 1.61
+    },
+    {
+     "rad": 0.046,
+     "lat": -0.015,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 192,
+     "dist": 1.61
+    }
+   ]
+  },
+  "max_n_near": 1,
+  "vis_counts": {
+   "visible": 12,
+   "blind": 312,
+   "out of FOV": 0
+  }
+ },
+ {
+  "level": "L2",
+  "seed": 800413,
+  "window": [
+   184,
+   506
+  ],
+  "n_blocking": 1,
+  "blk": [
+   {
+    "id": 4961919744,
+    "nrej": 126,
+    "pin": 11,
+    "off": 0.03115666871966268,
+    "r": 0.25,
+    "n": 12
+   }
+  ],
+  "keys": {
+   "first entry into memory": 184,
+   "first cone-labelled sighting": 184,
+   "first duplicate": null,
+   "blocking offset peaks": 506,
+   "first brake scan": 199,
+   "final scan": 506
+  },
+  "final": {
+   "vis": "blind",
+   "dist": 1.04,
+   "n_near": 1,
+   "clr": [
+    0.0945895203844963,
+    0.15005482486104157
+   ],
+   "tracks": {
+    "4961919744": {
+     "rad": 0.026,
+     "lat": 0.018,
+     "r": 0.25,
+     "n": 12
+    }
+   }
+  },
+  "sightings": {
+   "n": 12,
+   "cone": 2,
+   "new": 1,
+   "far": 0,
+   "last_near": [
+    {
+     "rad": -0.001,
+     "lat": 0.002,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 192,
+     "dist": 2.23
+    },
+    {
+     "rad": 0.004,
+     "lat": -0.01,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 193,
+     "dist": 2.05
+    },
+    {
+     "rad": 0.02,
+     "lat": -0.009,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 194,
+     "dist": 1.87
+    },
+    {
+     "rad": 0.011,
+     "lat": -0.002,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 195,
+     "dist": 1.7
+    }
+   ]
+  },
+  "max_n_near": 1,
+  "vis_counts": {
+   "visible": 11,
+   "blind": 312,
+   "out of FOV": 0
+  }
+ },
+ {
+  "level": "L2",
+  "seed": 800466,
+  "window": [
+   116,
+   473
+  ],
+  "n_blocking": 1,
+  "blk": [
+   {
+    "id": 4922787648,
+    "nrej": 126,
+    "pin": 2,
+    "off": 0.07158858619284696,
+    "r": 0.25,
+    "n": 45
+   }
+  ],
+  "keys": {
+   "first entry into memory": 116,
+   "first cone-labelled sighting": 125,
+   "first duplicate": null,
+   "blocking offset peaks": 174,
+   "first brake scan": 166,
+   "final scan": 473
+  },
+  "final": {
+   "vis": "blind",
+   "dist": 0.99,
+   "n_near": 1,
+   "clr": [
+    0.117422086095607,
+    0.18345947481259336
+   ],
+   "tracks": {
+    "4922787648": {
+     "rad": 0.039,
+     "lat": 0.06,
+     "r": 0.25,
+     "n": 45
+    }
+   }
+  },
+  "sightings": {
+   "n": 45,
+   "cone": 4,
+   "new": 1,
+   "far": 0,
+   "last_near": [
+    {
+     "rad": 0.01,
+     "lat": 0.0,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 157,
+     "dist": 1.74
+    },
+    {
+     "rad": 0.036,
+     "lat": 0.0,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 158,
+     "dist": 1.66
+    },
+    {
+     "rad": 0.127,
+     "lat": -0.429,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 159,
+     "dist": 1.58
+    },
+    {
+     "rad": 0.119,
+     "lat": 0.424,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 159,
+     "dist": 1.58
+    }
+   ]
+  },
+  "max_n_near": 1,
+  "vis_counts": {
+   "visible": 42,
+   "blind": 316,
+   "out of FOV": 0
+  }
+ },
+ {
+  "level": "L3",
+  "seed": 800248,
+  "window": [
+   153,
+   478
+  ],
+  "n_blocking": 1,
+  "blk": [
+   {
+    "id": 4960222976,
+    "nrej": 126,
+    "pin": 7,
+    "off": 0.22454896284808984,
+    "r": 0.25,
+    "n": 11
+   }
+  ],
+  "keys": {
+   "first entry into memory": 153,
+   "first cone-labelled sighting": 158,
+   "first duplicate": null,
+   "blocking offset peaks": 478,
+   "first brake scan": 170,
+   "final scan": 478
+  },
+  "final": {
+   "vis": "out of FOV",
+   "dist": 1.91,
+   "n_near": 1,
+   "clr": [
+    0.03327603138688606,
+    0.2656022720694887
+   ],
+   "tracks": {
+    "4960222976": {
+     "rad": 0.045,
+     "lat": -0.22,
+     "r": 0.25,
+     "n": 11
+    }
+   }
+  },
+  "sightings": {
+   "n": 11,
+   "cone": 2,
+   "new": 1,
+   "far": 0,
+   "last_near": [
+    {
+     "rad": -0.012,
+     "lat": 0.015,
+     "label": 2,
+     "far": false,
+     "matched": true,
+     "r": 0.25,
+     "k": 160,
+     "dist": 2.32
+    },
+    {
+     "rad": 0.023,
+     "lat": 0.005,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 161,
+     "dist": 2.11
+    },
+    {
+     "rad": 0.017,
+     "lat": 0.006,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 162,
+     "dist": 1.91
+    },
+    {
+     "rad": 0.018,
+     "lat": 0.002,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 163,
+     "dist": 1.71
+    }
+   ]
+  },
+  "max_n_near": 1,
+  "vis_counts": {
+   "visible": 10,
+   "blind": 13,
+   "out of FOV": 303
+  }
+ },
+ {
+  "level": "L3",
+  "seed": 800370,
+  "window": [
+   78,
+   409
+  ],
+  "n_blocking": 1,
+  "blk": [
+   {
+    "id": 4889579520,
+    "nrej": 126,
+    "pin": 2,
+    "off": 0.1617498745197306,
+    "r": 0.25,
+    "n": 16
+   }
+  ],
+  "keys": {
+   "first entry into memory": 78,
+   "first cone-labelled sighting": 80,
+   "first duplicate": null,
+   "blocking offset peaks": 109,
+   "first brake scan": 102,
+   "final scan": 409
+  },
+  "final": {
+   "vis": "out of FOV",
+   "dist": 1.76,
+   "n_near": 1,
+   "clr": [
+    0.045268304828478656,
+    0.20964318357057796
+   ],
+   "tracks": {
+    "4889579520": {
+     "rad": 0.147,
+     "lat": 0.066,
+     "r": 0.25,
+     "n": 16
+    }
+   }
+  },
+  "sightings": {
+   "n": 16,
+   "cone": 4,
+   "new": 1,
+   "far": 0,
+   "last_near": [
+    {
+     "rad": 0.025,
+     "lat": 0.01,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 90,
+     "dist": 1.89
+    },
+    {
+     "rad": 0.005,
+     "lat": -0.005,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 91,
+     "dist": 1.75
+    },
+    {
+     "rad": 0.055,
+     "lat": 0.004,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 92,
+     "dist": 1.61
+    },
+    {
+     "rad": 0.043,
+     "lat": -0.01,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 92,
+     "dist": 1.61
+    }
+   ]
+  },
+  "max_n_near": 1,
+  "vis_counts": {
+   "visible": 14,
+   "blind": 17,
+   "out of FOV": 301
+  }
+ },
+ {
+  "level": "L3",
+  "seed": 800453,
+  "window": [
+   171,
+   498
+  ],
+  "n_blocking": 1,
+  "blk": [
+   {
+    "id": 4896311616,
+    "nrej": 126,
+    "pin": 4,
+    "off": 0.06217073313026639,
+    "r": 0.25,
+    "n": 12
+   }
+  ],
+  "keys": {
+   "first entry into memory": 171,
+   "first cone-labelled sighting": 175,
+   "first duplicate": null,
+   "blocking offset peaks": 195,
+   "first brake scan": 192,
+   "final scan": 498
+  },
+  "final": {
+   "vis": "blind",
+   "dist": 1.7,
+   "n_near": 1,
+   "clr": [
+    0.09519335944593155,
+    0.18236381019950584
+   ],
+   "tracks": {
+    "4896311616": {
+     "rad": 0.036,
+     "lat": -0.051,
+     "r": 0.25,
+     "n": 12
+    }
+   }
+  },
+  "sightings": {
+   "n": 12,
+   "cone": 1,
+   "new": 1,
+   "far": 0,
+   "last_near": [
+    {
+     "rad": 0.019,
+     "lat": 0.003,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 179,
+     "dist": 2.1
+    },
+    {
+     "rad": 0.006,
+     "lat": -0.0,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 180,
+     "dist": 1.91
+    },
+    {
+     "rad": 0.023,
+     "lat": -0.006,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 181,
+     "dist": 1.72
+    },
+    {
+     "rad": -0.051,
+     "lat": 0.236,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 182,
+     "dist": 1.54
+    }
+   ]
+  },
+  "max_n_near": 1,
+  "vis_counts": {
+   "visible": 10,
+   "blind": 318,
+   "out of FOV": 0
+  }
+ },
+ {
+  "level": "L3",
+  "seed": 800494,
+  "window": [
+   133,
+   462
+  ],
+  "n_blocking": 1,
+  "blk": [
+   {
+    "id": 4968463488,
+    "nrej": 126,
+    "pin": 7,
+    "off": 0.1900950185183325,
+    "r": 0.25,
+    "n": 18
+   }
+  ],
+  "keys": {
+   "first entry into memory": 134,
+   "first cone-labelled sighting": 133,
+   "first duplicate": null,
+   "blocking offset peaks": 159,
+   "first brake scan": 152,
+   "final scan": 462
+  },
+  "final": {
+   "vis": "blind",
+   "dist": 1.18,
+   "n_near": 1,
+   "clr": [
+    -0.012636384349281049,
+    0.202108152894637
+   ],
+   "tracks": {
+    "4968463488": {
+     "rad": 0.169,
+     "lat": -0.088,
+     "r": 0.25,
+     "n": 18
+    }
+   }
+  },
+  "sightings": {
+   "n": 19,
+   "cone": 5,
+   "new": 1,
+   "far": 1,
+   "last_near": [
+    {
+     "rad": -0.027,
+     "lat": 0.012,
+     "label": 2,
+     "far": false,
+     "matched": true,
+     "r": 0.25,
+     "k": 148,
+     "dist": 2.23
+    },
+    {
+     "rad": -0.013,
+     "lat": -0.004,
+     "label": 2,
+     "far": false,
+     "matched": true,
+     "r": 0.25,
+     "k": 149,
+     "dist": 2.05
+    },
+    {
+     "rad": 0.02,
+     "lat": -0.003,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 150,
+     "dist": 1.86
+    },
+    {
+     "rad": 0.05,
+     "lat": 0.003,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 151,
+     "dist": 1.68
+    }
+   ]
+  },
+  "max_n_near": 1,
+  "vis_counts": {
+   "visible": 18,
+   "blind": 312,
+   "out of FOV": 0
+  }
+ },
+ {
+  "level": "L3",
+  "seed": 800497,
+  "window": [
+   179,
+   504
+  ],
+  "n_blocking": 1,
+  "blk": [
+   {
+    "id": 5383707456,
+    "nrej": 126,
+    "pin": 9,
+    "off": 0.3405763065623974,
+    "r": 0.25,
+    "n": 12
+   }
+  ],
+  "keys": {
+   "first entry into memory": 179,
+   "first cone-labelled sighting": 183,
+   "first duplicate": null,
+   "blocking offset peaks": 203,
+   "first brake scan": 195,
+   "final scan": 504
+  },
+  "final": {
+   "vis": "out of FOV",
+   "dist": 1.81,
+   "n_near": 1,
+   "clr": [
+    -0.033922056960928426,
+    0.3254991424179684
+   ],
+   "tracks": {
+    "5383707456": {
+     "rad": 0.159,
+     "lat": -0.301,
+     "r": 0.25,
+     "n": 12
+    }
+   }
+  },
+  "sightings": {
+   "n": 12,
+   "cone": 2,
+   "new": 1,
+   "far": 0,
+   "last_near": [
+    {
+     "rad": 0.014,
+     "lat": 0.0,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 187,
+     "dist": 2.23
+    },
+    {
+     "rad": -0.02,
+     "lat": -0.005,
+     "label": 2,
+     "far": false,
+     "matched": true,
+     "r": 0.25,
+     "k": 188,
+     "dist": 2.03
+    },
+    {
+     "rad": 0.013,
+     "lat": 0.001,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 189,
+     "dist": 1.84
+    },
+    {
+     "rad": 0.146,
+     "lat": 0.0,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 190,
+     "dist": 1.67
+    }
+   ]
+  },
+  "max_n_near": 1,
+  "vis_counts": {
+   "visible": 11,
+   "blind": 13,
+   "out of FOV": 302
+  }
+ },
+ {
+  "level": "L4",
+  "seed": 800137,
+  "window": [
+   72,
+   399
+  ],
+  "n_blocking": 1,
+  "blk": [
+   {
+    "id": 4924753728,
+    "nrej": 126,
+    "pin": 4,
+    "off": 0.4251498642288103,
+    "r": 0.25,
+    "n": 16
+   }
+  ],
+  "keys": {
+   "first entry into memory": 72,
+   "first cone-labelled sighting": 81,
+   "first duplicate": null,
+   "blocking offset peaks": 399,
+   "first brake scan": 91,
+   "final scan": 399
+  },
+  "final": {
+   "vis": "blind",
+   "dist": 1.56,
+   "n_near": 1,
+   "clr": [
+    0.013378045478263156,
+    0.4307489806656012
+   ],
+   "tracks": {
+    "4924753728": {
+     "rad": 0.21,
+     "lat": -0.37,
+     "r": 0.25,
+     "n": 16
+    }
+   }
+  },
+  "sightings": {
+   "n": 16,
+   "cone": 3,
+   "new": 1,
+   "far": 0,
+   "last_near": [
+    {
+     "rad": 0.043,
+     "lat": -0.015,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 84,
+     "dist": 1.88
+    },
+    {
+     "rad": 0.09,
+     "lat": -0.015,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 85,
+     "dist": 1.74
+    },
+    {
+     "rad": 0.144,
+     "lat": -0.413,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 86,
+     "dist": 1.61
+    },
+    {
+     "rad": -0.008,
+     "lat": 0.205,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 86,
+     "dist": 1.61
+    }
+   ]
+  },
+  "max_n_near": 1,
+  "vis_counts": {
+   "visible": 14,
+   "blind": 314,
+   "out of FOV": 0
+  }
+ },
+ {
+  "level": "L4",
+  "seed": 800217,
+  "window": [
+   130,
+   456
+  ],
+  "n_blocking": 1,
+  "blk": [
+   {
+    "id": 4896593152,
+    "nrej": 126,
+    "pin": 1,
+    "off": 0.26018574792045057,
+    "r": 0.25,
+    "n": 14
+   }
+  ],
+  "keys": {
+   "first entry into memory": 130,
+   "first cone-labelled sighting": 140,
+   "first duplicate": null,
+   "blocking offset peaks": 151,
+   "first brake scan": 148,
+   "final scan": 456
+  },
+  "final": {
+   "vis": "out of FOV",
+   "dist": 1.81,
+   "n_near": 1,
+   "clr": [
+    0.012743182300346989,
+    0.2885271429427857
+   ],
+   "tracks": {
+    "4896593152": {
+     "rad": 0.097,
+     "lat": 0.242,
+     "r": 0.25,
+     "n": 14
+    }
+   }
+  },
+  "sightings": {
+   "n": 13,
+   "cone": 3,
+   "new": 1,
+   "far": 0,
+   "last_near": [
+    {
+     "rad": 0.06,
+     "lat": -0.015,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 139,
+     "dist": 1.98
+    },
+    {
+     "rad": 0.012,
+     "lat": 0.01,
+     "label": 2,
+     "far": false,
+     "matched": true,
+     "r": 0.25,
+     "k": 140,
+     "dist": 1.79
+    },
+    {
+     "rad": 0.166,
+     "lat": -0.457,
+     "label": 2,
+     "far": false,
+     "matched": true,
+     "r": 0.25,
+     "k": 141,
+     "dist": 1.6
+    },
+    {
+     "rad": 0.086,
+     "lat": 0.433,
+     "label": 2,
+     "far": false,
+     "matched": true,
+     "r": 0.25,
+     "k": 141,
+     "dist": 1.6
+    }
+   ]
+  },
+  "max_n_near": 1,
+  "vis_counts": {
+   "visible": 11,
+   "blind": 14,
+   "out of FOV": 302
+  }
+ },
+ {
+  "level": "L4",
+  "seed": 800348,
+  "window": [
+   197,
+   525
+  ],
+  "n_blocking": 1,
+  "blk": [
+   {
+    "id": 4965619264,
+    "nrej": 126,
+    "pin": 8,
+    "off": 0.3496860079089122,
+    "r": 0.225,
+    "n": 15
+   }
+  ],
+  "keys": {
+   "first entry into memory": 197,
+   "first cone-labelled sighting": null,
+   "first duplicate": null,
+   "blocking offset peaks": 223,
+   "first brake scan": 217,
+   "final scan": 525
+  },
+  "final": {
+   "vis": "out of FOV",
+   "dist": 1.73,
+   "n_near": 1,
+   "clr": [
+    0.015601202952890442,
+    0.29352001708920905
+   ],
+   "tracks": {
+    "4965619264": {
+     "rad": 0.341,
+     "lat": -0.08,
+     "r": 0.225,
+     "n": 15
+    }
+   }
+  },
+  "sightings": {
+   "n": 14,
+   "cone": 0,
+   "new": 1,
+   "far": 0,
+   "last_near": [
+    {
+     "rad": 0.025,
+     "lat": 0.004,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 207,
+     "dist": 1.89
+    },
+    {
+     "rad": 0.077,
+     "lat": -0.017,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 208,
+     "dist": 1.73
+    },
+    {
+     "rad": -0.088,
+     "lat": -0.241,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 209,
+     "dist": 1.58
+    },
+    {
+     "rad": 0.036,
+     "lat": 0.418,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 209,
+     "dist": 1.58
+    }
+   ]
+  },
+  "max_n_near": 1,
+  "vis_counts": {
+   "visible": 12,
+   "blind": 17,
+   "out of FOV": 300
+  }
+ },
+ {
+  "level": "L4",
+  "seed": 800358,
+  "window": [
+   115,
+   461
+  ],
+  "n_blocking": 1,
+  "blk": [
+   {
+    "id": 5000061568,
+    "nrej": 126,
+    "pin": 3,
+    "off": 0.10259961427257079,
+    "r": 0.25,
+    "n": 39
+   }
+  ],
+  "keys": {
+   "first entry into memory": 115,
+   "first cone-labelled sighting": 116,
+   "first duplicate": null,
+   "blocking offset peaks": 158,
+   "first brake scan": 154,
+   "final scan": 461
+  },
+  "final": {
+   "vis": "blind",
+   "dist": 1.06,
+   "n_near": 1,
+   "clr": [
+    0.09869772020101697,
+    0.19494139033806954
+   ],
+   "tracks": {
+    "5000061568": {
+     "rad": 0.09,
+     "lat": -0.05,
+     "r": 0.25,
+     "n": 39
+    }
+   }
+  },
+  "sightings": {
+   "n": 39,
+   "cone": 9,
+   "new": 1,
+   "far": 0,
+   "last_near": [
+    {
+     "rad": 0.051,
+     "lat": 0.032,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 150,
+     "dist": 1.78
+    },
+    {
+     "rad": 0.06,
+     "lat": -0.003,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 151,
+     "dist": 1.7
+    },
+    {
+     "rad": 0.1,
+     "lat": -0.426,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 152,
+     "dist": 1.61
+    },
+    {
+     "rad": 0.162,
+     "lat": 0.39,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 152,
+     "dist": 1.61
+    }
+   ]
+  },
+  "max_n_near": 1,
+  "vis_counts": {
+   "visible": 36,
+   "blind": 311,
+   "out of FOV": 0
+  }
+ },
+ {
+  "level": "L4",
+  "seed": 800369,
+  "window": [
+   36,
+   356
+  ],
+  "n_blocking": 1,
+  "blk": [
+   {
+    "id": 4967486208,
+    "nrej": 126,
+    "pin": 6,
+    "off": 0.13122517330095693,
+    "r": 0.25,
+    "n": 12
+   }
+  ],
+  "keys": {
+   "first entry into memory": 36,
+   "first cone-labelled sighting": 47,
+   "first duplicate": null,
+   "blocking offset peaks": 55,
+   "first brake scan": 52,
+   "final scan": 356
+  },
+  "final": {
+   "vis": "blind",
+   "dist": 1.03,
+   "n_near": 1,
+   "clr": [
+    0.06108595330280808,
+    0.21722156144606383
+   ],
+   "tracks": {
+    "4967486208": {
+     "rad": 0.129,
+     "lat": 0.022,
+     "r": 0.25,
+     "n": 12
+    }
+   }
+  },
+  "sightings": {
+   "n": 12,
+   "cone": 1,
+   "new": 1,
+   "far": 0,
+   "last_near": [
+    {
+     "rad": 0.055,
+     "lat": 0.01,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 44,
+     "dist": 2.23
+    },
+    {
+     "rad": 0.058,
+     "lat": 0.005,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 45,
+     "dist": 2.03
+    },
+    {
+     "rad": 0.052,
+     "lat": -0.013,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 46,
+     "dist": 1.83
+    },
+    {
+     "rad": 0.026,
+     "lat": 0.004,
+     "label": 2,
+     "far": false,
+     "matched": true,
+     "r": 0.25,
+     "k": 47,
+     "dist": 1.66
+    }
+   ]
+  },
+  "max_n_near": 1,
+  "vis_counts": {
+   "visible": 11,
+   "blind": 310,
+   "out of FOV": 0
+  }
+ },
+ {
+  "level": "L4",
+  "seed": 800370,
+  "window": [
+   78,
+   406
+  ],
+  "n_blocking": 1,
+  "blk": [
+   {
+    "id": 4924823552,
+    "nrej": 126,
+    "pin": 2,
+    "off": 0.22576759528861784,
+    "r": 0.25,
+    "n": 17
+   }
+  ],
+  "keys": {
+   "first entry into memory": 78,
+   "first cone-labelled sighting": 78,
+   "first duplicate": null,
+   "blocking offset peaks": 105,
+   "first brake scan": 98,
+   "final scan": 406
+  },
+  "final": {
+   "vis": "blind",
+   "dist": 1.18,
+   "n_near": 1,
+   "clr": [
+    -0.011282362225647269,
+    0.23033353413199062
+   ],
+   "tracks": {
+    "4924823552": {
+     "rad": 0.222,
+     "lat": 0.043,
+     "r": 0.25,
+     "n": 17
+    }
+   }
+  },
+  "sightings": {
+   "n": 17,
+   "cone": 7,
+   "new": 1,
+   "far": 0,
+   "last_near": [
+    {
+     "rad": 0.069,
+     "lat": 0.013,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 91,
+     "dist": 1.85
+    },
+    {
+     "rad": 0.127,
+     "lat": -0.002,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 92,
+     "dist": 1.72
+    },
+    {
+     "rad": 0.003,
+     "lat": -0.462,
+     "label": 2,
+     "far": false,
+     "matched": true,
+     "r": 0.25,
+     "k": 93,
+     "dist": 1.59
+    },
+    {
+     "rad": 0.121,
+     "lat": 0.362,
+     "label": 2,
+     "far": false,
+     "matched": true,
+     "r": 0.25,
+     "k": 93,
+     "dist": 1.59
+    }
+   ]
+  },
+  "max_n_near": 1,
+  "vis_counts": {
+   "visible": 14,
+   "blind": 315,
+   "out of FOV": 0
+  }
+ },
+ {
+  "level": "L4",
+  "seed": 800478,
+  "window": [
+   172,
+   495
+  ],
+  "n_blocking": 1,
+  "blk": [
+   {
+    "id": 4898148288,
+    "nrej": 126,
+    "pin": 6,
+    "off": 0.3592773254148054,
+    "r": 0.25,
+    "n": 13
+   }
+  ],
+  "keys": {
+   "first entry into memory": 172,
+   "first cone-labelled sighting": 175,
+   "first duplicate": null,
+   "blocking offset peaks": 195,
+   "first brake scan": 187,
+   "final scan": 495
+  },
+  "final": {
+   "vis": "blind",
+   "dist": 1.34,
+   "n_near": 1,
+   "clr": [
+    -0.010226388343363313,
+    0.29963937721216427
+   ],
+   "tracks": {
+    "4898148288": {
+     "rad": 0.113,
+     "lat": -0.341,
+     "r": 0.25,
+     "n": 13
+    }
+   }
+  },
+  "sightings": {
+   "n": 13,
+   "cone": 3,
+   "new": 1,
+   "far": 0,
+   "last_near": [
+    {
+     "rad": 0.032,
+     "lat": -0.017,
+     "label": 2,
+     "far": false,
+     "matched": true,
+     "r": 0.25,
+     "k": 181,
+     "dist": 2.06
+    },
+    {
+     "rad": 0.054,
+     "lat": -0.002,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 182,
+     "dist": 1.88
+    },
+    {
+     "rad": 0.096,
+     "lat": 0.014,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 183,
+     "dist": 1.7
+    },
+    {
+     "rad": -0.103,
+     "lat": 0.245,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 184,
+     "dist": 1.54
+    }
+   ]
+  },
+  "max_n_near": 1,
+  "vis_counts": {
+   "visible": 11,
+   "blind": 313,
+   "out of FOV": 0
+  }
+ },
+ {
+  "level": "L4",
+  "seed": 800497,
+  "window": [
+   171,
+   495
+  ],
+  "n_blocking": 1,
+  "blk": [
+   {
+    "id": 5002746688,
+    "nrej": 126,
+    "pin": 9,
+    "off": 0.6771553224343839,
+    "r": 0.25,
+    "n": 12
+   }
+  ],
+  "keys": {
+   "first entry into memory": 171,
+   "first cone-labelled sighting": 175,
+   "first duplicate": null,
+   "blocking offset peaks": 495,
+   "first brake scan": 186,
+   "final scan": 495
+  },
+  "final": {
+   "vis": "out of FOV",
+   "dist": 1.75,
+   "n_near": 1,
+   "clr": [
+    -0.25,
+    0.3855790480152902
+   ],
+   "tracks": {
+    "5002746688": {
+     "rad": 0.256,
+     "lat": -0.627,
+     "r": 0.25,
+     "n": 12
+    }
+   }
+  },
+  "sightings": {
+   "n": 12,
+   "cone": 3,
+   "new": 1,
+   "far": 0,
+   "last_near": [
+    {
+     "rad": -0.002,
+     "lat": -0.001,
+     "label": 2,
+     "far": false,
+     "matched": true,
+     "r": 0.25,
+     "k": 179,
+     "dist": 2.19
+    },
+    {
+     "rad": 0.021,
+     "lat": -0.014,
+     "label": 2,
+     "far": false,
+     "matched": true,
+     "r": 0.25,
+     "k": 180,
+     "dist": 2.0
+    },
+    {
+     "rad": 0.057,
+     "lat": -0.011,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 181,
+     "dist": 1.82
+    },
+    {
+     "rad": 0.064,
+     "lat": 0.005,
+     "label": 1,
+     "far": false,
+     "matched": true,
+     "r": 0.225,
+     "k": 182,
+     "dist": 1.66
+    }
+   ]
+  },
+  "max_n_near": 1,
+  "vis_counts": {
+   "visible": 11,
+   "blind": 13,
+   "out of FOV": 301
+  }
+ }
+]

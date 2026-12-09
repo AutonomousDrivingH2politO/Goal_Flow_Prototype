@@ -27,6 +27,10 @@ class Scene:
     # and the stop line's arc position. None for every other scene.
     side: dict | None = None
     s_stop: float | None = None
+    # course v2 only (sim/course_v2.py): "v2", the preset, and the course draws (lengths, entry, curvature knots)
+    course: str | None = None
+    preset: str | None = None
+    v2: dict | None = None
 
     @property
     def goal_line(self) -> np.ndarray:

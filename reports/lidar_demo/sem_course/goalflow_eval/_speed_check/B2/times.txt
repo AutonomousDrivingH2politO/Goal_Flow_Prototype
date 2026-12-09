@@ -1,0 +1,2 @@
+start 2026-12-05 01:17:10 epoch 1796429830 done 0 total 24 head 10eb243 pgid 75394 workers 5 torch_threads default
+end 2026-12-05 01:29:34 exit 0 done 24 total 24 COMPLETE

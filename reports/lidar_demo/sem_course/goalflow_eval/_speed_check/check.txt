@@ -1,0 +1,63 @@
+A start 00:37:36: torch threads 1, workers 6
+R1 started: reports/lidar_demo/sem_course/goalflow_eval/_speed_check/A (process group 63568); 0/24 episodes already done
+A already running: waiting
+A end 00:49:44:       24 rows
+B start 00:49:44: torch threads default, workers 5
+R1 started: reports/lidar_demo/sem_course/goalflow_eval/_speed_check/B (process group 67634); 0/24 episodes already done
+B end 01:02:21:       24 rows
+C start 01:02:21: torch threads 2, workers 4
+R1 started: reports/lidar_demo/sem_course/goalflow_eval/_speed_check/C (process group 71540); 0/24 episodes already done
+C end 01:15:23:       24 rows
+{
+ "A": {
+  "episodes": 24,
+  "wall_min": 12.1,
+  "episodes_per_h": 119.0,
+  "ms_per_plan_mean": 539.1,
+  "ms_per_plan_median": 470.3,
+  "plans": 6133,
+  "torch_threads_in_worker": 1,
+  "outcomes": {
+   "stalled": 3,
+   "success": 21
+  }
+ },
+ "B": {
+  "episodes": 24,
+  "wall_min": 12.6,
+  "episodes_per_h": 114.7,
+  "ms_per_plan_mean": 481.2,
+  "ms_per_plan_median": 416.3,
+  "plans": 6133,
+  "torch_threads_in_worker": 1,
+  "outcomes": {
+   "stalled": 3,
+   "success": 21
+  },
+  "vs_A": {
+   "episodes_differing": 0,
+   "values_differing": 0,
+   "outcome_changes": [],
+   "first": []
+  }
+ },
+ "C": {
+  "episodes": 24,
+  "wall_min": 13.0,
+  "episodes_per_h": 110.8,
+  "ms_per_plan_mean": 434.0,
+  "ms_per_plan_median": 371.7,
+  "plans": 6133,
+  "torch_threads_in_worker": 2,
+  "outcomes": {
+   "stalled": 3,
+   "success": 21
+  },
+  "vs_A": {
+   "episodes_differing": 0,
+   "values_differing": 0,
+   "outcome_changes": [],
+   "first": []
+  }
+ }
+}

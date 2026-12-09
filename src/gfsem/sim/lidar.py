@@ -96,11 +96,15 @@ def visible_hits(t: np.ndarray, heights: np.ndarray, cfg: LidarConfig, bottoms: 
 
 def scan(scene: Scene, pose: np.ndarray, noise: NoiseLevel, rng: np.random.Generator,
          cfg: LidarConfig | None = None, belief: np.ndarray | None = None,
-         speed: float = 0.0, steer: float = 0.0, yaw_rate: float = 0.0) -> Observation:
+         speed: float = 0.0, steer: float = 0.0, yaw_rate: float = 0.0, map_pose: np.ndarray | None = None,
+         road_edges: bool = True) -> Observation:
     """Simulate one LiDAR scan + road edges + camera labels from the true ``pose``.
 
     ``belief`` is the localisation estimate (odom frame drifts from truth); it only affects
     quantities that come from the map: the goal line and the track-relative ego status.
+    ``map_pose`` (simulator v3, sim/maploc.py): if given, the map quantities go through it instead of ``belief``;
+    ``pose_odom`` stays ``belief``. ``road_edges=False`` (course v2): no road-edge points and no edge draws (the LiDAR
+    does not see paint; the camera model supplies the edges).
     """
     cfg = cfg or LidarConfig()
     if getattr(noise, "h_step_deg", None):            # e.g. the EMX preset: 0.08 deg horizontal resolution
@@ -185,7 +189,7 @@ def scan(scene: Scene, pose: np.ndarray, noise: NoiseLevel, rng: np.random.Gener
         if len(idx) else np.full(cfg.n_rays, np.inf)
     e_pts, e_side = [], []
     s_rng = np.arange(s_ego - 2.0, s_ego + cfg.edge_range + 2.0, cfg.edge_spacing)
-    for side in (1, -1):
+    for side in ((1, -1) if road_edges else ()):
         p = track.point(s_rng, np.full_like(s_rng, side * h))
         ps = to_frame(p, sens)
         r = np.hypot(ps[:, 0], ps[:, 1])
@@ -204,17 +208,18 @@ def scan(scene: Scene, pose: np.ndarray, noise: NoiseLevel, rng: np.random.Gener
         e_side.append(np.full(len(ps), side, np.int8))
 
     # --- map-derived quantities through the believed pose ---
-    goal = to_frame(scene.goal_line, belief)
-    s_b, d_b = track.frenet(belief[:2])
-    ego = np.array([speed, steer, yaw_rate, float(wrap(belief[2] - track.heading(s_b))), d_b],
+    mp = belief if map_pose is None else map_pose
+    goal = to_frame(scene.goal_line, mp)
+    s_b, d_b = track.frenet(mp[:2])
+    ego = np.array([speed, steer, yaw_rate, float(wrap(mp[2] - track.heading(s_b))), d_b],
                    np.float32)
 
     return Observation(
         points=pts_e.astype(np.float32).reshape(-1, 2),
         labels=labels.astype(np.uint8),
         scan_ranges=scan_r,
-        edge_points=np.concatenate(e_pts).astype(np.float32).reshape(-1, 2),
-        edge_side=np.concatenate(e_side),
+        edge_points=(np.concatenate(e_pts) if e_pts else np.zeros((0, 2))).astype(np.float32).reshape(-1, 2),
+        edge_side=np.concatenate(e_side) if e_side else np.zeros(0, np.int8),
         goal_line=goal.astype(np.float32),
         ego_state=ego,
         sensor_xy=(cfg.mount_x, cfg.mount_y),

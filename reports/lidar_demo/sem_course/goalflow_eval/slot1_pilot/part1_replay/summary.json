@@ -1,0 +1,20 @@
+{
+ "stalls_resolved": 2,
+ "of": 20,
+ "successes_broken": 0,
+ "collisions": 0,
+ "pass_part1": false,
+ "wall_s": 324,
+ "plan_ms_mean": 177.0,
+ "plan_ms_p95": 228.1,
+ "outcomes": {
+  "false-alarm stall": {
+   "stalled": 16,
+   "exit": 2,
+   "success": 2
+  },
+  "success": {
+   "success": 10
+  }
+ }
+}

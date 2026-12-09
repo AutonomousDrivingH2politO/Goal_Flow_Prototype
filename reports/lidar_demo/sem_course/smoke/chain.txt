@@ -1,0 +1,5 @@
+sem_course_w12 teacher exit 0
+sem_course_w12 observed_stubfix_filter exit 0
+sem_course_w14 teacher exit 0
+sem_course_w14 observed_stubfix_filter exit 0
+SMOKE_DONE

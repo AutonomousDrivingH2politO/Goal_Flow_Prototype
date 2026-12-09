@@ -1,0 +1,4 @@
+start 2026-12-05 00:08:36 epoch 1796425716 done 0 total 12 head 0d3d823 pgid 60299 workers 6
+stop 2026-12-05 00:10:40 done 5 total 12
+start 2026-12-05 00:10:40 epoch 1796425840 done 5 total 12 head 0d3d823 pgid 60642 workers 6
+end 2026-12-05 00:15:08 exit 0 done 12 total 12 COMPLETE

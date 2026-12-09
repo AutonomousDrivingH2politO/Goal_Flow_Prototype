@@ -13,6 +13,9 @@ from pathlib import Path
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+# Juno's base_link (Can, 2026-12-07): 0.4 m behind the front axle = 1.20 m ahead of the rear axle, at ground level, on
+# the centreline. The simulator's ego origin is the rear-axle centre: ego = base_link + (BASE_LINK_X, 0, 0).
+BASE_LINK_X = 1.20
 VEHICLE_YAML = REPO_ROOT / "configs" / "vehicle.yaml"
 
 
@@ -219,6 +222,11 @@ class NoiseLevel:
     drift_xy: float              # odom drift per replan, m (1 sigma)
     drift_yaw_deg: float         # odom drift per replan, deg (1 sigma)
     h_step_deg: float | None = None   # horizontal ray step override (None = LidarConfig.h_step_deg, 0.2 deg)
+    # visual-inertial odometry drift (course v2 levels zed_spec / zed_2x, DEVIATIONS "COURSE V2 FINAL SPEC" 8): per-episode
+    # biases per metre driven, 1 sigma: translation as a fraction of the distance (2D), yaw in deg per metre. None = the
+    # per-replan random walk above (L0-L4, EMX).
+    vio_trans: float | None = None
+    vio_yaw_deg_per_m: float | None = None
 
 
 NOISE_LEVELS: dict[str, NoiseLevel] = {
@@ -235,6 +243,12 @@ NOISE_LEVELS: dict[str, NoiseLevel] = {
     # artefacts (bearing jitter, dropout, clutter, edge noise/dropouts, class flips, drift), vs L2 / L4 themselves.
     "emx_L2art": NoiseLevel("emx_L2art", 0.05, 0.10, 0.15, 1.5, 0.15, 0.6, 0.08, 0.010, 0.10, h_step_deg=0.08),
     "emx_L4art": NoiseLevel("emx_L4art", 0.05, 0.30, 0.45, 5.0, 0.40, 1.5, 0.20, 0.040, 0.40, h_step_deg=0.08),
+    # course v2 (2026-12-07): ZED 2i spec VIO drift (0.35% of distance, 0.005 deg/m) and twice that; perception noise
+    # = L1 (assumption, as EMX); odometry from the VIO biases only (no per-replan random walk).
+    "zed_spec": NoiseLevel("zed_spec", 0.03, 0.05, 0.05, 0.5, 0.10, 0.3, 0.05, 0.0, 0.0,
+                           vio_trans=0.0035, vio_yaw_deg_per_m=0.005),
+    "zed_2x": NoiseLevel("zed_2x", 0.03, 0.05, 0.05, 0.5, 0.10, 0.3, 0.05, 0.0, 0.0,
+                         vio_trans=0.0070, vio_yaw_deg_per_m=0.010),
 }
 LADDER = ("L0", "L1", "L2", "L3", "L4")        # the robustness / stress levels (EMX is separate)
 

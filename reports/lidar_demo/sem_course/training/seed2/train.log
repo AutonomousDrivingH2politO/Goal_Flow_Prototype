@@ -1,0 +1,445 @@
+
+*****************************************
+Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+*****************************************
+device cuda:0
+visible GPUs 2 (Tesla T4, Tesla T4); ranks 2; per-rank batch 32 (effective 64)
+init from /kaggle/input/datasets/KAGGLE_USERNAME/gfsem-juno-init: vocabulary and normaliser kept
+train frames 1254628, vocab 1024, norm lo [0.7494467496871948, -3.5575079917907715] hi [11.969342231750488, 3.5830845832824707]
+init: weights loaded from /kaggle/input/datasets/KAGGLE_USERNAME/gfsem-juno-init/goalflow_B_best.pt
+GoalFlow parameters: 10.12 M
+/tmp/gfsem/repo/src/gfsem/train.py:393: UserWarning: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
+  sched.step()
+/tmp/gfsem/repo/src/gfsem/train.py:393: UserWarning: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
+  sched.step()
+[A] step      0/1976 loss 7.1661 l_dac 0.2344 l_dis 7.1427 l_goal 7.1661  (34s, 34.00s/step)
+[A] 2 ranks, per-GPU peak memory after 20 steps: cuda:0 (Tesla T4) 1.35 GB, cuda:1 (Tesla T4) 1.35 GB
+[A] step     50/1976 loss 5.9925 l_dac 0.1452 l_dis 5.9780 l_goal 5.9925  (233s, 4.56s/step)
+[A] step    100/1976 loss 6.0135 l_dac 0.1602 l_dis 5.9975 l_goal 6.0135  (342s, 3.38s/step)
+[A] step    150/1976 loss 5.9871 l_dac 0.1287 l_dis 5.9743 l_goal 5.9871  (427s, 2.83s/step)
+[A] step    200/1976 loss 5.9325 l_dac 0.1796 l_dis 5.9145 l_goal 5.9325  (506s, 2.52s/step)
+[A] step    250/1976 loss 5.9921 l_dac 0.1619 l_dis 5.9759 l_goal 5.9921  (573s, 2.28s/step)
+[A] step    300/1976 loss 5.8889 l_dac 0.1220 l_dis 5.8767 l_goal 5.8889  (636s, 2.11s/step)
+[A] step    350/1976 loss 5.9505 l_dac 0.0850 l_dis 5.9420 l_goal 5.9505  (694s, 1.98s/step)
+[A] step    400/1976 loss 6.0818 l_dac 0.1328 l_dis 6.0685 l_goal 6.0818  (750s, 1.87s/step)
+[A] step    450/1976 loss 6.0512 l_dac 0.1115 l_dis 6.0401 l_goal 6.0512  (802s, 1.78s/step)
+[A] step    500/1976 loss 5.9356 l_dac 0.1216 l_dis 5.9235 l_goal 5.9356  (851s, 1.70s/step)
+[A] step    550/1976 loss 5.9465 l_dac 0.1334 l_dis 5.9331 l_goal 5.9465  (899s, 1.63s/step)
+[A] step    600/1976 loss 5.8844 l_dac 0.1244 l_dis 5.8720 l_goal 5.8844  (944s, 1.57s/step)
+[A] step    650/1976 loss 6.0067 l_dac 0.1098 l_dis 5.9957 l_goal 6.0067  (984s, 1.51s/step)
+[A] step    700/1976 loss 5.9515 l_dac 0.1240 l_dis 5.9391 l_goal 5.9515  (1027s, 1.46s/step)
+[A] step    750/1976 loss 6.0132 l_dac 0.1397 l_dis 5.9992 l_goal 6.0132  (1066s, 1.42s/step)
+[A] step    800/1976 loss 5.8848 l_dac 0.0934 l_dis 5.8754 l_goal 5.8848  (1107s, 1.38s/step)
+[A] step    850/1976 loss 5.9866 l_dac 0.1012 l_dis 5.9765 l_goal 5.9866  (1146s, 1.35s/step)
+[A] step    900/1976 loss 5.9813 l_dac 0.1018 l_dis 5.9711 l_goal 5.9813  (1185s, 1.31s/step)
+[A] step    950/1976 loss 6.1389 l_dac 0.0992 l_dis 6.1290 l_goal 6.1389  (1221s, 1.28s/step)
+[A] step   1000/1976 loss 6.0204 l_dac 0.0823 l_dis 6.0122 l_goal 6.0204  (1258s, 1.26s/step)
+[A] step   1050/1976 loss 5.9795 l_dac 0.0762 l_dis 5.9719 l_goal 5.9795  (1294s, 1.23s/step)
+[A] step   1100/1976 loss 6.0197 l_dac 0.0931 l_dis 6.0103 l_goal 6.0197  (1328s, 1.21s/step)
+[A] step   1150/1976 loss 5.8462 l_dac 0.0924 l_dis 5.8369 l_goal 5.8462  (1362s, 1.18s/step)
+[A] step   1200/1976 loss 6.1241 l_dac 0.1112 l_dis 6.1129 l_goal 6.1241  (1396s, 1.16s/step)
+[A] step   1250/1976 loss 5.9521 l_dac 0.0935 l_dis 5.9428 l_goal 5.9521  (1429s, 1.14s/step)
+[A] step   1300/1976 loss 5.8619 l_dac 0.0891 l_dis 5.8530 l_goal 5.8619  (1462s, 1.12s/step)
+[A] step   1350/1976 loss 5.9685 l_dac 0.0864 l_dis 5.9598 l_goal 5.9685  (1496s, 1.11s/step)
+[A] step   1400/1976 loss 5.8415 l_dac 0.1077 l_dis 5.8307 l_goal 5.8415  (1529s, 1.09s/step)
+[A] step   1450/1976 loss 5.8784 l_dac 0.1046 l_dis 5.8680 l_goal 5.8784  (1562s, 1.08s/step)
+[A] step   1500/1976 loss 5.8336 l_dac 0.0972 l_dis 5.8239 l_goal 5.8336  (1597s, 1.06s/step)
+[A] step   1550/1976 loss 5.9296 l_dac 0.0857 l_dis 5.9211 l_goal 5.9296  (1629s, 1.05s/step)
+[A] step   1600/1976 loss 5.9308 l_dac 0.0795 l_dis 5.9229 l_goal 5.9308  (1661s, 1.04s/step)
+[A] step   1650/1976 loss 5.8991 l_dac 0.0874 l_dis 5.8903 l_goal 5.8991  (1695s, 1.03s/step)
+[A] step   1700/1976 loss 5.8820 l_dac 0.0893 l_dis 5.8731 l_goal 5.8820  (1726s, 1.01s/step)
+[A] step   1750/1976 loss 5.9541 l_dac 0.1004 l_dis 5.9440 l_goal 5.9541  (1757s, 1.00s/step)
+[A] step   1800/1976 loss 5.8771 l_dac 0.0861 l_dis 5.8685 l_goal 5.8771  (1788s, 0.99s/step)
+[A] val @ 1821: l_goal 5.928 l_dis 5.920 l_dac 0.085 cover@5 0.277 cover@10 0.295 mass_on_every_mode 0.847 gstar_collision 0.001 dac_acc_near_obst 0.956 dac_balanced_acc 0.953 goal_err 0.597 dac_acc 0.964 n_multimode_frames 549.000
+[A] new best l_goal 5.928 -> goalflow_A_best.pt
+[A] step   1850/1976 loss 6.0343 l_dac 0.1025 l_dis 6.0241 l_goal 6.0343  (1920s, 1.04s/step)
+[A] step   1900/1976 loss 5.9891 l_dac 0.0814 l_dis 5.9809 l_goal 5.9891  (1950s, 1.03s/step)
+[A] step   1950/1976 loss 6.0085 l_dac 0.0772 l_dis 6.0008 l_goal 6.0085  (1979s, 1.01s/step)
+[A] step   1975/1976 loss 5.9525 l_dac 0.0916 l_dis 5.9433 l_goal 5.9525  (1993s, 1.01s/step)
+[A] val @ 1976: l_goal 5.918 l_dis 5.910 l_dac 0.084 cover@5 0.281 cover@10 0.299 mass_on_every_mode 0.843 gstar_collision 0.001 dac_acc_near_obst 0.956 dac_balanced_acc 0.954 goal_err 0.583 dac_acc 0.964 n_multimode_frames 549.000
+[A] new best l_goal 5.918 -> goalflow_A_best.pt
+/tmp/gfsem/venv/lib/python3.10/site-packages/torch/distributed/c10d_logger.py:83: UserWarning: barrier(): using the device under current context. You can specify `device_id` in `init_process_group` to mute this warning.
+  return func(*args, **kwargs)
+[B] step      0/19945 loss 0.0370 l_flow 0.0370  (1s, 1.36s/step)
+[B] 2 ranks, per-GPU peak memory after 20 steps: cuda:0 (Tesla T4) 1.94 GB, cuda:1 (Tesla T4) 1.35 GB
+[B] step     50/19945 loss 0.0212 l_flow 0.0212  (31s, 0.60s/step)
+[B] step    100/19945 loss 0.0161 l_flow 0.0161  (60s, 0.59s/step)
+[B] step    150/19945 loss 0.0142 l_flow 0.0142  (90s, 0.60s/step)
+[B] step    200/19945 loss 0.0151 l_flow 0.0151  (120s, 0.60s/step)
+[B] step    250/19945 loss 0.0096 l_flow 0.0096  (146s, 0.58s/step)
+[B] step    300/19945 loss 0.0175 l_flow 0.0175  (174s, 0.58s/step)
+[B] step    350/19945 loss 0.0158 l_flow 0.0158  (203s, 0.58s/step)
+[B] step    400/19945 loss 0.0154 l_flow 0.0154  (234s, 0.58s/step)
+[B] step    450/19945 loss 0.0094 l_flow 0.0094  (262s, 0.58s/step)
+[B] step    500/19945 loss 0.0202 l_flow 0.0202  (288s, 0.58s/step)
+[B] step    550/19945 loss 0.0154 l_flow 0.0154  (316s, 0.57s/step)
+[B] step    600/19945 loss 0.0162 l_flow 0.0162  (343s, 0.57s/step)
+[B] step    650/19945 loss 0.0137 l_flow 0.0137  (369s, 0.57s/step)
+[B] step    700/19945 loss 0.0147 l_flow 0.0147  (396s, 0.57s/step)
+[B] step    750/19945 loss 0.0173 l_flow 0.0173  (426s, 0.57s/step)
+[B] step    800/19945 loss 0.0112 l_flow 0.0112  (456s, 0.57s/step)
+[B] step    850/19945 loss 0.0149 l_flow 0.0149  (486s, 0.57s/step)
+[B] step    900/19945 loss 0.0153 l_flow 0.0153  (515s, 0.57s/step)
+[B] step    950/19945 loss 0.0160 l_flow 0.0160  (545s, 0.57s/step)
+[B] step   1000/19945 loss 0.0158 l_flow 0.0158  (572s, 0.57s/step)
+[B] step   1050/19945 loss 0.0109 l_flow 0.0109  (599s, 0.57s/step)
+[B] step   1100/19945 loss 0.0176 l_flow 0.0176  (625s, 0.57s/step)
+[B] step   1150/19945 loss 0.0177 l_flow 0.0177  (651s, 0.57s/step)
+[B] step   1200/19945 loss 0.0128 l_flow 0.0128  (677s, 0.56s/step)
+[B] step   1250/19945 loss 0.0144 l_flow 0.0144  (705s, 0.56s/step)
+[B] step   1300/19945 loss 0.0166 l_flow 0.0166  (736s, 0.57s/step)
+[B] step   1350/19945 loss 0.0133 l_flow 0.0133  (766s, 0.57s/step)
+[B] step   1400/19945 loss 0.0175 l_flow 0.0175  (796s, 0.57s/step)
+[B] step   1450/19945 loss 0.0163 l_flow 0.0163  (826s, 0.57s/step)
+[B] step   1500/19945 loss 0.0159 l_flow 0.0159  (856s, 0.57s/step)
+[B] step   1550/19945 loss 0.0161 l_flow 0.0161  (887s, 0.57s/step)
+[B] step   1600/19945 loss 0.0172 l_flow 0.0172  (917s, 0.57s/step)
+[B] step   1650/19945 loss 0.0168 l_flow 0.0168  (947s, 0.57s/step)
+[B] step   1700/19945 loss 0.0178 l_flow 0.0178  (973s, 0.57s/step)
+[B] step   1750/19945 loss 0.0115 l_flow 0.0115  (1000s, 0.57s/step)
+[B] step   1800/19945 loss 0.0177 l_flow 0.0177  (1027s, 0.57s/step)
+[B] step   1850/19945 loss 0.0182 l_flow 0.0182  (1053s, 0.57s/step)
+[B] step   1900/19945 loss 0.0239 l_flow 0.0239  (1080s, 0.57s/step)
+[B] step   1950/19945 loss 0.0184 l_flow 0.0184  (1108s, 0.57s/step)
+[B] step   2000/19945 loss 0.0200 l_flow 0.0200  (1138s, 0.57s/step)
+[B] step   2050/19945 loss 0.0128 l_flow 0.0128  (1169s, 0.57s/step)
+[B] step   2100/19945 loss 0.0155 l_flow 0.0155  (1201s, 0.57s/step)
+[B] step   2150/19945 loss 0.0121 l_flow 0.0121  (1231s, 0.57s/step)
+[B] step   2200/19945 loss 0.0223 l_flow 0.0223  (1263s, 0.57s/step)
+[B] step   2250/19945 loss 0.0120 l_flow 0.0120  (1294s, 0.58s/step)
+[B] step   2300/19945 loss 0.0173 l_flow 0.0173  (1327s, 0.58s/step)
+[B] step   2350/19945 loss 0.0121 l_flow 0.0121  (1357s, 0.58s/step)
+[B] step   2400/19945 loss 0.0218 l_flow 0.0218  (1387s, 0.58s/step)
+[B] step   2450/19945 loss 0.0184 l_flow 0.0184  (1417s, 0.58s/step)
+[B] step   2500/19945 loss 0.0164 l_flow 0.0164  (1448s, 0.58s/step)
+[B] step   2550/19945 loss 0.0171 l_flow 0.0171  (1477s, 0.58s/step)
+[B] step   2600/19945 loss 0.0169 l_flow 0.0169  (1506s, 0.58s/step)
+[B] step   2650/19945 loss 0.0162 l_flow 0.0162  (1536s, 0.58s/step)
+[B] step   2700/19945 loss 0.0129 l_flow 0.0129  (1566s, 0.58s/step)
+[B] step   2750/19945 loss 0.0160 l_flow 0.0160  (1597s, 0.58s/step)
+[B] step   2800/19945 loss 0.0197 l_flow 0.0197  (1628s, 0.58s/step)
+[B] step   2850/19945 loss 0.0145 l_flow 0.0145  (1659s, 0.58s/step)
+[B] step   2900/19945 loss 0.0150 l_flow 0.0150  (1689s, 0.58s/step)
+[B] step   2950/19945 loss 0.0181 l_flow 0.0181  (1718s, 0.58s/step)
+[B] step   3000/19945 loss 0.0102 l_flow 0.0102  (1750s, 0.58s/step)
+[B] step   3050/19945 loss 0.0138 l_flow 0.0138  (1780s, 0.58s/step)
+[B] val @ 3084: l_flow 0.012 ADE_driven 1.191 FDE_driven 1.513 minADE_modes 1.184 ADE_driven_raw 0.198 FDE_driven_raw 0.475 minADE_modes_raw 0.183 minADE_samples 1.189 minADE_samples_raw 0.182 kappa_ok_raw 0.327 kappa_ok_raw_1.1 0.439 endpoint_to_gstar 1.362 endpoint_to_gstar_raw 0.047 n_multimode_frames 0.000
+[B] new best ADE_driven 1.191 -> goalflow_B_best.pt
+[B] step   3100/19945 loss 0.0121 l_flow 0.0121  (1902s, 0.61s/step)
+[B] step   3150/19945 loss 0.0130 l_flow 0.0130  (1930s, 0.61s/step)
+[B] step   3200/19945 loss 0.0088 l_flow 0.0088  (1959s, 0.61s/step)
+[B] step   3250/19945 loss 0.0147 l_flow 0.0147  (1990s, 0.61s/step)
+[B] step   3300/19945 loss 0.0154 l_flow 0.0154  (2021s, 0.61s/step)
+[B] step   3350/19945 loss 0.0142 l_flow 0.0142  (2051s, 0.61s/step)
+[B] step   3400/19945 loss 0.0174 l_flow 0.0174  (2081s, 0.61s/step)
+[B] step   3450/19945 loss 0.0138 l_flow 0.0138  (2109s, 0.61s/step)
+[B] step   3500/19945 loss 0.0173 l_flow 0.0173  (2135s, 0.61s/step)
+[B] step   3550/19945 loss 0.0170 l_flow 0.0170  (2164s, 0.61s/step)
+[B] step   3600/19945 loss 0.0149 l_flow 0.0149  (2194s, 0.61s/step)
+[B] step   3650/19945 loss 0.0102 l_flow 0.0102  (2226s, 0.61s/step)
+[B] step   3700/19945 loss 0.0133 l_flow 0.0133  (2256s, 0.61s/step)
+[B] step   3750/19945 loss 0.0130 l_flow 0.0130  (2285s, 0.61s/step)
+[B] step   3800/19945 loss 0.0158 l_flow 0.0158  (2314s, 0.61s/step)
+[B] step   3850/19945 loss 0.0284 l_flow 0.0284  (2343s, 0.61s/step)
+[B] step   3900/19945 loss 0.0154 l_flow 0.0154  (2374s, 0.61s/step)
+[B] step   3950/19945 loss 0.0098 l_flow 0.0098  (2403s, 0.61s/step)
+[B] step   4000/19945 loss 0.0150 l_flow 0.0150  (2432s, 0.61s/step)
+[B] step   4050/19945 loss 0.0218 l_flow 0.0218  (2461s, 0.61s/step)
+[B] step   4100/19945 loss 0.0138 l_flow 0.0138  (2490s, 0.61s/step)
+[B] step   4150/19945 loss 0.0169 l_flow 0.0169  (2521s, 0.61s/step)
+[B] step   4200/19945 loss 0.0138 l_flow 0.0138  (2551s, 0.61s/step)
+[B] step   4250/19945 loss 0.0162 l_flow 0.0162  (2582s, 0.61s/step)
+[B] step   4300/19945 loss 0.0235 l_flow 0.0235  (2613s, 0.61s/step)
+[B] step   4350/19945 loss 0.0146 l_flow 0.0146  (2642s, 0.61s/step)
+[B] step   4400/19945 loss 0.0135 l_flow 0.0135  (2672s, 0.61s/step)
+[B] step   4450/19945 loss 0.0177 l_flow 0.0177  (2702s, 0.61s/step)
+[B] step   4500/19945 loss 0.0122 l_flow 0.0122  (2733s, 0.61s/step)
+[B] step   4550/19945 loss 0.0099 l_flow 0.0099  (2763s, 0.61s/step)
+[B] step   4600/19945 loss 0.0128 l_flow 0.0128  (2790s, 0.61s/step)
+[B] step   4650/19945 loss 0.0148 l_flow 0.0148  (2820s, 0.61s/step)
+[B] step   4700/19945 loss 0.0182 l_flow 0.0182  (2850s, 0.61s/step)
+[B] step   4750/19945 loss 0.0159 l_flow 0.0159  (2879s, 0.61s/step)
+[B] step   4800/19945 loss 0.0160 l_flow 0.0160  (2911s, 0.61s/step)
+[B] step   4850/19945 loss 0.0159 l_flow 0.0159  (2942s, 0.61s/step)
+[B] step   4900/19945 loss 0.0172 l_flow 0.0172  (2972s, 0.61s/step)
+[B] step   4950/19945 loss 0.0147 l_flow 0.0147  (3003s, 0.61s/step)
+[B] step   5000/19945 loss 0.0151 l_flow 0.0151  (3032s, 0.61s/step)
+[B] step   5050/19945 loss 0.0120 l_flow 0.0120  (3063s, 0.61s/step)
+[B] step   5100/19945 loss 0.0205 l_flow 0.0205  (3095s, 0.61s/step)
+[B] step   5150/19945 loss 0.0195 l_flow 0.0195  (3125s, 0.61s/step)
+[B] step   5200/19945 loss 0.0107 l_flow 0.0107  (3156s, 0.61s/step)
+[B] step   5250/19945 loss 0.0118 l_flow 0.0118  (3187s, 0.61s/step)
+[B] step   5300/19945 loss 0.0172 l_flow 0.0172  (3216s, 0.61s/step)
+[B] step   5350/19945 loss 0.0141 l_flow 0.0141  (3244s, 0.61s/step)
+[B] step   5400/19945 loss 0.0172 l_flow 0.0172  (3272s, 0.61s/step)
+[B] step   5450/19945 loss 0.0128 l_flow 0.0128  (3301s, 0.61s/step)
+[B] step   5500/19945 loss 0.0160 l_flow 0.0160  (3329s, 0.61s/step)
+[B] step   5550/19945 loss 0.0131 l_flow 0.0131  (3359s, 0.61s/step)
+[B] step   5600/19945 loss 0.0101 l_flow 0.0101  (3389s, 0.61s/step)
+[B] step   5650/19945 loss 0.0162 l_flow 0.0162  (3420s, 0.61s/step)
+[B] step   5700/19945 loss 0.0122 l_flow 0.0122  (3451s, 0.61s/step)
+[B] step   5750/19945 loss 0.0159 l_flow 0.0159  (3481s, 0.61s/step)
+[B] step   5800/19945 loss 0.0168 l_flow 0.0168  (3512s, 0.61s/step)
+[B] step   5850/19945 loss 0.0152 l_flow 0.0152  (3541s, 0.61s/step)
+[B] step   5900/19945 loss 0.0095 l_flow 0.0095  (3572s, 0.61s/step)
+[B] val @ 5948: l_flow 0.014 ADE_driven 1.199 FDE_driven 1.512 minADE_modes 1.192 ADE_driven_raw 0.194 FDE_driven_raw 0.493 minADE_modes_raw 0.179 minADE_samples 1.195 minADE_samples_raw 0.180 kappa_ok_raw 0.486 kappa_ok_raw_1.1 0.569 endpoint_to_gstar 1.374 endpoint_to_gstar_raw 0.053 n_multimode_frames 0.000
+[B] step   5950/19945 loss 0.0175 l_flow 0.0175  (3694s, 0.62s/step)
+[B] step   6000/19945 loss 0.0135 l_flow 0.0135  (3720s, 0.62s/step)
+[B] step   6050/19945 loss 0.0090 l_flow 0.0090  (3746s, 0.62s/step)
+[B] step   6100/19945 loss 0.0133 l_flow 0.0133  (3775s, 0.62s/step)
+[B] step   6150/19945 loss 0.0136 l_flow 0.0136  (3802s, 0.62s/step)
+[B] step   6200/19945 loss 0.0104 l_flow 0.0104  (3830s, 0.62s/step)
+[B] step   6250/19945 loss 0.0137 l_flow 0.0137  (3857s, 0.62s/step)
+[B] step   6300/19945 loss 0.0134 l_flow 0.0134  (3886s, 0.62s/step)
+[B] step   6350/19945 loss 0.0132 l_flow 0.0132  (3914s, 0.62s/step)
+[B] step   6400/19945 loss 0.0180 l_flow 0.0180  (3942s, 0.62s/step)
+[B] step   6450/19945 loss 0.0135 l_flow 0.0135  (3969s, 0.62s/step)
+[B] step   6500/19945 loss 0.0098 l_flow 0.0098  (3996s, 0.61s/step)
+[B] step   6550/19945 loss 0.0107 l_flow 0.0107  (4022s, 0.61s/step)
+[B] step   6600/19945 loss 0.0144 l_flow 0.0144  (4048s, 0.61s/step)
+[B] step   6650/19945 loss 0.0137 l_flow 0.0137  (4075s, 0.61s/step)
+[B] step   6700/19945 loss 0.0136 l_flow 0.0136  (4101s, 0.61s/step)
+[B] step   6750/19945 loss 0.0141 l_flow 0.0141  (4130s, 0.61s/step)
+[B] step   6800/19945 loss 0.0154 l_flow 0.0154  (4159s, 0.61s/step)
+[B] step   6850/19945 loss 0.0161 l_flow 0.0161  (4187s, 0.61s/step)
+[B] step   6900/19945 loss 0.0134 l_flow 0.0134  (4215s, 0.61s/step)
+[B] step   6950/19945 loss 0.0169 l_flow 0.0169  (4242s, 0.61s/step)
+[B] step   7000/19945 loss 0.0109 l_flow 0.0109  (4270s, 0.61s/step)
+[B] step   7050/19945 loss 0.0094 l_flow 0.0094  (4299s, 0.61s/step)
+[B] step   7100/19945 loss 0.0163 l_flow 0.0163  (4328s, 0.61s/step)
+[B] step   7150/19945 loss 0.0140 l_flow 0.0140  (4356s, 0.61s/step)
+[B] step   7200/19945 loss 0.0146 l_flow 0.0146  (4383s, 0.61s/step)
+[B] step   7250/19945 loss 0.0112 l_flow 0.0112  (4413s, 0.61s/step)
+[B] step   7300/19945 loss 0.0115 l_flow 0.0115  (4441s, 0.61s/step)
+[B] step   7350/19945 loss 0.0103 l_flow 0.0103  (4471s, 0.61s/step)
+[B] step   7400/19945 loss 0.0096 l_flow 0.0096  (4500s, 0.61s/step)
+[B] step   7450/19945 loss 0.0174 l_flow 0.0174  (4529s, 0.61s/step)
+[B] step   7500/19945 loss 0.0113 l_flow 0.0113  (4558s, 0.61s/step)
+[B] step   7550/19945 loss 0.0117 l_flow 0.0117  (4587s, 0.61s/step)
+[B] step   7600/19945 loss 0.0112 l_flow 0.0112  (4614s, 0.61s/step)
+[B] step   7650/19945 loss 0.0163 l_flow 0.0163  (4642s, 0.61s/step)
+[B] step   7700/19945 loss 0.0129 l_flow 0.0129  (4672s, 0.61s/step)
+[B] step   7750/19945 loss 0.0126 l_flow 0.0126  (4701s, 0.61s/step)
+[B] step   7800/19945 loss 0.0117 l_flow 0.0117  (4729s, 0.61s/step)
+[B] step   7850/19945 loss 0.0175 l_flow 0.0175  (4756s, 0.61s/step)
+[B] step   7900/19945 loss 0.0117 l_flow 0.0117  (4782s, 0.61s/step)
+[B] step   7950/19945 loss 0.0150 l_flow 0.0150  (4808s, 0.60s/step)
+[B] step   8000/19945 loss 0.0172 l_flow 0.0172  (4834s, 0.60s/step)
+[B] step   8050/19945 loss 0.0123 l_flow 0.0123  (4861s, 0.60s/step)
+[B] step   8100/19945 loss 0.0123 l_flow 0.0123  (4891s, 0.60s/step)
+[B] step   8150/19945 loss 0.0154 l_flow 0.0154  (4921s, 0.60s/step)
+[B] step   8200/19945 loss 0.0147 l_flow 0.0147  (4951s, 0.60s/step)
+[B] step   8250/19945 loss 0.0143 l_flow 0.0143  (4981s, 0.60s/step)
+[B] step   8300/19945 loss 0.0155 l_flow 0.0155  (5011s, 0.60s/step)
+[B] step   8350/19945 loss 0.0089 l_flow 0.0089  (5040s, 0.60s/step)
+[B] step   8400/19945 loss 0.0107 l_flow 0.0107  (5070s, 0.60s/step)
+[B] step   8450/19945 loss 0.0118 l_flow 0.0118  (5098s, 0.60s/step)
+[B] step   8500/19945 loss 0.0129 l_flow 0.0129  (5125s, 0.60s/step)
+[B] step   8550/19945 loss 0.0138 l_flow 0.0138  (5155s, 0.60s/step)
+[B] step   8600/19945 loss 0.0133 l_flow 0.0133  (5185s, 0.60s/step)
+[B] step   8650/19945 loss 0.0119 l_flow 0.0119  (5214s, 0.60s/step)
+[B] step   8700/19945 loss 0.0109 l_flow 0.0109  (5244s, 0.60s/step)
+[B] step   8750/19945 loss 0.0134 l_flow 0.0134  (5274s, 0.60s/step)
+[B] step   8800/19945 loss 0.0123 l_flow 0.0123  (5304s, 0.60s/step)
+[B] step   8850/19945 loss 0.0112 l_flow 0.0112  (5334s, 0.60s/step)
+[B] step   8900/19945 loss 0.0107 l_flow 0.0107  (5363s, 0.60s/step)
+[B] step   8950/19945 loss 0.0143 l_flow 0.0143  (5392s, 0.60s/step)
+[B] val @ 8967: l_flow 0.012 ADE_driven 1.192 FDE_driven 1.492 minADE_modes 1.184 ADE_driven_raw 0.202 FDE_driven_raw 0.481 minADE_modes_raw 0.187 minADE_samples 1.188 minADE_samples_raw 0.184 kappa_ok_raw 0.585 kappa_ok_raw_1.1 0.667 endpoint_to_gstar 1.328 endpoint_to_gstar_raw 0.034 n_multimode_frames 0.000
+[B] step   9000/19945 loss 0.0081 l_flow 0.0081  (5509s, 0.61s/step)
+[B] step   9050/19945 loss 0.0126 l_flow 0.0126  (5539s, 0.61s/step)
+[B] step   9100/19945 loss 0.0128 l_flow 0.0128  (5567s, 0.61s/step)
+[B] step   9150/19945 loss 0.0120 l_flow 0.0120  (5594s, 0.61s/step)
+[B] step   9200/19945 loss 0.0093 l_flow 0.0093  (5623s, 0.61s/step)
+[B] step   9250/19945 loss 0.0085 l_flow 0.0085  (5653s, 0.61s/step)
+[B] step   9300/19945 loss 0.0138 l_flow 0.0138  (5682s, 0.61s/step)
+[B] step   9350/19945 loss 0.0163 l_flow 0.0163  (5713s, 0.61s/step)
+[B] step   9400/19945 loss 0.0109 l_flow 0.0109  (5743s, 0.61s/step)
+[B] step   9450/19945 loss 0.0118 l_flow 0.0118  (5772s, 0.61s/step)
+[B] step   9500/19945 loss 0.0094 l_flow 0.0094  (5802s, 0.61s/step)
+[B] step   9550/19945 loss 0.0104 l_flow 0.0104  (5831s, 0.61s/step)
+[B] step   9600/19945 loss 0.0120 l_flow 0.0120  (5860s, 0.61s/step)
+[B] step   9650/19945 loss 0.0121 l_flow 0.0121  (5888s, 0.61s/step)
+[B] step   9700/19945 loss 0.0116 l_flow 0.0116  (5917s, 0.61s/step)
+[B] step   9750/19945 loss 0.0129 l_flow 0.0129  (5945s, 0.61s/step)
+[B] step   9800/19945 loss 0.0113 l_flow 0.0113  (5974s, 0.61s/step)
+[B] step   9850/19945 loss 0.0101 l_flow 0.0101  (6004s, 0.61s/step)
+[B] step   9900/19945 loss 0.0087 l_flow 0.0087  (6034s, 0.61s/step)
+[B] step   9950/19945 loss 0.0118 l_flow 0.0118  (6063s, 0.61s/step)
+[B] step  10000/19945 loss 0.0076 l_flow 0.0076  (6092s, 0.61s/step)
+[B] step  10050/19945 loss 0.0084 l_flow 0.0084  (6121s, 0.61s/step)
+[B] step  10100/19945 loss 0.0138 l_flow 0.0138  (6149s, 0.61s/step)
+[B] step  10150/19945 loss 0.0098 l_flow 0.0098  (6176s, 0.61s/step)
+[B] step  10200/19945 loss 0.0092 l_flow 0.0092  (6203s, 0.61s/step)
+[B] step  10250/19945 loss 0.0075 l_flow 0.0075  (6229s, 0.61s/step)
+[B] step  10300/19945 loss 0.0083 l_flow 0.0083  (6257s, 0.61s/step)
+[B] step  10350/19945 loss 0.0062 l_flow 0.0062  (6287s, 0.61s/step)
+[B] step  10400/19945 loss 0.0092 l_flow 0.0092  (6316s, 0.61s/step)
+[B] step  10450/19945 loss 0.0202 l_flow 0.0202  (6344s, 0.61s/step)
+[B] step  10500/19945 loss 0.0128 l_flow 0.0128  (6375s, 0.61s/step)
+[B] step  10550/19945 loss 0.0114 l_flow 0.0114  (6405s, 0.61s/step)
+[B] step  10600/19945 loss 0.0131 l_flow 0.0131  (6436s, 0.61s/step)
+[B] step  10650/19945 loss 0.0110 l_flow 0.0110  (6466s, 0.61s/step)
+[B] step  10700/19945 loss 0.0102 l_flow 0.0102  (6495s, 0.61s/step)
+[B] step  10750/19945 loss 0.0094 l_flow 0.0094  (6525s, 0.61s/step)
+[B] step  10800/19945 loss 0.0090 l_flow 0.0090  (6555s, 0.61s/step)
+[B] step  10850/19945 loss 0.0192 l_flow 0.0192  (6585s, 0.61s/step)
+[B] step  10900/19945 loss 0.0120 l_flow 0.0120  (6615s, 0.61s/step)
+[B] step  10950/19945 loss 0.0099 l_flow 0.0099  (6644s, 0.61s/step)
+[B] step  11000/19945 loss 0.0113 l_flow 0.0113  (6673s, 0.61s/step)
+[B] step  11050/19945 loss 0.0073 l_flow 0.0073  (6701s, 0.61s/step)
+[B] step  11100/19945 loss 0.0108 l_flow 0.0108  (6731s, 0.61s/step)
+[B] step  11150/19945 loss 0.0130 l_flow 0.0130  (6761s, 0.61s/step)
+[B] step  11200/19945 loss 0.0156 l_flow 0.0156  (6790s, 0.61s/step)
+[B] step  11250/19945 loss 0.0122 l_flow 0.0122  (6819s, 0.61s/step)
+[B] step  11300/19945 loss 0.0084 l_flow 0.0084  (6849s, 0.61s/step)
+[B] step  11350/19945 loss 0.0079 l_flow 0.0079  (6879s, 0.61s/step)
+[B] step  11400/19945 loss 0.0121 l_flow 0.0121  (6910s, 0.61s/step)
+[B] step  11450/19945 loss 0.0097 l_flow 0.0097  (6940s, 0.61s/step)
+[B] step  11500/19945 loss 0.0092 l_flow 0.0092  (6970s, 0.61s/step)
+[B] step  11550/19945 loss 0.0120 l_flow 0.0120  (6999s, 0.61s/step)
+[B] step  11600/19945 loss 0.0114 l_flow 0.0114  (7026s, 0.61s/step)
+[B] step  11650/19945 loss 0.0135 l_flow 0.0135  (7053s, 0.61s/step)
+[B] step  11700/19945 loss 0.0114 l_flow 0.0114  (7080s, 0.61s/step)
+[B] step  11750/19945 loss 0.0068 l_flow 0.0068  (7106s, 0.60s/step)
+[B] step  11800/19945 loss 0.0118 l_flow 0.0118  (7134s, 0.60s/step)
+[B] step  11850/19945 loss 0.0081 l_flow 0.0081  (7162s, 0.60s/step)
+[B] step  11900/19945 loss 0.0086 l_flow 0.0086  (7190s, 0.60s/step)
+[B] val @ 11919: l_flow 0.008 ADE_driven 1.203 FDE_driven 1.522 minADE_modes 1.196 ADE_driven_raw 0.189 FDE_driven_raw 0.476 minADE_modes_raw 0.174 minADE_samples 1.201 minADE_samples_raw 0.177 kappa_ok_raw 0.689 kappa_ok_raw_1.1 0.760 endpoint_to_gstar 1.368 endpoint_to_gstar_raw 0.025 n_multimode_frames 0.000
+[B] step  11950/19945 loss 0.0063 l_flow 0.0063  (7308s, 0.61s/step)
+[B] step  12000/19945 loss 0.0119 l_flow 0.0119  (7338s, 0.61s/step)
+[B] step  12050/19945 loss 0.0088 l_flow 0.0088  (7368s, 0.61s/step)
+[B] step  12100/19945 loss 0.0073 l_flow 0.0073  (7397s, 0.61s/step)
+[B] step  12150/19945 loss 0.0067 l_flow 0.0067  (7424s, 0.61s/step)
+[B] step  12200/19945 loss 0.0095 l_flow 0.0095  (7455s, 0.61s/step)
+[B] step  12250/19945 loss 0.0104 l_flow 0.0104  (7484s, 0.61s/step)
+[B] step  12300/19945 loss 0.0108 l_flow 0.0108  (7513s, 0.61s/step)
+[B] step  12350/19945 loss 0.0083 l_flow 0.0083  (7544s, 0.61s/step)
+[B] step  12400/19945 loss 0.0093 l_flow 0.0093  (7574s, 0.61s/step)
+[B] step  12450/19945 loss 0.0057 l_flow 0.0057  (7603s, 0.61s/step)
+[B] step  12500/19945 loss 0.0203 l_flow 0.0203  (7633s, 0.61s/step)
+[B] step  12550/19945 loss 0.0085 l_flow 0.0085  (7662s, 0.61s/step)
+[B] step  12600/19945 loss 0.0093 l_flow 0.0093  (7691s, 0.61s/step)
+[B] step  12650/19945 loss 0.0122 l_flow 0.0122  (7721s, 0.61s/step)
+[B] step  12700/19945 loss 0.0074 l_flow 0.0074  (7750s, 0.61s/step)
+[B] step  12750/19945 loss 0.0081 l_flow 0.0081  (7779s, 0.61s/step)
+[B] step  12800/19945 loss 0.0078 l_flow 0.0078  (7808s, 0.61s/step)
+[B] step  12850/19945 loss 0.0063 l_flow 0.0063  (7837s, 0.61s/step)
+[B] step  12900/19945 loss 0.0076 l_flow 0.0076  (7866s, 0.61s/step)
+[B] step  12950/19945 loss 0.0093 l_flow 0.0093  (7896s, 0.61s/step)
+[B] step  13000/19945 loss 0.0094 l_flow 0.0094  (7925s, 0.61s/step)
+[B] step  13050/19945 loss 0.0091 l_flow 0.0091  (7955s, 0.61s/step)
+[B] step  13100/19945 loss 0.0069 l_flow 0.0069  (7982s, 0.61s/step)
+[B] step  13150/19945 loss 0.0072 l_flow 0.0072  (8010s, 0.61s/step)
+[B] step  13200/19945 loss 0.0103 l_flow 0.0103  (8037s, 0.61s/step)
+[B] step  13250/19945 loss 0.0086 l_flow 0.0086  (8067s, 0.61s/step)
+[B] step  13300/19945 loss 0.0101 l_flow 0.0101  (8097s, 0.61s/step)
+[B] step  13350/19945 loss 0.0083 l_flow 0.0083  (8127s, 0.61s/step)
+[B] step  13400/19945 loss 0.0095 l_flow 0.0095  (8157s, 0.61s/step)
+[B] step  13450/19945 loss 0.0061 l_flow 0.0061  (8187s, 0.61s/step)
+[B] step  13500/19945 loss 0.0137 l_flow 0.0137  (8216s, 0.61s/step)
+[B] step  13550/19945 loss 0.0095 l_flow 0.0095  (8243s, 0.61s/step)
+[B] step  13600/19945 loss 0.0087 l_flow 0.0087  (8272s, 0.61s/step)
+[B] step  13650/19945 loss 0.0057 l_flow 0.0057  (8301s, 0.61s/step)
+[B] step  13700/19945 loss 0.0082 l_flow 0.0082  (8330s, 0.61s/step)
+[B] step  13750/19945 loss 0.0094 l_flow 0.0094  (8362s, 0.61s/step)
+[B] step  13800/19945 loss 0.0075 l_flow 0.0075  (8392s, 0.61s/step)
+[B] step  13850/19945 loss 0.0096 l_flow 0.0096  (8422s, 0.61s/step)
+[B] step  13900/19945 loss 0.0111 l_flow 0.0111  (8452s, 0.61s/step)
+[B] step  13950/19945 loss 0.0063 l_flow 0.0063  (8482s, 0.61s/step)
+[B] step  14000/19945 loss 0.0112 l_flow 0.0112  (8511s, 0.61s/step)
+[B] step  14050/19945 loss 0.0067 l_flow 0.0067  (8539s, 0.61s/step)
+[B] step  14100/19945 loss 0.0071 l_flow 0.0071  (8569s, 0.61s/step)
+[B] step  14150/19945 loss 0.0062 l_flow 0.0062  (8600s, 0.61s/step)
+[B] step  14200/19945 loss 0.0075 l_flow 0.0075  (8630s, 0.61s/step)
+[B] step  14250/19945 loss 0.0066 l_flow 0.0066  (8660s, 0.61s/step)
+[B] step  14300/19945 loss 0.0102 l_flow 0.0102  (8690s, 0.61s/step)
+[B] step  14350/19945 loss 0.0126 l_flow 0.0126  (8720s, 0.61s/step)
+[B] step  14400/19945 loss 0.0044 l_flow 0.0044  (8749s, 0.61s/step)
+[B] step  14450/19945 loss 0.0080 l_flow 0.0080  (8778s, 0.61s/step)
+[B] step  14500/19945 loss 0.0086 l_flow 0.0086  (8807s, 0.61s/step)
+[B] step  14550/19945 loss 0.0074 l_flow 0.0074  (8833s, 0.61s/step)
+[B] step  14600/19945 loss 0.0076 l_flow 0.0076  (8862s, 0.61s/step)
+[B] step  14650/19945 loss 0.0087 l_flow 0.0087  (8892s, 0.61s/step)
+[B] step  14700/19945 loss 0.0064 l_flow 0.0064  (8921s, 0.61s/step)
+[B] step  14750/19945 loss 0.0059 l_flow 0.0059  (8949s, 0.61s/step)
+[B] step  14800/19945 loss 0.0082 l_flow 0.0082  (8976s, 0.61s/step)
+[B] val @ 14847: l_flow 0.009 ADE_driven 1.212 FDE_driven 1.559 minADE_modes 1.205 ADE_driven_raw 0.187 FDE_driven_raw 0.465 minADE_modes_raw 0.172 minADE_samples 1.209 minADE_samples_raw 0.179 kappa_ok_raw 0.681 kappa_ok_raw_1.1 0.753 endpoint_to_gstar 1.394 endpoint_to_gstar_raw 0.024 n_multimode_frames 0.000
+[B] early stop: no ADE_driven improvement in 4 evaluations
+{
+ "params_M": 10.11866,
+ "device": "cuda:0",
+ "world_size": 2,
+ "frames": 1254628,
+ "vocab": 1024,
+ "stages": {
+  "A": {
+   "first": {
+    "step": 0,
+    "loss": 7.166120529174805,
+    "lr": 1.1999999999999999e-05,
+    "l_dac": 0.23444914817810059,
+    "l_dis": 7.142675399780273,
+    "l_goal": 7.166120529174805
+   },
+   "last": {
+    "step": 1975,
+    "loss": 5.952507495880127,
+    "lr": 0.0,
+    "l_dac": 0.09164315462112427,
+    "l_dis": 5.943343162536621,
+    "l_goal": 5.952507495880127
+   },
+   "seconds": 2071
+  },
+  "B": {
+   "first": {
+    "step": 0,
+    "loss": 0.03696088492870331,
+    "lr": 1.1999999999999999e-05,
+    "l_flow": 0.03696088492870331
+   },
+   "last": {
+    "step": 14800,
+    "loss": 0.008171917870640755,
+    "lr": 4.682343978489597e-05,
+    "l_flow": 0.008171917870640755
+   },
+   "seconds": 9093
+  }
+ },
+ "final_val": {
+  "goal": {
+   "l_goal": 5.9259659222194125,
+   "l_dis": 5.917549549587189,
+   "l_dac": 0.0841640027624274,
+   "cover@5": 0.28051001821493626,
+   "cover@10": 0.2987249544626594,
+   "mass_on_every_mode": 0.843351548269581,
+   "gstar_collision": 0.0005,
+   "dac_acc_near_obst": 0.956365165008558,
+   "dac_balanced_acc": 0.9542422118633985,
+   "goal_err": 0.5860712575534034,
+   "dac_acc": 0.9641646127852183,
+   "n_multimode_frames": 549.0
+  },
+  "trajectory": {
+   "l_flow": 0.012100295134125248,
+   "ADE_driven": 1.1916593748425681,
+   "FDE_driven": 1.5139011012183294,
+   "minADE_modes": 1.1847274719722687,
+   "ADE_driven_raw": 0.19758768947351546,
+   "FDE_driven_raw": 0.4747299551963806,
+   "minADE_modes_raw": 0.18265692156458657,
+   "minADE_samples": 1.1894661424651978,
+   "minADE_samples_raw": 0.18159817017260052,
+   "kappa_ok_raw": 0.32631332155257936,
+   "kappa_ok_raw_1.1": 0.43832155257936506,
+   "endpoint_to_gstar": 1.3621999318637545,
+   "endpoint_to_gstar_raw": 0.0470902719904506,
+   "n_multimode_frames": 0.0
+  }
+ },
+ "train_seconds_this_run": 11323
+}
+/tmp/gfsem/venv/lib/python3.10/site-packages/torch/distributed/c10d_logger.py:83: UserWarning: barrier(): using the device under current context. You can specify `device_id` in `init_process_group` to mute this warning.
+  return func(*args, **kwargs)

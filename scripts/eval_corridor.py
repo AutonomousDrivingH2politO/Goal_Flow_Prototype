@@ -17,8 +17,10 @@ import os
 
 # One BLAS/OpenMP thread per process: workers are parallel already (set before numpy loads;
 # spawned workers inherit the environment).
-for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
-    os.environ.setdefault(_v, "1")
+# GFSEM_TORCH_THREADS=default (Mac runner option): leave every thread setting to the libraries' own defaults.
+if os.environ.get("GFSEM_TORCH_THREADS") != "default":
+    for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+        os.environ.setdefault(_v, "1")
 
 import argparse
 import csv
@@ -60,6 +62,9 @@ LABELS = {
     "goalflow_l3_circles_memfix": "goalflow_l3_circles + memory fix: re-observation replaces, free rays drop (a2)",
     "goalflow_l3_combined": "GoalFlow combined: circles + memory fix (a2) + track-edge critic (c)",
     "goalflow_final": "GoalFlow final (frozen): circles filter + near-field memory + track-edge critic",
+    "goalflow_juno": "GoalFlow Juno retrain (goalflow_final settings, distance waypoints; checkpoint in GFSEM_GF_CKPT)",
+    "goalflow_juno_phantomfix": "goalflow_juno + Slot 1 phantom fix (DEVIATIONS 2026-12-06)",
+    "goalflow_juno_fast": "goalflow_juno + C++ rollout + no shadow samples (simulator-v2 runs, DEVIATIONS 2026-12-06)",
     "observed_l3_nocache": "(b) without the failed-search cache",
     "observed_l3_nohold": "(b) without hold",
     "observed_l3_nocache_nohold": "(b) without cache and hold",
@@ -79,6 +84,9 @@ def parse_seeds(s: str) -> list[int]:
 
 @lru_cache(maxsize=4)
 def _scene(seed: int, preset: str | None = None):
+    if preset and preset.startswith("sem_course_v2"):    # course v2 (sim/course_v2.py; cached on disk)
+        from gfsem.sim.course_v2 import v2_scene
+        return v2_scene(seed, preset)
     if preset:                                           # competition presets (sim/sem.py)
         from gfsem.sim.sem import generate_sem_scene
         return generate_sem_scene(seed, preset)
@@ -116,6 +124,14 @@ def make_planner(name: str):
                    "goalflow_l3_combined": dict(circle_filter=True, safety_margin=0.12, mem_fix=True, edge_w=1.0),
                    # FROZEN final GoalFlow config (Can, 2026-11-27; DEVIATIONS): circles + track-edge critic, no memory fix
                    "goalflow_final": dict(circle_filter=True, safety_margin=0.12, edge_w=1.0),
+                   # Juno-conditions evaluation (DEVIATIONS 2026-12-04): goalflow_final's settings with a retrained
+                   # checkpoint (env GFSEM_GF_CKPT, set by --gf-ckpt before the workers start) and distance waypoints
+                   "goalflow_juno": dict(circle_filter=True, safety_margin=0.12, edge_w=1.0, waypoints="distance"),
+                   "goalflow_juno_fast": dict(circle_filter=True, safety_margin=0.12, edge_w=1.0, waypoints="distance",
+                                              rollout_backend="cpp", no_shadow=True),
+                   # Slot 1 (DEVIATIONS "SLOT 1 SPEC", 2026-12-06): goalflow_juno + phantom fix
+                   "goalflow_juno_phantomfix": dict(circle_filter=True, safety_margin=0.12, edge_w=1.0, waypoints="distance",
+                                                    phantom_fix=True),
                    # follow-up cause test (DEVIATIONS 2026-11-28): goalflow_final commanding 2.0 m/s (use --spawn-speed 2.0)
                    "goalflow_final_2ms": dict(circle_filter=True, safety_margin=0.12, edge_w=1.0, speed=2.0)}
     if name == "goalflow_l3_circles_lambda3":
@@ -123,7 +139,16 @@ def make_planner(name: str):
     if name in gf_variants:           # closed-loop GoalFlow, L3 configuration (one model per worker)
         if _GF is None:
             from gfsem.planners.goalflow_planner import GoalFlowPlanner
-            _GF = GoalFlowPlanner(**gf_variants[name])
+            kw = dict(gf_variants[name])
+            if name in ("goalflow_juno", "goalflow_juno_phantomfix", "goalflow_juno_fast"):
+                import os
+                kw["ckpt"] = Path(os.environ["GFSEM_GF_CKPT"])
+            # network device: auto (MPS on the Mac) unless GFSEM_GF_DEVICE is set (Mac runner, DEVIATIONS "Mac thread setting")
+            # split = setting E: network on MPS (auto), rollout / scoring / critics / filter on CPU
+            gdev = os.environ.get("GFSEM_GF_DEVICE", "auto")
+            if gdev == "split":
+                kw["post_device"] = "cpu"
+            _GF = GoalFlowPlanner(device="auto" if gdev == "split" else gdev, **kw)
             _GF.name = name
         return _GF
     from gfsem.planners.corridor import CorridorConfig, CorridorPlanner
@@ -212,7 +237,61 @@ def _scan_rows(planner, scene, veh) -> list:
     return out
 
 
+THREAD_VARS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS",
+               "OPENBLAS_CORETYPE")
+
+
+def _one_thread():
+    """torch threads in every worker: 1 by default (parallelism only through worker processes, DEVIATIONS 2026-12-04;
+    the Kaggle notebooks rely on this default). GFSEM_TORCH_THREADS=n sets n threads; GFSEM_TORCH_THREADS=default
+    leaves torch's own choice (Mac runner, DEVIATIONS "Mac thread setting")."""
+    want = os.environ.get("GFSEM_TORCH_THREADS", "1")
+    if want == "default":
+        return
+    try:
+        import torch
+        if torch.get_num_threads() != int(want):
+            torch.set_num_threads(int(want))
+    except ImportError:
+        pass
+
+
+def _worker_env(_=None) -> dict:
+    _one_thread()
+    import torch
+    return {"torch_threads_in_worker": torch.get_num_threads(), "GFSEM_TORCH_THREADS": os.environ.get("GFSEM_TORCH_THREADS"),
+            "GFSEM_GF_DEVICE": os.environ.get("GFSEM_GF_DEVICE", "auto"),
+            **{v: os.environ.get(v) for v in THREAD_VARS}}
+
+
+def run_env(workers: int) -> dict:
+    """CPU model, library versions and thread settings (main process and one worker), for each run's output."""
+    import platform
+    import subprocess
+    import numpy
+    import scipy
+    info = {"time": time.strftime("%Y-%m-%d %H:%M:%S"), "python": sys.version.split()[0],
+            "platform": platform.platform(), "cpu_count": os.cpu_count(), "workers": workers,
+            "numpy": numpy.__version__, "scipy": scipy.__version__}
+    for mod in ("cv2", "torch"):
+        try:
+            info[mod] = __import__(mod).__version__
+        except ImportError:
+            info[mod] = None
+    try:
+        info["lscpu"] = subprocess.run(["lscpu"], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        info["lscpu"] = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True,
+                                       text=True).stdout.strip() if sys.platform == "darwin" else None
+    info["env_main"] = {v: os.environ.get(v) for v in THREAD_VARS}
+    with mp.get_context("spawn").Pool(1) as p:
+        info["env_worker"] = p.apply(_worker_env)
+    return info
+
+
 def run_one(job: tuple) -> dict:
+    _one_thread()
+    from dataclasses import replace as _replace0
     from gfsem.sim.closed_loop import run_episode
     from gfsem.sim.config import LidarConfig, SimConfig
     name, seed, level = job[:3]
@@ -222,13 +301,20 @@ def run_one(job: tuple) -> dict:
     preset = job[6] if len(job) > 6 else None
     slow_mode = job[7] if len(job) > 7 else "brake"
     beams = job[8] if len(job) > 8 else "default"
+    odometry = job[9] if len(job) > 9 else "additive"     # old-style job tuples = simulator v1
+    maploc = job[10] if len(job) > 10 else "odom"         # job tuples without it = map quantities through odometry (v1 / v2)
+    coast_decel = job[11] if len(job) > 11 else None      # course v2 sensitivity: coast deceleration override [m/s^2]
     noise = level
     if beams == "emx":                                   # EMX beam pattern (0.08 deg) on the level's noise
         from dataclasses import replace as _rpn
         from gfsem.sim.config import NOISE_LEVELS
         noise = _rpn(NOISE_LEVELS[level], h_step_deg=0.08)
     scene = _scene(seed, preset)
-    if preset:                                           # planners use the layout's width (per-event parameter)
+    v2 = bool(preset) and preset.startswith("sem_course_v2")
+    if v2:
+        from gfsem.sim.course_v2 import v2_scene_config
+        _SCFG[0] = v2_scene_config(preset)
+    elif preset:                                         # planners use the layout's width (per-event parameter)
         from gfsem.sim.sem import sem_scene_config
         _SCFG[0] = sem_scene_config(preset)
     else:
@@ -239,6 +325,9 @@ def run_one(job: tuple) -> dict:
         P.rc = _rp(P.rc, track_width=_SCFG[0].track_width if _SCFG[0] is not None else 12.0)
     if hasattr(P, "lidar"):
         P.lidar = LidarConfig.with_mount(mount)          # GoalFlow's visibility guard uses the run's mount
+        if v2:
+            from gfsem.sim.course_v2 import V2Config
+            P.lidar = _replace0(P.lidar, max_range=V2Config().lidar_max_range)
     gf = name.startswith("goalflow")
     from dataclasses import replace as _replace
     from gfsem.sim.config import ControllerConfig, JunoSpeedConfig, SceneConfig
@@ -258,13 +347,22 @@ def run_one(job: tuple) -> dict:
     P.plan = _rec_plan
     sem_m = None
     try:
-        if preset:                                       # slow_not_stop + Juno dynamics + stop line + 30 s stall limit
+        if v2:                                           # course v2: handovers, receding goal, camera edges
+            from gfsem.sim.course_v2 import run_episode_v2
+            from gfsem.sim.sem import SemConfig
+            jc = JunoSpeedConfig() if coast_decel is None else JunoSpeedConfig(d_coast=float(coast_decel))
+            simcfg = SimConfig(lidar=LidarConfig.with_mount(mount),
+                               control=ControllerConfig(speed_mode="juno_bangbang", juno=jc), scene=scfg)
+            r, sem_m = run_episode_v2(scene, P, noise, simcfg, SemConfig(slow_mode=slow_mode), record=gf,
+                                      odometry=odometry, maploc=maploc)
+        elif preset:                                     # slow_not_stop + Juno dynamics + stop line + 30 s stall limit
             from gfsem.sim.sem import SemConfig, run_episode_sem
             simcfg = SimConfig(lidar=LidarConfig.with_mount(mount),
                                control=ControllerConfig(speed_mode="juno_bangbang"), scene=scfg)
-            r, sem_m = run_episode_sem(scene, P, noise, simcfg, SemConfig(slow_mode=slow_mode), record=gf)
+            r, sem_m = run_episode_sem(scene, P, noise, simcfg, SemConfig(slow_mode=slow_mode), record=gf,
+                                        odometry=odometry, maploc=maploc)
         else:
-            r = run_episode(scene, P, noise, simcfg, record=gf)
+            r = run_episode(scene, P, noise, simcfg, record=gf, odometry=odometry, maploc=maploc)
     finally:
         del P.plan
 
@@ -274,6 +372,11 @@ def run_one(job: tuple) -> dict:
     row["brake_at_end"] = _last_brake[0]               # last planner command before the end (contact) was a brake
     row["scene_preset"] = preset or ""
     row["beams"] = beams
+    row["odometry"] = odometry                         # simulator v1 = additive, v2 = rigid (DEVIATIONS 2026-12-06)
+    row["maploc"] = maploc                             # v1 / v2 = odom, v3 = bounded (DEVIATIONS 2026-12-07)
+    if name in ("goalflow_juno", "goalflow_juno_phantomfix", "goalflow_juno_fast"):
+        import os
+        row["checkpoint"] = os.environ.get("GFSEM_GF_CKPT_LABEL", os.environ.get("GFSEM_GF_CKPT", ""))
     if sem_m is not None:
         row["slow_mode"] = slow_mode
         row.update({k: (round(v, 3) if isinstance(v, float) else v) for k, v in sem_m.items()})
@@ -351,6 +454,41 @@ def summarise(rows: list[dict], out: Path, seeds: list[int], levels: list[str], 
                 f"| {np.percentile([r['min_clearance'] for r in rs if np.isfinite(r['min_clearance'])], 5):.2f} "
                 f"| {np.percentile([r['peak_lat_acc'] for r in rs], 95):.2f} "
                 f"| {np.mean([r['time'] for r in succ]) if succ else float('nan'):.1f} |")
+    if (_PRESET[0] or "").startswith("sem_course_v2"):
+        L.append("\n## Course v2 (DEVIATIONS \"COURSE V2 FINAL SPEC\" and \"COURSE V2 DECISIONS\")\n")
+        L.append("Success = no collision / exit, both handovers, stop within 3.5 m before the stop line. Composite score: "
+                 "collision -100, exit -50, stalled / timeout / stop_miss -20, success +1. Road mode 12 km/h; coasting from the "
+                 "first pin within 40 m of the front bumper; planning handover at 11 m from the front bumper. Feasible "
+                 "scenes.\n")
+        L.append("| planner | noise | stop_miss | entry handover | exit handover | hand-backs / run | stop ok | "
+                 "front bumper to first pin at coast start / at handover, median [m] | speed at handover, median (p10-p90) "
+                 "[km/h] | above 8 km/h at handover | speed at first pin, median [km/h] | above 8 km/h at first pin | "
+                 "camera age mean / max [s] | score mean |")
+        L.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+
+        def fin(rs, k):
+            return [r[k] for r in rs if isinstance(r.get(k), (int, float)) and np.isfinite(r[k])]
+
+        def med(x):
+            return f"{np.median(x):.1f}" if x else "-"
+        for name in LABELS:
+            for lvl in levels:
+                f = [r for r in by.get((name, lvl), []) if r["feasible"]]
+                if not f or "entry_handover" not in f[0]:
+                    continue
+                ve, vp = fin(f, "v_entry_kmh"), fin(f, "v_first_pin_kmh")
+                am, ax = fin(f, "cam_age_mean"), fin(f, "cam_age_max")
+                fe = [r for r in f if r["entry_handover"]]
+                fp = [r for r in f if isinstance(r.get("v_first_pin_kmh"), float) and np.isfinite(r["v_first_pin_kmh"])]
+                L.append(f"| {LABELS[name]} | {lvl} | {pct([r['outcome'] == 'stop_miss' for r in f])} "
+                         f"| {pct([r['entry_handover'] for r in f])} | {pct([r['exit_handover'] for r in f])} "
+                         f"| {np.mean([r['hand_backs'] for r in f]):.2f} | {pct([r['stop_ok'] for r in f])} "
+                         f"| {med(fin(f, 'coast_pin_dist'))} / {med(fin(f, 'entry_pin_dist'))} "
+                         f"| {med(ve)} ({np.percentile(ve, 10) if ve else float('nan'):.1f}-"
+                         f"{np.percentile(ve, 90) if ve else float('nan'):.1f}) "
+                         f"| {pct([r['entry_above_8'] for r in fe])} | {med(vp)} | {pct([r['first_pin_above_8'] for r in fp])} "
+                         f"| {np.mean(am) if am else float('nan'):.3f} / {np.max(ax) if ax else float('nan'):.3f} "
+                         f"| {np.mean([r['score'] for r in f]):.2f} |")
     # planning time
     L.append("\n## Planning time per call (this machine, single core, Python; not Orin numbers)\n")
     L.append("| planner | noise | calls / run | mean [ms] | p95 [ms] | max [ms] | non-keep calls / run | "
@@ -414,10 +552,20 @@ def main():
     ap.add_argument("--l3", action="store_true", help="run 'observed' as config (b): stub fix + approved L3 set")
     ap.add_argument("--mount", default="front_axle", help="LiDAR mount preset (gfsem.sim.config.LIDAR_MOUNTS)")
     ap.add_argument("--spawn-speed", type=float, default=None, help="spawn and initial target speed (default: scene)")
-    ap.add_argument("--scene-preset", default=None, choices=(None, "sem_course_w12", "sem_course_w14"),
+    ap.add_argument("--coast-decel", type=float, default=None,
+                    help="course v2 only: coast deceleration override [m/s^2] (sensitivity; default JunoSpeedConfig 0.1)")
+    ap.add_argument("--scene-preset", default=None, choices=(None, "sem_course_w12", "sem_course_w14", "sem_course_v2_w12",
+                                                             "sem_course_v2_w14"),
                     help="competition scenes + slow_not_stop + stop line + 30 s stall limit (sim/sem.py)")
+    ap.add_argument("--gf-ckpt", default=None, help="goalflow_juno: checkpoint file (goalflow_B_best.pt / goalflow_B.pt)")
+    ap.add_argument("--gf-ckpt-label", default=None, help="goalflow_juno: label written to each row (e.g. seed0/B_best)")
     ap.add_argument("--beams", default="default", choices=("default", "emx"),
                     help="horizontal beam step: the level's (0.2 deg) or the EMX's 0.08 deg on the level's noise")
+    ap.add_argument("--odometry", default="rigid", choices=("rigid", "additive"),
+                    help="believed-pose model: rigid = simulator v2 (default), additive = simulator v1 (R1 / R2 / R7 and earlier)")
+    ap.add_argument("--maploc", default="bounded", choices=("bounded", "odom"),
+                    help="map-placed quantities (goal / stop line, ego_state, track fallback): bounded = simulator v3 "
+                         "(default; with --odometry rigid), odom = through the odometry belief (v1 / v2)")
     ap.add_argument("--slow-mode", default="brake", choices=("brake", "coast"), help="slowing to 4 km/h (slow_not_stop)")
     ap.add_argument("--speed-mode", default="constant", choices=("constant", "juno_bangbang", "juno_bangbang_nobrakedelay"),
                     help="constant 3 m/s (all results so far) or Juno's bang-bang valve control (placeholders)")
@@ -426,12 +574,16 @@ def main():
         a.planners = ",".join("observed_l3" if p == "observed" else p for p in a.planners.split(","))
     seeds = parse_seeds(a.seeds)
     _PRESET[0] = a.scene_preset
+    if a.gf_ckpt:                                        # read by make_planner in every (spawned) worker
+        import os
+        os.environ["GFSEM_GF_CKPT"] = str(Path(a.gf_ckpt).resolve())
+        os.environ["GFSEM_GF_CKPT_LABEL"] = a.gf_ckpt_label or str(a.gf_ckpt)
     levels = a.levels.split(",")
     jobs = []
     for name in a.planners.split(","):
         for lvl in (["L0"] if name in PRIVILEGED else levels):
-            jobs += [(name, s, lvl, a.mount, a.speed_mode, a.spawn_speed, a.scene_preset, a.slow_mode, a.beams)
-                     for s in seeds]
+            jobs += [(name, s, lvl, a.mount, a.speed_mode, a.spawn_speed, a.scene_preset, a.slow_mode, a.beams,
+                      a.odometry, a.maploc) + ((a.coast_decel,) if a.coast_decel is not None else ()) for s in seeds]
     a.out.mkdir(parents=True, exist_ok=True)
     # one run per output folder (house rule): refuse if a live process holds the lock; replace a stale one
     import os
@@ -450,14 +602,48 @@ def main():
         lock.unlink(missing_ok=True)
 
 
+def _jsonable(v):
+    if isinstance(v, dict):
+        return {str(k): _jsonable(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_jsonable(x) for x in v]
+    if isinstance(v, (np.bool_,)):
+        return bool(v)
+    if isinstance(v, np.integer):
+        return int(v)
+    if isinstance(v, np.floating):
+        return float(v)
+    return v
+
+
 def _main_body(a, jobs, seeds, levels):
+    """Each finished episode is appended to rows.jsonl at once (flushed); a rerun into the same folder skips the
+    episodes already there (resumable shards). results.csv / summary.md are written when all jobs are done."""
+    import json
     t0 = time.time()
     rows = []
+    jl = a.out / "rows.jsonl"
+    if jl.exists():
+        for line in jl.read_text().splitlines():
+            try:
+                rows.append(json.loads(line))
+            except json.JSONDecodeError:                 # a line cut by a kill: dropped, the episode reruns
+                pass
+        done = {(r["planner"], r["seed"], r["noise"]) for r in rows}
+        jobs = [j for j in jobs if (j[0], j[1], j[2]) not in done]
+        print(f"resume: {len(rows)} episodes already in rows.jsonl, {len(jobs)} to run", flush=True)
+    if rows:                                              # rewrite cleanly (drops a cut last line)
+        jl.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    with open(a.out / "run_env.jsonl", "a") as fe:          # one line per (re)start of this output folder
+        fe.write(json.dumps(run_env(a.workers)) + "\n")
     ctx = mp.get_context("spawn")
-    with ctx.Pool(a.workers) as pool:
-        for i, r in enumerate(pool.imap_unordered(run_one, jobs, chunksize=4)):
+    with ctx.Pool(a.workers) as pool, open(jl, "a") as fj:
+        for i, r in enumerate(pool.imap_unordered(run_one, jobs, chunksize=1)):
+            r = _jsonable(r)
+            fj.write(json.dumps(r) + "\n")
+            fj.flush()
             rows.append(r)
-            if (i + 1) % 200 == 0:
+            if (i + 1) % 50 == 0:
                 print(f"{i + 1}/{len(jobs)} episodes, {time.time() - t0:.0f}s", flush=True)
     elapsed = time.time() - t0
     rows.sort(key=lambda r: (r["planner"], r["noise"], r["seed"]))

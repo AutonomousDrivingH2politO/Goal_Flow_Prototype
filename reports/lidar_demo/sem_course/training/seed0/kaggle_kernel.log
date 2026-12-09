@@ -1,0 +1,79 @@
+[{"stream_name":"stderr","time":7.871909633,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":7.87199356,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":7.872009403,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":7.872013172,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":8.462500847,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":8.462555924,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":8.462562579,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":8.462567504999999,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":10.094383719,"data":"DATA /kaggle/input/datasets/KAGGLE_USERNAME/gfsem-juno-data | INIT /kaggle/input/datasets/KAGGLE_USERNAME/gfsem-juno-init\n"}
+,{"stream_name":"stdout","time":10.294397645,"data":"$ /usr/bin/python3 -m pip install -q uv\n"}
+,{"stream_name":"stderr","time":14.602553806,"data":"Downloading cpython-3.10.22-linux-x86_64-gnu (download) (28.0MiB)\n"}
+,{"stream_name":"stdout","time":14.626671349,"data":"$ uv python install 3.10\n"}
+,{"stream_name":"stderr","time":14.805884401,"data":"Downloading cpython-3.10.22-linux-x86_64-gnu (download) (28.0MiB)\n"}
+,{"stream_name":"stderr","time":14.80592036,"data":"\n"}
+,{"stream_name":"stderr","time":14.80592583,"data":"Downloading cpython-3.10.22-linux-x86_64-gnu (download) (28.0MiB)\n"}
+,{"stream_name":"stderr","time":15.471410803,"data":" Downloaded cpython-3.10.22-linux-x86_64-gnu (download)\n"}
+,{"stream_name":"stderr","time":15.473711464,"data":"Installed Python 3.10.22 in 1.04s\n"}
+,{"stream_name":"stderr","time":15.4737363,"data":" + cpython-3.10.22-linux-x86_64-gnu (python3.10)\n"}
+,{"stream_name":"stderr","time":15.474119222,"data":"warning: `/root/.local/bin` is not on your PATH. To use installed Python executables, run `export PATH=\"/root/.local/bin:$PATH\"` or `uv python update-shell`.\n"}
+,{"stream_name":"stderr","time":15.674172885,"data":" Downloaded cpython-3.10.22-linux-x86_64-gnu (download)\n"}
+,{"stream_name":"stderr","time":15.674208675,"data":"Installed Python 3.10.22 in 1.04s\n"}
+,{"stream_name":"stderr","time":15.674214118,"data":" + cpython-3.10.22-linux-x86_64-gnu (python3.10)\n"}
+,{"stream_name":"stderr","time":15.674218375,"data":"warning: `/root/.local/bin` is not on your PATH. To use installed Python executables, run `export PATH=\"/root/.local/bin:$PATH\"` or `uv python update-shell`.\n"}
+,{"stream_name":"stderr","time":15.674223171,"data":"\n"}
+,{"stream_name":"stderr","time":15.674226868,"data":" Downloaded cpython-3.10.22-linux-x86_64-gnu (download)\n"}
+,{"stream_name":"stderr","time":15.674231161,"data":"Installed Python 3.10.22 in 1.04s\n"}
+,{"stream_name":"stderr","time":15.674235272,"data":" + cpython-3.10.22-linux-x86_64-gnu (python3.10)\n"}
+,{"stream_name":"stderr","time":15.674239171,"data":"warning: `/root/.local/bin` is not on your PATH. To use installed Python executables, run `export PATH=\"/root/.local/bin:$PATH\"` or `uv python update-shell`.\n"}
+,{"stream_name":"stdout","time":15.68094407,"data":"$ uv venv -q -p 3.10 venv\n"}
+,{"stream_name":"stdout","time":15.966883421,"data":"$ uv pip install -q --python /kaggle/working/venv/bin/python numpy==1.26.4 scipy==1.15.3 opencv-python-headless==4.11.0.86 pyyaml==6.0.4 matplotlib==3.10.9 torch==2.14.1\n"}
+,{"stream_name":"stdout","time":131.525374447,"data":"$ git clone -q https://github.com/ozaydincan/Goal_Flow_Prototype.git repo\n"}
+,{"stream_name":"stdout","time":146.316851362,"data":"$ git -C repo checkout -q 75f6019ec41df9de6e20f274cb75408bcab0fc22\n"}
+,{"stream_name":"stdout","time":146.316898801,"data":"$ uv pip install -q --python /kaggle/working/venv/bin/python --no-deps -e repo\n"}
+,{"stream_name":"stdout","time":147.931543046,"data":"commit 75f6019ec41df9de6e20f274cb75408bcab0fc22\n"}
+,{"stream_name":"stdout","time":152.23598605,"data":"python 3.10.22 | Linux-6.18.55+-x86_64-with-glibc2.39\n"}
+,{"stream_name":"stdout","time":152.236027944,"data":"numpy 1.26.4 | scipy 1.15.3 | opencv 4.11.0 | torch 2.14.1+cu130 | cuda 13.0 | gpu Tesla T4\n"}
+,{"stream_name":"stdout","time":152.236034296,"data":"\n"}
+,{"stream_name":"stdout","time":152.376443648,"data":"[]\n"}
+,{"stream_name":"stdout","time":154.636722887,"data":"visible GPUs: 2\n"}
+,{"stream_name":"stdout","time":154.636765163,"data":"/kaggle/working/venv/bin/python -m torch.distributed.run --standalone --nproc_per_node 2 -m gfsem.train --train mm:/kaggle/input/datasets/KAGGLE_USERNAME/gfsem-juno-data/mm_juno_train --val mm:/kaggle/input/datasets/KAGGLE_USERNAME/gfsem-juno-data/mm_juno_val --scene-index /kaggle/input/datasets/KAGGLE_USERNAME/gfsem-juno-data/scenes_juno_train.npz,/kaggle/input/datasets/KAGGLE_USERNAME/gfsem-juno-data/scenes_juno_val.npz --init /kaggle/input/datasets/KAGGLE_USERNAME/gfsem-juno-init --waypoints distance --stages A,B --steps 300000 --hours-A 2.0 --hours-B 3.0 --bs 64 --accum-A 2 --lr 3e-4 --wd 0.01 --w5 0.1 --vocab-n 1024 --eval-every 1000000 --eval-minutes 30 --patience 4 --ckpt-minutes 30 --val-frames 4000 --val-batches 1000 --workers 2 --threads 1 --seed 0 --log-every 50 --plots 8 --resume --out /kaggle/working/l2_juno_seed0\n"}
+,{"stream_name":"stderr","time":13337.858151836,"data":"Traceback (most recent call last):\n"}
+,{"stream_name":"stderr","time":13337.8589078,"data":"  File \"\u003cstring\u003e\", line 1, in \u003cmodule\u003e\n"}
+,{"stream_name":"stderr","time":13337.858926801,"data":"    import sys;import papermill as pm;pm.execute_notebook(\"__notebook__.ipynb\",\"__notebook__.ipynb\",progress_bar=False,log_output=True,stdout_file=sys.stdout,stderr_file=sys.stderr,allow_errors=False,timeout=43200)\n"}
+,{"stream_name":"stderr","time":13337.858946867,"data":"                                      ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n"}
+,{"stream_name":"stderr","time":13337.858952842,"data":"  File \"/usr/local/lib/python3.13/dist-packages/papermill/execute.py\", line 131, in execute_notebook\n"}
+,{"stream_name":"stderr","time":13337.858958783,"data":"    raise_for_execution_errors(nb, output_path)\n"}
+,{"stream_name":"stderr","time":13337.858963571,"data":"    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^\n"}
+,{"stream_name":"stderr","time":13337.858968105,"data":"  File \"/usr/local/lib/python3.13/dist-packages/papermill/execute.py\", line 251, in raise_for_execution_errors\n"}
+,{"stream_name":"stderr","time":13337.858972741,"data":"    raise error\n"}
+,{"stream_name":"stderr","time":13337.858976781,"data":"papermill.exceptions.PapermillExecutionError: \n"}
+,{"stream_name":"stderr","time":13337.858980868,"data":"---------------------------------------------------------------------------\n"}
+,{"stream_name":"stderr","time":13337.85898506,"data":"Exception encountered at \"In [4]\":\n"}
+,{"stream_name":"stderr","time":13337.858991164,"data":"---------------------------------------------------------------------------\n"}
+,{"stream_name":"stderr","time":13337.858998658,"data":"CalledProcessError                        Traceback (most recent call last)\n"}
+,{"stream_name":"stderr","time":13337.859008228,"data":"/tmp/ipykernel_23/2182332280.py in \u003ccell line: 0\u003e()\n"}
+,{"stream_name":"stderr","time":13337.859010876,"data":"     15 print(' '.join(cmd))\n"}
+,{"stream_name":"stderr","time":13337.859013244,"data":"     16 with open(os.path.join(OUT, 'train.log'), 'a') as log:\n"}
+,{"stream_name":"stderr","time":13337.859015615,"data":"---\u003e 17     subprocess.run(cmd, check=True, stdout=log, stderr=subprocess.STDOUT, env={**os.environ, 'PYTHONUNBUFFERED': '1'})\n"}
+,{"stream_name":"stderr","time":13337.859018032,"data":"     18 log_txt = open(os.path.join(OUT, 'train.log')).read()\n"}
+,{"stream_name":"stderr","time":13337.859020361,"data":"     19 print('\\n'.join(l for l in log_txt.splitlines() if 'visible GPUs' in l or 'per-GPU peak memory' in l))\n"}
+,{"stream_name":"stderr","time":13337.859022739,"data":"\n"}
+,{"stream_name":"stderr","time":13337.859024845,"data":"/usr/lib/python3.13/subprocess.py in run(input, capture_output, timeout, check, *popenargs, **kwargs)\n"}
+,{"stream_name":"stderr","time":13337.859027165,"data":"    576         retcode = process.poll()\n"}
+,{"stream_name":"stderr","time":13337.859029398,"data":"    577         if check and retcode:\n"}
+,{"stream_name":"stderr","time":13337.85903157,"data":"--\u003e 578             raise CalledProcessError(retcode, process.args,\n"}
+,{"stream_name":"stderr","time":13337.85903385,"data":"    579                                      output=stdout, stderr=stderr)\n"}
+,{"stream_name":"stderr","time":13337.859036105,"data":"    580     return CompletedProcess(process.args, retcode, stdout, stderr)\n"}
+,{"stream_name":"stderr","time":13337.859038351,"data":"\n"}
+,{"stream_name":"stderr","time":13337.859042717,"data":"CalledProcessError: Command '['/kaggle/working/venv/bin/python', '-m', 'torch.distributed.run', '--standalone', '--nproc_per_node', '2', '-m', 'gfsem.train', '--train', 'mm:/kaggle/input/datasets/KAGGLE_USERNAME/gfsem-juno-data/mm_juno_train', '--val', 'mm:/kaggle/input/datasets/KAGGLE_USERNAME/gfsem-juno-data/mm_juno_val', '--scene-index', '/kaggle/input/datasets/KAGGLE_USERNAME/gfsem-juno-data/scenes_juno_train.npz,/kaggle/input/datasets/KAGGLE_USERNAME/gfsem-juno-data/scenes_juno_val.npz', '--init', '/kaggle/input/datasets/KAGGLE_USERNAME/gfsem-juno-init', '--waypoints', 'distance', '--stages', 'A,B', '--steps', '300000', '--hours-A', '2.0', '--hours-B', '3.0', '--bs', '64', '--accum-A', '2', '--lr', '3e-4', '--wd', '0.01', '--w5', '0.1', '--vocab-n', '1024', '--eval-every', '1000000', '--eval-minutes', '30', '--patience', '4', '--ckpt-minutes', '30', '--val-frames', '4000', '--val-batches', '1000', '--workers', '2', '--threads', '1', '--seed', '0', '--log-every', '50', '--plots', '8', '--resume', '--out', '/kaggle/working/l2_juno_seed0']' returned non-zero exit status 1.\n"}
+,{"stream_name":"stderr","time":13337.859047181,"data":"\n"}
+,{"stream_name":"stderr","time":13340.420988455,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":13340.421016875,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":13340.606399518,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":13340.606445458,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":13341.452789626,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":13341.538486989,"data":"[NbConvertApp] Writing 19269 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":13344.131307786,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":13344.684470075,"data":"[NbConvertApp] Writing 306506 bytes to __results__.html\n"}
+]

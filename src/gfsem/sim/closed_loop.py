@@ -117,11 +117,16 @@ def side_signature(path_w: np.ndarray, centres: np.ndarray, s_obs: np.ndarray, s
 
 def run_episode(scene: Scene, planner: Planner, noise: NoiseLevel | str = "L0", cfg: SimConfig | None = None,
                 noise_seed: int | None = None, record: bool = False, start=(0.0, 0.0, 0.0),
-                drift_per_distance: bool = True, drift_ref_ds: float = 0.30) -> EpisodeResult:
+                drift_per_distance: bool = True, drift_ref_ds: float = 0.30, odometry: str = "additive",
+                maploc: str = "odom", maploc_sigma=None) -> EpisodeResult:
     """``drift_per_distance`` (default, 2026-11-26): each per-replan odometry-drift increment is scaled by
     sqrt(ds / ``drift_ref_ds``) with ds the distance driven since the previous replan, so drift variance grows with
     distance; 0.30 m = one replan at 3 m/s, where the drift equals the old time-based value. False = the old
-    time-based random walk (same draws, unscaled)."""
+    time-based random walk (same draws, unscaled). ``odometry``: "additive" (simulator v1, default) or "rigid"
+    (simulator v2; sim/odometry.py). ``maploc``: "odom" (v1 / v2, default) or "bounded" (simulator v3; sim/maploc.py);
+    ``maploc_sigma`` overrides the level's (lateral m, along m, heading deg) sigmas (tests)."""
+    from .maploc import MapLoc
+    from .odometry import Odometry
     cfg = cfg or SimConfig()
     noise = NOISE_LEVELS[noise] if isinstance(noise, str) else noise
     veh, ctl, track = cfg.vehicle, cfg.control, scene.track
@@ -140,8 +145,8 @@ def run_episode(scene: Scene, planner: Planner, noise: NoiseLevel | str = "L0", 
     else:
         assert ctl.speed_mode == "constant", ctl.speed_mode
     st = VehicleState(p0[0], p0[1], p0[2], cfg.scene.spawn_speed if juno is None else ctl.juno.v_hi, 0.0)
-    drift = np.zeros(3)
-    last_replan_xy = None
+    odo = Odometry(odometry, noise, rng_drift, ref_ds=drift_ref_ds, per_distance=drift_per_distance)
+    mloc = MapLoc(maploc, noise, track, np.random.default_rng([seed, 3]), sigma=maploc_sigma)
     path_odom = np.zeros((0, 3))
     idx = 0
     v_cmd = cfg.scene.target_speed
@@ -165,18 +170,11 @@ def run_episode(scene: Scene, planner: Planner, noise: NoiseLevel | str = "L0", 
         t = k * ctl.dt
         true_pose = st.pose
         if k % ctl.replan_every == 0:
-            if noise.drift_xy > 0 or noise.drift_yaw_deg > 0:
-                inc = np.array([rng_drift.normal(0, noise.drift_xy), rng_drift.normal(0, noise.drift_xy),
-                                rng_drift.normal(0, math.radians(noise.drift_yaw_deg))])
-                if drift_per_distance:
-                    ds = float(np.hypot(*(true_pose[:2] - last_replan_xy))) if last_replan_xy is not None else 0.0
-                    inc = inc * math.sqrt(ds / drift_ref_ds)
-                drift = drift + inc
-            last_replan_xy = true_pose[:2].copy()
-            belief = true_pose + drift
+            belief = odo.replan(true_pose)
+            map_pose = mloc.replan(true_pose, belief)
             yaw_rate = st.v * math.tan(st.steer) / veh.wheelbase
             obs = scan(scene, true_pose, noise, rng_scan, cfg.lidar, belief=belief,
-                       speed=st.v, steer=st.steer, yaw_rate=yaw_rate)
+                       speed=st.v, steer=st.steer, yaw_rate=yaw_rate, map_pose=map_pose if mloc.bounded else None)
             t0 = time.perf_counter()
             res = planner.plan(obs, scene, true_pose, st)
             plan_time += time.perf_counter() - t0
@@ -200,7 +198,7 @@ def run_episode(scene: Scene, planner: Planner, noise: NoiseLevel | str = "L0", 
             if record:
                 records.append(dict(t=t, pose=true_pose.copy(), belief=belief.copy(), obs=obs,
                                     path=np.array(res.path), brake=brake, info=getattr(res, "info", {})))
-        belief_now = st.pose + drift
+        belief_now = odo.now(st.pose)
         if len(path_odom):
             delta, idx = pure_pursuit(belief_now[0], belief_now[1], belief_now[2], path_odom,
                                       ctl.lookahead, veh.wheelbase, idx)

@@ -1,0 +1,25 @@
+{
+ "planner": "goalflow_final",
+ "ckpt": "runs/l2_full_seed0/goalflow_B_best.pt",
+ "device": "mps",
+ "torch_threads": 1,
+ "scans": 216,
+ "episode": [
+  "goalflow_juno",
+  800001,
+  "L4"
+ ],
+ "total_ms": 156.4,
+ "components_ms": {
+  "rollout": 82.5,
+  "sample": 34.3,
+  "safety_filter": 10.3,
+  "edge_critic": 7.3,
+  "perceive": 6.3,
+  "rasterize": 4.8,
+  "scorer": 4.5,
+  "other": 3.9,
+  "circles_memory": 1.6,
+  "goal_select": 0.9
+ }
+}

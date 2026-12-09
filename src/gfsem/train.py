@@ -156,6 +156,9 @@ def stage_params(model: GoalFlow, stage: str):
     return [p for n, p in model.named_parameters() if not n.startswith("reg.")]
 
 
+CURV_KAPPA_TOL = 1.01          # curvature-penalty draft (DEVIATIONS): kappa_max x 1.01
+
+
 def losses(model: GoalFlow, b: dict, stage: str, args) -> tuple[torch.Tensor, dict]:
     frozen = stage == "B"
     with torch.set_grad_enabled(not frozen):
@@ -175,8 +178,15 @@ def losses(model: GoalFlow, b: dict, stage: str, args) -> tuple[torch.Tensor, di
             total = total + args.w_aux * la
             out["l_aux"] = la.detach()
     if stage in ("B", "joint"):
-        lf = model.flow_loss(F_bev, F_ego, b["traj"], b["goal"])
-        total = total + lf
+        if getattr(args, "curv_lambda", 0.0) > 0:          # pre-registered follow-up only; default 0 = unchanged path
+            from .models.rollout import RolloutConfig
+            # kappa_max x 1.01: exactly zero penalty on the teacher paths (their max |kappa| 0.1108 vs 0.1102 1/m)
+            lf, lc = model.flow_loss_curv(F_bev, F_ego, b["traj"], b["goal"], CURV_KAPPA_TOL * RolloutConfig().kappa_max)
+            total = total + lf + args.curv_lambda * lc
+            out["l_curv"] = lc.detach()
+        else:
+            lf = model.flow_loss(F_bev, F_ego, b["traj"], b["goal"])
+            total = total + lf
         out["l_flow"] = lf.detach()
     if stage == "reg":
         lr_ = model.regression_loss(F_bev, F_ego, b["traj"])
@@ -511,6 +521,9 @@ def main(argv=None):
     ap.add_argument("--vocab-n", type=int, default=1024)
     ap.add_argument("--T", type=float, default=0.5, help="distance-score temperature [m]")
     ap.add_argument("--w5", type=float, default=0.005)
+    ap.add_argument("--curv-lambda", type=float, default=0.0,
+                    help="stage B: + lambda * mean(relu(|kappa| - kappa_max)^2) on the one-step predicted path "
+                         "(pre-registered follow-up, DEVIATIONS; 0 = off, seeds 0-2 unchanged)")
     ap.add_argument("--aux", action="store_true")
     ap.add_argument("--w-aux", type=float, default=1.0)
     ap.add_argument("--D", type=int, default=256)

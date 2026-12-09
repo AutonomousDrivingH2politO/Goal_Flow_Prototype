@@ -1,0 +1,486 @@
+[
+ {
+  "level": "L1",
+  "seed": 800371,
+  "reproduces": true,
+  "dumps": [
+   {
+    "k": 182,
+    "base_equals_R1": true,
+    "m_no_safe": false,
+    "r1_brake": true,
+    "drift": [
+     0.0263,
+     0.018,
+     0.0042
+    ],
+    "violations": [
+     {
+      "pin": 10,
+      "ego": [
+       1.439,
+       -1.001
+      ],
+      "clearance": 0.105,
+      "sensor_dist": 1.074,
+      "visible": false,
+      "cur": [],
+      "base_mem": [
+       {
+        "off": 0.004,
+        "dx": -0.004,
+        "dy": 0.0,
+        "r": 0.225
+       }
+      ],
+      "m_mem": [
+       {
+        "off": 0.016,
+        "dx": -0.005,
+        "dy": -0.016,
+        "r": 0.225
+       }
+      ]
+     }
+    ],
+    "chosen_end": [
+     10.319999694824219,
+     -5.289999961853027
+    ]
+   },
+   {
+    "k": 336,
+    "base_equals_R1": true,
+    "m_no_safe": false,
+    "r1_brake": true,
+    "drift": [
+     0.027,
+     0.0196,
+     0.0002
+    ],
+    "violations": [
+     {
+      "pin": 10,
+      "ego": [
+       0.814,
+       -0.953
+      ],
+      "clearance": 0.109,
+      "sensor_dist": 0.982,
+      "visible": false,
+      "cur": [],
+      "base_mem": [
+       {
+        "off": 0.005,
+        "dx": -0.001,
+        "dy": 0.005,
+        "r": 0.225
+       }
+      ],
+      "m_mem": [
+       {
+        "off": 0.016,
+        "dx": -0.004,
+        "dy": -0.016,
+        "r": 0.225
+       }
+      ]
+     }
+    ],
+    "chosen_end": [
+     10.229999542236328,
+     -5.489999771118164
+    ]
+   },
+   {
+    "k": 489,
+    "base_equals_R1": true,
+    "m_no_safe": false,
+    "r1_brake": true,
+    "drift": [
+     0.027,
+     0.0196,
+     0.0002
+    ],
+    "violations": [
+     {
+      "pin": 10,
+      "ego": [
+       0.814,
+       -0.953
+      ],
+      "clearance": 0.11,
+      "sensor_dist": 0.982,
+      "visible": false,
+      "cur": [],
+      "base_mem": [
+       {
+        "off": 0.005,
+        "dx": -0.001,
+        "dy": 0.005,
+        "r": 0.225
+       }
+      ],
+      "m_mem": [
+       {
+        "off": 0.016,
+        "dx": -0.004,
+        "dy": -0.016,
+        "r": 0.225
+       }
+      ]
+     }
+    ],
+    "chosen_end": [
+     10.239999771118164,
+     -5.489999771118164
+    ]
+   }
+  ]
+ },
+ {
+  "level": "L2",
+  "seed": 800371,
+  "reproduces": true,
+  "dumps": [
+   {
+    "k": 190,
+    "base_equals_R1": true,
+    "m_no_safe": false,
+    "r1_brake": true,
+    "drift": [
+     0.0496,
+     0.0389,
+     -0.0018
+    ],
+    "violations": [
+     {
+      "pin": 10,
+      "ego": [
+       1.336,
+       -0.994
+      ],
+      "clearance": 0.108,
+      "sensor_dist": 1.034,
+      "visible": false,
+      "cur": [],
+      "base_mem": [
+       {
+        "off": 0.031,
+        "dx": -0.014,
+        "dy": 0.028,
+        "r": 0.225
+       }
+      ],
+      "m_mem": [
+       {
+        "off": 0.024,
+        "dx": -0.022,
+        "dy": -0.011,
+        "r": 0.225
+       }
+      ]
+     }
+    ],
+    "chosen_end": [
+     10.380000114440918,
+     -5.289999961853027
+    ]
+   },
+   {
+    "k": 340,
+    "base_equals_R1": true,
+    "m_no_safe": false,
+    "r1_brake": true,
+    "drift": [
+     0.0485,
+     0.0393,
+     -0.0014
+    ],
+    "violations": [
+     {
+      "pin": 10,
+      "ego": [
+       1.328,
+       -0.993
+      ],
+      "clearance": 0.111,
+      "sensor_dist": 1.032,
+      "visible": false,
+      "cur": [],
+      "base_mem": [
+       {
+        "off": 0.03,
+        "dx": -0.013,
+        "dy": 0.027,
+        "r": 0.225
+       }
+      ],
+      "m_mem": [
+       {
+        "off": 0.024,
+        "dx": -0.022,
+        "dy": -0.011,
+        "r": 0.225
+       }
+      ]
+     }
+    ],
+    "chosen_end": [
+     10.390000343322754,
+     -5.260000228881836
+    ]
+   },
+   {
+    "k": 490,
+    "base_equals_R1": true,
+    "m_no_safe": false,
+    "r1_brake": true,
+    "drift": [
+     0.0485,
+     0.0393,
+     -0.0014
+    ],
+    "violations": [
+     {
+      "pin": 10,
+      "ego": [
+       1.328,
+       -0.993
+      ],
+      "clearance": 0.108,
+      "sensor_dist": 1.032,
+      "visible": false,
+      "cur": [],
+      "base_mem": [
+       {
+        "off": 0.03,
+        "dx": -0.013,
+        "dy": 0.027,
+        "r": 0.225
+       }
+      ],
+      "m_mem": [
+       {
+        "off": 0.024,
+        "dx": -0.022,
+        "dy": -0.011,
+        "r": 0.225
+       }
+      ]
+     }
+    ],
+    "chosen_end": [
+     10.390000343322754,
+     -5.28000020980835
+    ]
+   }
+  ]
+ },
+ {
+  "level": "L3",
+  "seed": 800466,
+  "reproduces": true,
+  "dumps": [
+   {
+    "k": 160,
+    "base_equals_R1": true,
+    "m_no_safe": false,
+    "r1_brake": false,
+    "drift": [
+     0.0094,
+     -0.338,
+     0.0065
+    ],
+    "violations": [
+     {
+      "pin": 8,
+      "ego": [
+       7.211,
+       -1.22
+      ],
+      "clearance": 0.103,
+      "sensor_dist": 6.28,
+      "visible": true,
+      "cur": [
+       {
+        "off": 0.055,
+        "dx": -0.042,
+        "dy": -0.036,
+        "r": 0.225
+       }
+      ],
+      "base_mem": [],
+      "m_mem": []
+     }
+    ],
+    "chosen_end": [
+     11.720000267028809,
+     -1.809999942779541
+    ]
+   }
+  ]
+ },
+ {
+  "level": "L4",
+  "seed": 800217,
+  "reproduces": true,
+  "dumps": [
+   {
+    "k": 306,
+    "base_equals_R1": true,
+    "m_no_safe": false,
+    "r1_brake": true,
+    "drift": [
+     -0.629,
+     0.0079,
+     -0.0563
+    ],
+    "violations": [
+     {
+      "pin": 7,
+      "ego": [
+       7.897,
+       -0.233
+      ],
+      "clearance": 0.08,
+      "sensor_dist": 6.851,
+      "visible": true,
+      "cur": [
+       {
+        "off": 0.095,
+        "dx": -0.082,
+        "dy": -0.048,
+        "r": 0.225
+       }
+      ],
+      "base_mem": [],
+      "m_mem": []
+     }
+    ],
+    "chosen_end": [
+     11.960000038146973,
+     0.550000011920929
+    ]
+   }
+  ]
+ },
+ {
+  "level": "L4",
+  "seed": 800371,
+  "reproduces": true,
+  "dumps": [
+   {
+    "k": 170,
+    "base_equals_R1": true,
+    "m_no_safe": false,
+    "r1_brake": true,
+    "drift": [
+     0.2174,
+     0.2345,
+     0.0458
+    ],
+    "violations": [
+     {
+      "pin": 10,
+      "ego": [
+       4.581,
+       0.476
+      ],
+      "clearance": 0.117,
+      "sensor_dist": 3.563,
+      "visible": true,
+      "cur": [
+       {
+        "off": 0.047,
+        "dx": -0.045,
+        "dy": 0.014,
+        "r": 0.225
+       }
+      ],
+      "base_mem": [],
+      "m_mem": []
+     }
+    ],
+    "chosen_end": [
+     11.420000076293945,
+     -3.369999885559082
+    ]
+   },
+   {
+    "k": 295,
+    "base_equals_R1": true,
+    "m_no_safe": false,
+    "r1_brake": true,
+    "drift": [
+     0.2162,
+     0.2221,
+     0.0467
+    ],
+    "violations": [
+     {
+      "pin": 10,
+      "ego": [
+       4.556,
+       0.484
+      ],
+      "clearance": 0.114,
+      "sensor_dist": 3.539,
+      "visible": true,
+      "cur": [
+       {
+        "off": 0.073,
+        "dx": -0.071,
+        "dy": 0.016,
+        "r": 0.225
+       }
+      ],
+      "base_mem": [],
+      "m_mem": []
+     }
+    ],
+    "chosen_end": [
+     11.369999885559082,
+     -3.4800000190734863
+    ]
+   },
+   {
+    "k": 465,
+    "base_equals_R1": true,
+    "m_no_safe": false,
+    "r1_brake": true,
+    "drift": [
+     0.2162,
+     0.2221,
+     0.0467
+    ],
+    "violations": [
+     {
+      "pin": 10,
+      "ego": [
+       4.556,
+       0.484
+      ],
+      "clearance": 0.109,
+      "sensor_dist": 3.539,
+      "visible": true,
+      "cur": [
+       {
+        "off": 0.106,
+        "dx": -0.095,
+        "dy": 0.048,
+        "r": 0.225
+       }
+      ],
+      "base_mem": [],
+      "m_mem": []
+     }
+    ],
+    "chosen_end": [
+     11.369999885559082,
+     -3.4700000286102295
+    ]
+   }
+  ]
+ }
+]

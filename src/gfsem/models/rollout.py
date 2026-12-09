@@ -30,6 +30,9 @@ class RolloutConfig:
     mode: str = "time"
     arc_len: float = 12.0
     v_drive_min: float = 1.0
+    # distance mode only: "torch" (rollout_distance below, the default) or "cpp" (the prebuilt C++ port,
+    # src/gfsem/ext/rollout_cpp.cpp; same algorithm, float32 within 5e-6 m; DEVIATIONS 2026-12-06)
+    backend: str = "torch"
 
     @property
     def kappa_max(self) -> float:
@@ -48,6 +51,12 @@ def discrete_curvature(xy: torch.Tensor) -> torch.Tensor:
     return torch.where(seg > 0.05, k, torch.zeros_like(k))     # ignore near-stationary steps
 
 
+def curvature_penalty(xy: torch.Tensor, kappa_max: float) -> torch.Tensor:
+    """mean(relu(|kappa| - kappa_max)^2) over the interior curvatures of (..., T, 2) paths (differentiable).
+    Auxiliary stage-B penalty, pre-registered follow-up (DEVIATIONS "Curvature penalty: draft"); off by default."""
+    return torch.relu(discrete_curvature(xy).abs() - kappa_max).pow(2).mean()
+
+
 def kappa_feasible(xy: torch.Tensor, cfg: RolloutConfig = RolloutConfig(), tol: float = 1.0) -> torch.Tensor:
     """(...,) bool: every interior curvature within tol * kappa_max."""
     return (discrete_curvature(xy).abs() <= tol * cfg.kappa_max).all(-1)
@@ -62,6 +71,8 @@ def rollout(cands: torch.Tensor, v0: torch.Tensor, steer0: torch.Tensor,
     candidates' own timestamps (k * wp_dt). The speed command follows each candidate's speed profile.
     """
     if cfg.mode == "distance":
+        if cfg.backend == "cpp":
+            return rollout_distance_cpp(cands, v0, steer0, cfg)
         return rollout_distance(cands, v0, steer0, cfg)
     N, T, _ = cands.shape
     dev, dt = cands.device, cfg.dt
@@ -168,6 +179,28 @@ def rollout_distance(cands: torch.Tensor, v0: torch.Tensor, steer0: torch.Tensor
     ex = X.gather(1, i - 1) + f * (X.gather(1, i) - X.gather(1, i - 1))
     ey = Y.gather(1, i - 1) + f * (Y.gather(1, i) - Y.gather(1, i - 1))
     return truncate_arc(torch.stack([ex, ey], -1), arc_max)
+
+
+def rollout_distance_cpp(cands: torch.Tensor, v0: torch.Tensor, steer0: torch.Tensor, cfg: RolloutConfig) -> torch.Tensor:
+    """rollout_distance through the prebuilt C++ extension (single thread). Inputs formed exactly as rollout_distance
+    forms them (speed clamped in the candidates' dtype, step count from the batch minimum, stations arc_len * k / T)."""
+    import numpy as np
+    from ..ext import load_rollout_cpp
+    ext = load_rollout_cpp()
+    dt_ = cands.dtype
+    assert dt_ in (torch.float32, torch.float64), dt_
+    c = cands.detach().to("cpu")
+    N, T, _ = c.shape
+    v = v0.detach().to("cpu", dt_).clamp(cfg.v_drive_min, cfg.v_max)
+    n_steps = int(math.ceil((cfg.arc_len + 0.5) / (float(v.min()) * cfg.dt)))
+    npdt = np.float32 if dt_ == torch.float32 else np.float64
+    stk = (cfg.arc_len * torch.arange(1, T + 1, dtype=dt_) / T).numpy()
+    cf = np.array([cfg.wheelbase * 2, cfg.wheelbase, math.radians(cfg.max_steer_rate_deg) * cfg.dt,
+                   math.radians(cfg.max_steer_deg), cfg.lookahead, cfg.dt, cfg.arc_len, 0.5, 1e-6, 1e9, 0.0, 1.0], npdt)
+    fn = ext.rollout_f32 if dt_ == torch.float32 else ext.rollout_f64
+    out = fn(np.ascontiguousarray(c.numpy()), np.ascontiguousarray(v.numpy()),
+             np.ascontiguousarray(steer0.detach().to("cpu", dt_).numpy()), stk, cf, n_steps, 1)
+    return torch.from_numpy(out).to(cands.device)
 
 
 def truncate_arc(E: torch.Tensor, arc_max: torch.Tensor) -> torch.Tensor:

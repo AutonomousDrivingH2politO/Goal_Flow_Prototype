@@ -1,0 +1,1 @@
+Render rule (fixed before any replay or picture): the 3 lowest-numbered L0 exit seeds of V3_seed0_B_best_w12_goalflow_juno: [800052, 800113, 800115] (L0 exit seeds: [800052, 800113, 800115, 800123, 800164, 800182, 800254, 800499]).

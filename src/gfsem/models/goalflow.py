@@ -255,6 +255,19 @@ class GoalFlow(nn.Module):
         g_tok = self.gen.goal_token(self.goal_norm(goal), drop, x1.shape[0], x1.device)
         return (self.velocity(x_t, t, env, g_tok) - v).abs().mean()
 
+    def flow_loss_curv(self, F_bev, F_ego, traj_xy, goal, kappa_max: float):
+        """flow_loss plus the curvature penalty on the one-step predicted path x1_hat = x_t + (1 - t) v (metric ego
+        frame); returns (l_flow, l_curv). Same random draws as flow_loss. Used only with --curv-lambda > 0."""
+        from .rollout import curvature_penalty
+        x1 = self.norm(traj_xy)
+        x_t, t, v = rf_training_pair(x1, self.cfg.sigma, self.cfg.t_dist)
+        env = self.gen.env_tokens(F_bev, F_ego)
+        drop = torch.rand(x1.shape[0], device=x1.device) < self.cfg.goal_dropout
+        g_tok = self.gen.goal_token(self.goal_norm(goal), drop, x1.shape[0], x1.device)
+        v_hat = self.velocity(x_t, t, env, g_tok)
+        x1_hat = x_t + (1 - t.view(-1, *([1] * (x1.dim() - 1)))) * v_hat
+        return (v_hat - v).abs().mean(), curvature_penalty(self.norm.inverse(x1_hat), kappa_max)
+
     def regression_loss(self, F_bev, F_ego, traj_xy):
         return (self.reg(F_bev, F_ego) - self.norm(traj_xy)).abs().mean()
 
@@ -322,7 +335,7 @@ class GoalFlow(nn.Module):
              safety_hits: torch.Tensor | None = None, safety_points: list | None = None,
              safety_margin: float = 0.12, goal_jitter: float = 0.0, refine_steps: int = 0, refine_top: int = 16,
              edge_points: list | None = None, edge_w: float = 0.0,
-             refine_lr: float = 0.03):
+             refine_lr: float = 0.03, post_device: str | None = None, shadow_samples: bool = True):
         """Full GoalFlow (M3). Flags give the paper's ablations:
         M0: use_goal=False -> mean of goal-free samples; M1: use_dac=False, use_scorer=False (mean of
         goal-conditioned samples); M2: use_scorer=False; M3: all on.
@@ -338,7 +351,14 @@ class GoalFlow(nn.Module):
         heading), each copy with its parent's score; M split over all goals.
         ``refine_steps`` > 0 (tight-gap variant b; exact filter only): if no candidate is safe, the ``refine_top``
         best-scored raw candidates get a few gradient steps pushing Juno's box away from the hit points (hinge at the
-        margin + 0.08 m, pull to the original path), are rolled out again and re-checked by the same exact filter."""
+        margin + 0.08 m, pull to the original path), are rolled out again and re-checked by the same exact filter.
+        ``post_device`` (e.g. "cpu"; setting E, DEVIATIONS 2026-12-05): network (encoder, scorer, flow sampling) on the
+        model's device, everything after sampling (rollout, scoring, critics, safety filter, shadow rollout) on
+        post_device. The shadow samples are drawn right after the main samples (same random-number order as without
+        post_device, no other random draws in between) and both are moved in one transfer.
+        ``shadow_samples`` False (no_shadow, DEVIATIONS 2026-12-06): no shadow samples and no shadow rollout; traj = traj_main
+        (the chosen path; the planner executes traj_main in any case). Output-identical for the planner because the
+        shadow is drawn after the main samples and every scan reseeds."""
         F_bev, F_ego, _ = self.perceive(bev, ego)
         dis, dac = self.scorer(F_bev, F_ego)
         vocab = self.scorer.vocab
@@ -383,6 +403,17 @@ class GoalFlow(nn.Module):
             G, G_score = g[:, None], score.max(-1).values[:, None]
             S_raw = self.sample(F_bev, F_ego, g, M, n_steps)
             goal_of = torch.zeros(B, M, dtype=torch.long, device=bev.device)
+        shadow_raw = None
+        if post_device is not None and use_scorer:
+            if shadow_samples:
+                shadow_raw = self.sample(F_bev, F_ego, None, shadow_M, n_steps)
+                both = torch.cat([S_raw, shadow_raw], 1).to(post_device)          # the one transfer of the candidates
+                S_raw, shadow_raw = both[:, :S_raw.shape[1]], both[:, S_raw.shape[1]:]
+            else:
+                S_raw = S_raw.to(post_device)
+            # small tensors already computed (goals, their scores, goal ids, ego speed / steer): copies, no GPU work left
+            G, G_score, goal_of, g, score, v0, st0 = (t.to(post_device) for t in (G, G_score, goal_of, g, score, v0, st0))
+            ar = torch.arange(B, device=post_device)
         out.update(samples_raw=S_raw, kappa_ok_raw=kappa_feasible(S_raw).float().mean(1), goal=g,
                    goal_score=score, dis_logits=dis, dac_logits=dac, goals=G, goal_of=goal_of)
         if not use_scorer:
@@ -435,9 +466,14 @@ class GoalFlow(nn.Module):
                     out["no_safe"][b] = False
                     out["refined"][b] = True
         out["goal_sel"] = G[ar, goal_of[ar, best]]
+        if not shadow_samples:
+            out.update(samples=S, traj=traj, traj_raw=traj_raw_sel, scores=f, best=best, shadow=None,
+                       used_shadow=torch.zeros(B, dtype=torch.bool, device=traj.device), traj_main=traj,
+                       traj_shadow=None, shadow_dev=None)
+            return out
         # shadow: goal masked; its best sample by the goal-free term (progress), never the mean
         # (averaging the shadow samples would bring back mode averaging)
-        shadow = drive(self.sample(F_bev, F_ego, None, shadow_M, n_steps))
+        shadow = drive(shadow_raw if shadow_raw is not None else self.sample(F_bev, F_ego, None, shadow_M, n_steps))
         sh_best = shadow[ar, shadow[:, :, -1, 0].argmax(1)]
         dev = (sh_best - traj).norm(dim=-1).mean(-1)
         use_shadow = dev > shadow_thresh

@@ -1,0 +1,438 @@
+{
+ "planner": "observed_stubfix",
+ "seed": 800283,
+ "level": "L0",
+ "preset": "sem_course_w14",
+ "odometry": "rigid",
+ "maploc": "bounded",
+ "outcome": "exit",
+ "time": 24.3,
+ "stop_reached": true,
+ "stop_pos": -1.088,
+ "final_cause": "",
+ "final_detail": "",
+ "layout": {
+  "track_width": 14.0,
+  "sector": [
+   11.4,
+   36.4
+  ],
+  "s_stop": 22.14,
+  "stop_frac_of_sector": 0.429,
+  "s_goal": 38.4,
+  "track_end": 58.4,
+  "curvature": 0.0,
+  "n_pins": 11,
+  "pins_after_stop": 5,
+  "last_pin_s": 33.2
+ },
+ "stop_pose": {
+  "s": 18.52,
+  "d": -2.7,
+  "heading_vs_track_deg": 3.88,
+  "left_edge_gap": 8.968,
+  "right_edge_gap": 3.676,
+  "remaining_to_goal": 19.88,
+  "pins_ahead": [
+   {
+    "s": 14.67,
+    "d": -6.34
+   },
+   {
+    "s": 14.68,
+    "d": -5.17
+   },
+   {
+    "s": 14.47,
+    "d": -3.62
+   },
+   {
+    "s": 14.3,
+    "d": -2.51
+   },
+   {
+    "s": 14.66,
+    "d": -0.7
+   }
+  ]
+ },
+ "replans_after_stop": 138,
+ "plans_after_stop": 134,
+ "brakes_after_stop": 4,
+ "brake_reasons_after_stop": {
+  "lattice found no curvature-feasible path in any route corridor": 4
+ },
+ "first_after_stop": [
+  {
+   "t": 10.6,
+   "s": 18.52,
+   "d": -2.7,
+   "heading_vs_track_deg": 3.88,
+   "v": 0.0,
+   "mode": "nominal",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 84,
+   "path_end_sd": [
+    37.51,
+    5.09
+   ]
+  },
+  {
+   "t": 10.7,
+   "s": 18.52,
+   "d": -2.7,
+   "heading_vs_track_deg": 3.88,
+   "v": 0.0,
+   "mode": "nominal",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 84,
+   "path_end_sd": [
+    37.51,
+    5.09
+   ]
+  },
+  {
+   "t": 10.8,
+   "s": 18.52,
+   "d": -2.7,
+   "heading_vs_track_deg": 3.88,
+   "v": 0.0,
+   "mode": "nominal",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 84,
+   "path_end_sd": [
+    37.51,
+    5.09
+   ]
+  },
+  {
+   "t": 10.9,
+   "s": 18.53,
+   "d": -2.7,
+   "heading_vs_track_deg": 3.9,
+   "v": 0.1,
+   "mode": "nominal",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 84,
+   "path_end_sd": [
+    37.51,
+    5.09
+   ]
+  },
+  {
+   "t": 11.0,
+   "s": 18.54,
+   "d": -2.699,
+   "heading_vs_track_deg": 3.94,
+   "v": 0.2,
+   "mode": "nominal",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 84,
+   "path_end_sd": [
+    37.51,
+    5.09
+   ]
+  },
+  {
+   "t": 11.1,
+   "s": 18.57,
+   "d": -2.697,
+   "heading_vs_track_deg": 4.01,
+   "v": 0.3,
+   "mode": "nominal",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 84,
+   "path_end_sd": [
+    37.51,
+    5.09
+   ]
+  },
+  {
+   "t": 11.2,
+   "s": 18.6,
+   "d": -2.695,
+   "heading_vs_track_deg": 4.12,
+   "v": 0.4,
+   "mode": "brake",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 84,
+   "path_end_sd": [
+    37.51,
+    5.09
+   ]
+  },
+  {
+   "t": 11.3,
+   "s": 18.65,
+   "d": -2.691,
+   "heading_vs_track_deg": 4.25,
+   "v": 0.5,
+   "mode": "brake",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 84,
+   "path_end_sd": [
+    37.51,
+    5.09
+   ]
+  },
+  {
+   "t": 11.4,
+   "s": 18.7,
+   "d": -2.687,
+   "heading_vs_track_deg": 4.41,
+   "v": 0.6,
+   "mode": "brake",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 83,
+   "path_end_sd": [
+    37.51,
+    5.09
+   ]
+  },
+  {
+   "t": 11.5,
+   "s": 18.76,
+   "d": -2.682,
+   "heading_vs_track_deg": 4.58,
+   "v": 0.59,
+   "mode": "brake",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 83,
+   "path_end_sd": [
+    37.51,
+    5.09
+   ]
+  },
+  {
+   "t": 11.6,
+   "s": 18.81,
+   "d": -2.679,
+   "heading_vs_track_deg": 4.71,
+   "v": 0.29,
+   "mode": "brake",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 83,
+   "path_end_sd": [
+    37.51,
+    5.09
+   ]
+  },
+  {
+   "t": 11.7,
+   "s": 18.82,
+   "d": -2.678,
+   "heading_vs_track_deg": 4.75,
+   "v": 0.0,
+   "mode": "brake",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 83,
+   "path_end_sd": [
+    37.51,
+    5.09
+   ]
+  }
+ ],
+ "non_keep_after_stop": [
+  {
+   "t": 24.0,
+   "s": 37.48,
+   "d": 5.065,
+   "heading_vs_track_deg": 32.52,
+   "v": 2.15,
+   "mode": "brake",
+   "trigger": "brake",
+   "brake": true,
+   "reason": "lattice found no curvature-feasible path in any route corridor",
+   "path_len": 0,
+   "path_end_sd": null
+  },
+  {
+   "t": 24.1,
+   "s": 37.66,
+   "d": 5.179,
+   "heading_vs_track_deg": 31.84,
+   "v": 2.14,
+   "mode": "brake",
+   "trigger": "brake",
+   "brake": true,
+   "reason": "lattice found no curvature-feasible path in any route corridor",
+   "path_len": 0,
+   "path_end_sd": null
+  },
+  {
+   "t": 24.2,
+   "s": 37.83,
+   "d": 5.282,
+   "heading_vs_track_deg": 30.71,
+   "v": 1.84,
+   "mode": "slow",
+   "trigger": "brake",
+   "brake": true,
+   "reason": "lattice found no curvature-feasible path in any route corridor",
+   "path_len": 0,
+   "path_end_sd": null
+  },
+  {
+   "t": 24.3,
+   "s": 37.97,
+   "d": 5.367,
+   "heading_vs_track_deg": 29.64,
+   "v": 1.54,
+   "mode": "slow",
+   "trigger": "brake",
+   "brake": true,
+   "reason": "lattice found no curvature-feasible path in any route corridor",
+   "path_len": 0,
+   "path_end_sd": null
+  }
+ ],
+ "last_after_stop": [
+  {
+   "t": 23.6,
+   "s": 36.82,
+   "d": 4.645,
+   "heading_vs_track_deg": 32.71,
+   "v": 1.75,
+   "mode": "nominal",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 4,
+   "path_end_sd": [
+    37.51,
+    5.09
+   ]
+  },
+  {
+   "t": 23.7,
+   "s": 36.97,
+   "d": 4.742,
+   "heading_vs_track_deg": 32.7,
+   "v": 1.85,
+   "mode": "nominal",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 4,
+   "path_end_sd": [
+    37.51,
+    5.09
+   ]
+  },
+  {
+   "t": 23.8,
+   "s": 37.13,
+   "d": 4.845,
+   "heading_vs_track_deg": 32.68,
+   "v": 1.95,
+   "mode": "brake",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 3,
+   "path_end_sd": [
+    37.51,
+    5.09
+   ]
+  },
+  {
+   "t": 23.9,
+   "s": 37.3,
+   "d": 4.952,
+   "heading_vs_track_deg": 32.67,
+   "v": 2.05,
+   "mode": "brake",
+   "trigger": "keep",
+   "brake": false,
+   "reason": "",
+   "path_len": 2,
+   "path_end_sd": [
+    37.51,
+    5.09
+   ]
+  },
+  {
+   "t": 24.0,
+   "s": 37.48,
+   "d": 5.065,
+   "heading_vs_track_deg": 32.52,
+   "v": 2.15,
+   "mode": "brake",
+   "trigger": "brake",
+   "brake": true,
+   "reason": "lattice found no curvature-feasible path in any route corridor",
+   "path_len": 0,
+   "path_end_sd": null
+  },
+  {
+   "t": 24.1,
+   "s": 37.66,
+   "d": 5.179,
+   "heading_vs_track_deg": 31.84,
+   "v": 2.14,
+   "mode": "brake",
+   "trigger": "brake",
+   "brake": true,
+   "reason": "lattice found no curvature-feasible path in any route corridor",
+   "path_len": 0,
+   "path_end_sd": null
+  },
+  {
+   "t": 24.2,
+   "s": 37.83,
+   "d": 5.282,
+   "heading_vs_track_deg": 30.71,
+   "v": 1.84,
+   "mode": "slow",
+   "trigger": "brake",
+   "brake": true,
+   "reason": "lattice found no curvature-feasible path in any route corridor",
+   "path_len": 0,
+   "path_end_sd": null
+  },
+  {
+   "t": 24.3,
+   "s": 37.97,
+   "d": 5.367,
+   "heading_vs_track_deg": 29.64,
+   "v": 1.54,
+   "mode": "slow",
+   "trigger": "brake",
+   "brake": true,
+   "reason": "lattice found no curvature-feasible path in any route corridor",
+   "path_len": 0,
+   "path_end_sd": null
+  }
+ ],
+ "end": {
+  "s": 38.04,
+  "d": 5.403,
+  "heading_vs_track_deg": 29.18,
+  "max_corner_d": 7.003,
+  "remaining_to_goal": 0.36
+ }
+}

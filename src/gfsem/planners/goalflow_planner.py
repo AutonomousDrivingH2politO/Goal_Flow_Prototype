@@ -64,10 +64,12 @@ class GoalFlowPlanner:
                  safety_margin: float = 0.12, goal_jitter: float = 0.0, refine_steps: int = 0,
                  circle_filter: bool = False, circle_gate: float = 0.6, filter_off: bool = False,
                  log_scans: bool = False, entry_scans: int = 1, lambda3: float = 0.0, edge_w: float = 0.0,
-                 mem_fix: bool = False, waypoints: str = "time"):
+                 mem_fix: bool = False, waypoints: str = "time", post_device: str | None = None,
+                 phantom_fix: bool = False, rollout_backend: str = "torch", no_shadow: bool = False):
         from ..models.common import pick_device
         from ..train import load
         self.dev = pick_device(device)
+        self.post_device = post_device                   # setting E: everything after flow sampling on this device
         self.model = load(Path(ckpt), self.dev).eval()
         self.M, self.goal_K, self.speed, self.seed = M, goal_K, speed, seed
         self.memory_range, self.memory_min_scans, self.memory_cell = memory_range, memory_min_scans, memory_cell
@@ -90,8 +92,20 @@ class GoalFlowPlanner:
         # remembered circle is dropped when this scan's free rays cover its footprint, only where the lowest beam
         # would hit an obstacle of its class (else the free channel passes over a near-field cone it cannot see)
         self.mem_fix = mem_fix
+        # Slot 1 phantom fix (DEVIATIONS "SLOT 1 SPEC", 2026-12-06), default off: near-field circles block only through
+        # their memory entry, once confirmed (matched in 2 consecutive scans) or while unconfirmed and not observable;
+        # visible unmatched circles fade (unconfirmed after 1 scan, confirmed after 2 consecutive)
+        self.phantom_fix = phantom_fix
         from ..models.rollout import RolloutConfig
         self.roll = RolloutConfig(mode=waypoints)        # "distance": arc-length waypoints (Juno-conditions track)
+        # simulator-v2 runs (DEVIATIONS 2026-12-06): C++ rollout backend and no shadow samples; defaults = goalflow_juno
+        assert rollout_backend in ("torch", "cpp"), rollout_backend
+        if rollout_backend != "torch":
+            assert waypoints == "distance", "the C++ rollout implements the distance mode only"
+            from ..ext import load_rollout_cpp
+            load_rollout_cpp()                           # prebuilt extension, fail fast (never compiled here)
+            self.roll = RolloutConfig(mode=waypoints, backend=rollout_backend)
+        self.no_shadow = no_shadow
         from ..sim.config import LidarConfig
         self.lidar = LidarConfig()                       # mount for the visibility guard (eval sets the run's mount)
         from ..sim.config import VehicleConfig
@@ -166,6 +180,8 @@ class GoalFlowPlanner:
         from ..planners.corridor import CorridorConfig, cluster_obstacles
         from ..sim.config import SceneConfig
         from ..sim.geometry import from_frame, to_frame
+        if getattr(self, "phantom_fix", False):
+            return self._circles_phantom(obs)
         if not hasattr(self, "_ccfg"):
             self._ccfg, self._scfg = CorridorConfig(), SceneConfig.from_yaml()
         pose = np.asarray(obs.pose_odom, float)
@@ -211,6 +227,101 @@ class GoalFlowPlanner:
                 cur = cur[seen | near]
             self.prev_C = Wc
         else:
+            self.prev_C = np.zeros((0, 2))
+        self.n_cur = len(cur)
+        return np.concatenate([cur, rem]) if len(rem) else cur
+
+    def _visible(self, obs, xy, r: float) -> bool:
+        """Slot 1 visibility (the memory-fix (a2) condition): a circle at ego-frame ``xy`` with radius ``r`` is visible if
+        its near surface lies beyond the blind zone and beyond the range below which the lowest beam passes over a pin
+        (pin height for every circle), and its angular span lies inside the field of view."""
+        import math
+        sx, sy = obs.sensor_xy
+        ang = obs.ray_angles
+        lo = -self.lidar.elev_range[0]                   # lowest beam below the horizontal (rad)
+        dx, dy = float(xy[0]) - sx, float(xy[1]) - sy
+        dist = math.hypot(dx, dy)
+        reach = (self.lidar.mount_height - self._scfg.bollard_height) / math.tan(lo) if lo > 0 else 0.0
+        if dist - r <= obs.blind_zone or dist - r < reach:
+            return False
+        half = math.asin(min(1.0, r / dist))
+        b = math.atan2(dy, dx)
+        if not (np.abs(ang - b) <= half).any() or b - half < ang[0] or b + half > ang[-1]:
+            return False
+        return True
+
+    def _circles_phantom(self, obs) -> np.ndarray:
+        """Slot 1 phantom fix (DEVIATIONS "SLOT 1 SPEC", 2026-12-06). Memory entry: [x, y, r, n, confirmed, last_k,
+        misses] (believed odom frame). Near-field current-scan circles block only through memory; far-field current-scan
+        circles as in _circles."""
+        from ..planners.corridor import CorridorConfig, cluster_obstacles
+        from ..sim.config import SceneConfig
+        from ..sim.geometry import from_frame, to_frame
+        if not hasattr(self, "_ccfg"):
+            self._ccfg, self._scfg = CorridorConfig(), SceneConfig.from_yaml()
+        pose = np.asarray(obs.pose_odom, float)
+        C, R, _ = cluster_obstacles(obs, self._ccfg, self._scfg)
+        C = np.asarray(C, float).reshape(-1, 2)
+        R = np.asarray(R, float).reshape(-1)
+        sx, sy = obs.sensor_xy
+        k = self.k
+        gate = self.circle_gate
+        prev = self.prev_C
+        near = (np.hypot(C[:, 0] - sx, C[:, 1] - sy) <= (self.memory_obs_range or 1e9)) if len(C) else np.zeros(0, bool)
+        W = from_frame(C, pose) if len(C) else np.zeros((0, 2))
+        for (x, y), r, nr in zip(W, R, near):
+            if not nr:
+                continue
+            best, bd = None, gate
+            for m in self.circ:
+                d = np.hypot(m[0] - x, m[1] - y)
+                if d < bd:
+                    best, bd = m, d
+            if best is None:                             # new: confirmed at once if the previous scan saw it (any range)
+                conf = bool(len(prev)) and float(np.hypot(prev[:, 0] - x, prev[:, 1] - y).min()) <= gate
+                self.circ.append([x, y, float(r), 1, int(conf), k, 0])
+            else:
+                n = best[3]
+                best[0] = (best[0] * n + x) / (n + 1)
+                best[1] = (best[1] * n + y) / (n + 1)
+                best[2] = max(best[2], float(r))
+                best[3] = n + 1
+                if not best[4] and best[5] == k - 1:     # matched in 2 consecutive scans
+                    best[4] = 1
+                best[5], best[6] = k, 0
+        keep_c = []
+        for m in self.circ:                              # fade: visible scans without a match
+            if m[5] != k:
+                loc = to_frame(np.array([[m[0], m[1]]]), pose)[0]
+                if self._visible(obs, loc, m[2]):
+                    m[6] += 1
+                    if (not m[4] and m[6] >= 1) or (m[4] and m[6] >= 2):
+                        continue
+            keep_c.append(m)
+        self.circ = keep_c
+        rem = np.zeros((0, 3))
+        if self.circ:
+            A = np.array(self.circ, float)
+            loc = to_frame(A[:, :2], pose)
+            keep = loc[:, 0] >= self.rear_x
+            self.circ = [c for c, k_ in zip(self.circ, keep) if k_]
+            A, loc = A[keep], loc[keep]
+            use = np.hypot(loc[:, 0], loc[:, 1]) <= self.memory_range
+            block = np.array([bool(a[4]) or not self._visible(obs, l_, a[2]) for a, l_ in zip(A, loc)], bool) \
+                if len(A) else np.zeros(0, bool)
+            sel = use & block
+            rem = np.c_[loc[sel], A[sel, 2]]
+        if len(C):
+            direct = ~(near & (np.hypot(C[:, 0], C[:, 1]) <= self.memory_range))   # near-field: through memory only
+            cur = np.c_[C, R][direct]
+            Wc = W
+            if self.entry_scans >= 2:
+                seen = (np.hypot(Wc[:, None, 0] - prev[None, :, 0], Wc[:, None, 1] - prev[None, :, 1])
+                        .min(1) <= gate) if len(prev) else np.zeros(len(C), bool)
+                cur = cur[(seen | near)[direct]]
+            self.prev_C = Wc
+        else:
+            cur = np.zeros((0, 3))
             self.prev_C = np.zeros((0, 2))
         self.n_cur = len(cur)
         return np.concatenate([cur, rem]) if len(rem) else cur
@@ -274,7 +385,9 @@ class GoalFlowPlanner:
             if self.refine_steps > 0:
                 kw.update(refine_steps=self.refine_steps)
             r = self.model.plan(bev, ego, M=self.M, n_steps=1, goal_K=self.goal_K, roll=self.roll, safety=not self.filter_off,
-                                safety_points=[self.filter_points], safety_margin=self.safety_margin, **kw)
+                                safety_points=[self.filter_points], safety_margin=self.safety_margin,
+                                post_device=self.post_device, **kw,
+                                **({"shadow_samples": False} if getattr(self, "no_shadow", False) else {}))
             if self.filter_off:
                 from ..models.goalflow import observed_collision_exact
                 r["safe"] = ~observed_collision_exact(r["samples"], [self.filter_points], margin=self.safety_margin)

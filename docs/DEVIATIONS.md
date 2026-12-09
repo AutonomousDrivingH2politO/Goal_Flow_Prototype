@@ -227,6 +227,20 @@ Docs note: the flow-matching notes are in `docs/` as
   cases (oracle paths 3–6 mm from the edge). Not done, so the current oracle and the L1 shards
   stay valid (decision 2026-11-24).
 
+### Open item: Orin latency plan for the rollout (Can, 2026-12-05; no work now)
+
+On the Mac the distance-waypoint rollout dominates planning time (DEVIATIONS "Mac thread setting and network device").
+For the Orin, in this order:
+1. Measure the current rollout on the Orin CPU, parallelised over the 128 candidates.
+2. If too slow: batched CUDA with CUDA Graphs and no syncs inside the step loop; the critics move to the GPU only
+   together with the rollout.
+3. A fused kernel only if (2) misses about 50 ms.
+4. Separate, results-changing option: a curvature-profile rollout (curvature clamped to kappa_max, integrated with running
+   sums), compared against the pure-pursuit rollout before any use.
+
+Always: the chosen path gets a final 0.12 m check on CPU in float64, and any GPU version is validated against the CPU
+reference with the same-scan mode (`scripts/profile_latency.py --capture / --replay`).
+
 ### Queued for Phase L3
 
 1. Fix the observed-lattice L0 goal stall (A6), then rerun observed-lattice only (L0–L4, which also
@@ -1214,6 +1228,1160 @@ replayed as frozen (reproduces the logged rows exactly) and with the near-field 
 filter and the emergency check see only this scan's circles): 800060 and 800061 succeed with memory off (22.6 / 24.9 s,
 min true clearance 0.31 / 0.25 m, 0 emergency brakes vs 4 / 1 with memory), 800043 stalls identically with memory on
 or off (33 emergency brakes; memory not involved). `reports/lidar_demo/sem_course/replay_memoff/`. Diagnostic only.
+**Seed-0 Juno training, as run (Kaggle, GPU T4 x2, commit 75f6019; recorded 2026-12-04).** Three notebook versions ran
+in parallel on 2026-12-03 (queued commits; ~13 GPU-h of quota). All three crashed only at the very end, in
+`plot_samples`: matplotlib rejected Kaggle's `MPLBACKEND` (`module://matplotlib_inline.backend_inline`); summary.json
+and all checkpoints had been written before. Log: 2 visible T4s, both used (peak memory after 20 steps 1.35 / 1.35 GB in
+A, 1.94 / 1.35 GB in B).
+
+| | registered: 377392911 | dup1 (first committed) | dup2 |
+|---|---|---|---|
+| start / end (UTC) | ~00:30 / 04:06 | ~01:20 / 05:17 | ~01:22 / 04:55 |
+| A fit speed -> A steps | 3.64 s/step -> 1976 | 3.03 -> 2373 | 15.69 -> 458 |
+| B steps | 19945 fitted, early stop 18554 | 21075, full | 18998 fitted, early stop 13034 |
+| best ADE_driven @ step | 1.168 @ 6251 | 1.195 @ 12653 | 1.177 @ 1444 |
+| kappa_ok_raw best -> last | 0.445 -> 0.747 | 0.661 -> 0.754 | (not in Can's copy) |
+
+**Registered seed-0 run: version 377392911**, fixed before the three were compared; `runs/l2_juno_seed0/` (downloaded
+2026-12-04; complete: goalflow_A_best / A / B_best / B, state_A / state_B, vocab.npy, norm.npy, summary.json, log.csv,
+train.log, kernel log; A 1976 steps, B early stop at 18554, best ADE_driven 1.168 at 6251 reproduce from its
+train.log). Both B checkpoints load in the closed-loop planner (distance waypoints) and plan a 12.0 m path on a dev
+scan. dup1 and dup2 are kept only as a same-seed reproducibility check: no closed-loop evaluation, no swapping.
+**Observations (as run).** Stage A's step total is fitted from steps 10-60, which run slowly on cold dataset reads
+(steady speed ~0.6 s/step), so A trained 458-2373 steps instead of ~2 h depending on the machine. Within a run,
+validation ADE_driven moves between 1.17 and 1.24 with no trend while kappa_ok_raw rises steadily (0.39 -> 0.75), so
+best-by-ADE selection barely separates well-trained from barely-trained models (dup2's best is at step 1444).
+**Pre-registration for seeds 1 and 2 and the GoalFlow evaluation (Can, 2026-12-04, before any closed-loop evaluation):**
+- Every seed is evaluated with goalflow_B_best.pt (primary) and goalflow_B.pt (last checkpoint, secondary); both are
+  reported, no swapping.
+- Seeds 1 and 2: same data, initialisation (runs/l2_full_seed0), waypoints, lr, wd, batch and early-stop rule as seed 0;
+  only `--seed` differs. Fixed step counts replace time fitting, matching the registered run: stage A 1976 steps,
+  stage B up to 19945 steps with the same early-stop rule (evaluation every 30 min, patience 4). Notebook
+  `kaggle/train_juno.ipynb`: `SEED` is the only per-run change (output `l2_juno_seed{SEED}`); `MPLBACKEND=Agg` in the
+  training process (fixes the end-of-run crash; checked locally: a run with fixed 3 + 3 steps writes the sample plots).
+  One notebook version per seed: seed 1, then seed 2 after seed 1 is done.
+- Results: the three seeds individually, plus mean and range. No best-seed selection.
+**GoalFlow dev evaluation on Kaggle CPU (Can, 2026-12-04; change of plan: CPU-only notebooks, no GPU quota).** Order as
+agreed: goalflow_B_best for all seeds first, then goalflow_B. Notebook `kaggle/eval_juno.ipynb` (same pinned Python 3.10
+environment as training, torch 2.14.1 CPU wheel; eval code cloned at 2490761 (first version b7e25b1); checkpoints from the private dataset
+`gfsem-juno-eval-weights`, `scripts/prepare_kaggle_eval_weights.py`, never public). Planner `goalflow_juno` =
+goalflow_final's settings (circles filter 0.12 m + track-edge critic, no memory fix) + distance waypoints + the given
+checkpoint (label per row); conditions as the baselines (dev 800000-800499 x L0-L4, both presets, roof, juno_bangbang,
+light braking, EMX beams). Each episode is appended to `rows.jsonl` as it finishes; a rerun into the same folder skips
+finished episodes (checked locally: a run killed after 3 of 6 episodes and resumed gives the same rows as an
+uninterrupted run; the 6 rows equal the Mac baseline rows).
+- **No change since the baseline commit (658bf61) affects simulation or dynamics.** `git diff 658bf61..b7e25b1 -- src`:
+  `closed_loop.py` (the `correct_brake` property: a reported column), `sim/sem.py` (final_cause, final_detail and the
+  stall diagnostics, computed after the episode ends from state already there). `eval_corridor.py`: summary columns,
+  the GoalFlow-only stall-diagnostic condition, `goalflow_juno` / `--gf-ckpt`, rows.jsonl, chunksize 1 (scheduling
+  only: corridor planners are built per episode, GoalFlow reseeds every plan from (seed, scan index) and is reset per
+  episode). Checked: 20 + 6 episodes rerun with the new code reproduce the baseline rows in every column except plan_ms
+  and the fixed `correct_brake`.
+- **Planning latency is not modelled in the dynamics.** The plan computed at a scan is applied in the same simulation
+  step; planning wall time is only measured (`plan_ms`). Latency enters only as the 0.1 s `scan_latency` in the
+  stopping distances (emergency check, stop-line trigger); the 0.3 s brake delay and the valve dynamics are modelled.
+  The lattice search's wall-clock budget is off (`budget_s` 0) in every config, so results do not depend on CPU speed.
+- **Environment and threads (Can, 2026-12-04):** `eval_juno.ipynb` builds exactly `train_juno.ipynb`'s uv venv (Python
+  3.10, numpy 1.26.4, scipy 1.15.3, OpenCV 4.11.0.86 headless, PyYAML 6.0.4, matplotlib 3.10.9, torch 2.14.1 from PyPI)
+  and sets OMP_NUM_THREADS = OPENBLAS_NUM_THREADS = MKL_NUM_THREADS = 1 and OPENBLAS_CORETYPE = Haswell for every process;
+  `eval_corridor.py` calls torch.set_num_threads(1) in every worker; parallelism only through worker processes. Every
+  output folder gets `run_env.jsonl` (one line per (re)start: lscpu, Python / numpy / scipy / OpenCV / torch versions,
+  the thread variables in the main process and in a worker, torch threads in a worker); identity_result.json and
+  throughput_result.json include it.
+- **Identity rule, extended (Can, 2026-12-04; supersedes the next item where they differ):** (1) Kaggle vs Kaggle: the
+  20-episode (a) check is run in two separate Kaggle sessions (MODE='test' pushed twice) and must match exactly (every
+  column except plan_ms); any mismatch -> stop and report, no shards. (2) Kaggle vs Mac: as written below (exact ->
+  reuse the Mac rows; otherwise (a) is rerun on Kaggle with the same shard plan). `scripts/compare_identity.py` applies
+  both (checked locally on two Mac runs of the same 20 episodes, 2026-11-29 and 2026-12-04: equal in all 47 columns,
+  and equal to the baseline rows).
+- **Identity rule (pre-registered before the check):** (a) on w12 L4, the 20 dev seeds of the final-cause check
+  (800000-800012 + (a)'s 7 feasible failures), on Kaggle vs the stored Mac rows (`sem_course_w12_a/results.csv`), every
+  column except plan_ms and correct_brake (derived from feasible + outcome, both compared). All equal -> the Mac
+  baseline rows are reused for the comparison. Any mismatch -> (a) is rerun on Kaggle for both presets (same shard
+  plan) and GoalFlow is compared against those rows.
+- **Throughput test:** 30 min, goalflow_juno seed 0 B_best, w12 L4 (the slowest level), 4 workers. The shard plan
+  (preset x level x seed range, sized to finish within an 11 h session) is fixed from it and recorded here before any
+  shard runs.
+
+**Kaggle CPU results (2026-12-04; two `MODE='test'` sessions, versions 1 and 2).** Outputs are local only (`runs/kaggle_eval_test1`,
+`runs/kaggle_eval_test2`, gitignored).
+1. **Kaggle vs Kaggle: EXACT.** `scripts/compare_identity.py`: both sessions complete (20/20 episodes); equal in all 47
+   columns except plan_ms. Both ran on the same CPU (Intel Xeon @ 2.20 GHz, family 6, model 79, 4 vCPU) with
+   the pinned venv and one thread per process (run_env.jsonl).
+2. **Kaggle vs Mac: MISMATCH.** 286 differing values in 41 columns, identical lists for both sessions. They start
+   as last-digit differences (800000 peak_lat_acc 0.12521343121745404 vs 0.125213431217454) and diverge in closed
+   loop (800001: 215 vs 209 replans, min clearance 1.104 vs 1.317 m). Cause: floating-point results differ between
+   ARM (Mac, Apple M1 Pro) and x86 (Kaggle), despite the identical pinned environment and single-thread settings.
+   Under the rule above this means rerunning (a) on Kaggle; that is superseded by the move to the Mac below.
+3. **Throughput:** 24 GoalFlow episodes/h with 4 workers (session 2: 12 episodes in 30 min; planning about 1.9 s per
+   plan, single-threaded), about 22x slower than the Mac. About 30,000 GoalFlow episodes (3 seeds x 2 checkpoints x 2 presets x
+   2,500) are not feasible on Kaggle CPU.
+4. **Output size:** both notebooks built the venv and cloned the repo inside `/kaggle/working`, so every version's output
+   held the whole repo and the venv (paged CLI download; this CLI version cannot fetch later pages). Fixed: both notebooks build
+   them under `/tmp/gfsem`; `/kaggle/working` keeps only result folders, logs, checkpoints and run_env. Training resume is
+   unaffected (it copies `l2_juno_seed{SEED}/*` from the previous output, and `gfsem.train --resume` reads only `--out`).
+5. Session 1's throughput test crashed because the weights dataset was not yet ready when the kernel started (not a code issue).
+6. Glimpse only, not a result: of the 12 throughput episodes (seed 0 B_best, w12 L4), 10 succeeded and 2 stalled. 800000 has
+   no route (correct stop); 800005 stalled with a clear path (best true clearance 0.353 m), blocked by a perceived
+   circle about 1 m from any real pin.
+
+**GoalFlow dev evaluation on the Mac (Can, 2026-12-04; PRE-REGISTERED before any run; supersedes the Kaggle CPU plan).**
+- Same protocol as agreed: `goalflow_juno` (frozen goalflow_final settings + distance waypoints + the given checkpoint),
+  dev seeds 800000-800499 x L0-L4, roof mount, juno_bangbang, light braking (slow_mode brake), EMX beams, final_cause
+  and stall fields logged. Environment: the Mac's `.venv` (the baselines'), 6 workers, OMP / OPENBLAS / MKL threads 1,
+  torch one thread per worker.
+- Opponent: the existing Mac (a) baseline rows (same machine, so no identity issue and no (a) rerun). McNemar per level
+  and preset; (c) and (a)+filter reported alongside.
+- Planning latency is not modelled in the closed loop; this is stated next to every results table.
+- Kaggle stays for training only (GPU). `kaggle/eval_juno.ipynb` is kept for a possible GPU or HPC route, not used now.
+- Independent runs, 2,500 episodes each, about 5-6 h on the Mac:
+
+  | | B_best (primary) | B (secondary) |
+  |---|---|---|
+  | seed 0, w12 | R1 | R7 |
+  | seed 0, w14 | R2 | R8 |
+  | seed 1, w12 | R3 | R9 |
+  | seed 1, w14 | R4 | R10 |
+  | seed 2, w12 | R5 | R11 |
+  | seed 2, w14 | R6 | R12 |
+
+  Order R1-R6 before R7-R12. Seeds 1 and 2 run only once their weights are in `runs/l2_juno_seed1` / `seed2` and pass
+  the same completeness and load check as seed 0 (`scripts/check_juno_weights.py`: all files present; stage A 1976
+  steps, stage B at or before 19945; final validation present; B_best and B load, vocabulary equals vocab.npy, one
+  closed-loop dev episode each; writes `WEIGHTS_CHECK.json` with both checkpoints' SHA-256). Seed 0 passed on
+  2026-12-04; its train.log traceback is the known sample-plot crash after the final validation, and is the only
+  traceback tolerated.
+- Each run: `scripts/goalflow_eval.sh start R<k>`, detached in its own session and process group under `caffeinate -i`
+  (survives Claude Code closing and network loss). One folder per run,
+  `reports/lidar_demo/sem_course/goalflow_eval/R<k>_seed<s>_<ckpt>_<preset>/`, with rows.jsonl appended per finished
+  episode, run.log, run_env.jsonl and start/stop/end times (times.txt). Resumable from rows.jsonl without duplicates.
+  One run at a time: start refuses while any eval_corridor process exists; no run starts the next; each run needs Can's
+  go. Commands: `goalflow_eval/RUNBOOK.md`.
+- Kill / resume check through `scripts/goalflow_eval.sh` (2026-12-05; `scripts/test_goalflow_eval_resume.sh`, output
+  `goalflow_eval/_resume_test/`): R1's settings on 12 episodes (w12 L4, 800001-800012), run uninterrupted, then run
+  again, stopped after 5 episodes (`stop`: no processes left) and resumed (`start`). The results are identical: 12 rows each, no
+  duplicates, all 54 columns except the planning wall time (plan_ms, plan_times) equal. The first comparison reported 33
+  differences: NaN == NaN in the stall fields of non-stalled episodes, fixed in the comparison.
+- Runtime (measured in the same test, not an assumption): about 480 ms per GoalFlow plan with 6 workers (earlier Mac
+  GoalFlow runs: about 260 ms with 5 workers) and about 220 replans per episode, so about 125 s of planning per episode,
+  **about 12-15 h per 2,500-episode run**, not 5-6 h. The table and order are unchanged; only the time per run differs. (Superseded by the
+  speed check below: about 5-6 h per run with setting E.)
+
+**Mac thread setting and network device (Can, 2026-12-05; fixed before R1 and kept for all runs).** Speed check: 24 dev
+episodes, seed 0 B_best, w12 L4, 800000-800023, one setting at a time (`scripts/speed_check_threads.sh`, output
+`goalflow_eval/_speed_check/`, `speed_check.json`). AC power, Low Power Mode off.
+
+| | network | torch threads / worker | workers | ms per plan (mean / median) | episodes/h | outcomes | vs A |
+|---|---|---|---|---|---|---|---|
+| A | MPS | 1 | 6 | 539 / 470 | 119 | 21 success, 3 stalled | - |
+| B (as run) | MPS | 1 (see note) | 5 | 481 / 416 | 115 | same | identical |
+| B2 | MPS | default (6) | 5 | 487 / 424 | 116 | same | identical |
+| C | MPS | 2 | 4 | 434 / 372 | 111 | same | identical |
+| D | CPU | 1 | 6 | 261 / 235 | 263 | same | 173 values differ in all 24 episodes, no outcome change |
+| E | MPS network, CPU after sampling | 1 | 6 | 158 / 155 | **411** | 20 success, 4 stalled | 175 values differ in all 24 episodes; 800009 success -> stalled (also vs D) |
+
+Note on B: `eval_corridor.py` sets OMP_NUM_THREADS = 1 before torch loads, so "unset" still gave 1 thread; fixed
+(`TORCH_THREADS=default` now leaves every thread setting alone) and rerun as B2. On MPS, threads and worker count do not
+change results (all columns identical) and barely change throughput.
+- **Why plans take ~470 ms, not ~260 ms as in earlier Mac GoalFlow runs** (same-scan profile: `scripts/profile_latency.py
+  --capture / --replay`; 216 recorded plan() inputs of 800001 w12 L4, one process, `goalflow_eval/_profile/`). Both the
+  earlier runs and the current runs use MPS for the network (`device="auto"`; the earlier profile logged `mps`). Per plan:
+
+  | config | device | total | rollout | flow sampling | scorer | perceive | safety filter | edge critic | raster |
+  |---|---|---|---|---|---|---|---|---|---|
+  | goalflow_final (time waypoints) | MPS | 156 ms | 83 | 34 | 4.5 | 6.3 | 10.3 | 7.3 | 4.8 |
+  | goalflow_juno (distance waypoints) | MPS | 346 ms | **272** | 34 | 4.5 | 6.3 | 10.0 | 7.8 | 4.7 |
+  | goalflow_final | CPU | 152 ms | 18 | 81 | 21 | 9.5 | 5.6 | 8.8 | 4.6 |
+  | goalflow_juno | CPU | 167 ms | 33 | 81 | 21 | 9.6 | 5.6 | 9.8 | 4.7 |
+  | goalflow_juno, E | MPS network, CPU after sampling | 112 ms | 33 | 35 | 7.6 | 9.1 | 5.5 | 9.7 | 4.6 |
+
+  Cause: the distance-waypoint rollout (`rollout_distance`) is about 3.3x slower than the time rollout on MPS (272 vs
+  83 ms); on CPU it costs 33 ms. With 6 workers sharing the GPU, ~350 ms becomes ~470-540 ms.
+- **Setting E (Can, 2026-12-05):** encoder, scorer and flow sampling on MPS; the candidates (and the 16 shadow samples, drawn
+  right after the main samples, so the random-number order is unchanged) are moved to CPU in one transfer right after
+  sampling; rollout, scoring, track-edge critic, safety filter and the shadow rollout run on CPU (`GoalFlow.plan(...,
+  post_device="cpu")`, runner `GF_DEVICE=split`). Checked on 40 recorded scans: raw samples identical to A, rolled-out
+  paths within 2.9e-6 m of A's (CPU vs MPS float arithmetic), same brake decisions.
+- **FIXED for all 12 runs, before any GoalFlow result of this round (Can, 2026-12-05): E**, the faster of D and E
+  (411 vs 263 episodes/h). Runner defaults: `GF_DEVICE=split`, `TORCH_THREADS=1`, `WORKERS=6`, logged per start in
+  times.txt and run_env.jsonl. Expected time per 2,500-episode run: **about 5-6 h** (planning-only bound 4.9 h,
+  measured L4 rate 6.1 h). Like D, E is not results-identical to A (float differences grow in closed loop; one of 24
+  outcomes changed); nothing of this round was produced with A, so every R1-R12 row uses E.
+- *Superseded:* the earlier choice of A (network on MPS, as every earlier Mac GoalFlow run; torch 1 thread per worker; 6 workers). These are the
+  runner's defaults (`TORCH_THREADS=1`, `GF_DEVICE=auto`, `WORKERS=6`), logged per start in times.txt and run_env.jsonl.
+  Expected time per 2,500-episode run: about **16-21 h** (planning-only bound 15.9 h; measured L4 rate 21 h).
+- *Not adopted (slower than E):* network on CPU (D). About 2.2x faster (about 8-10 h per run), but not a
+  device-only change for the results: every episode's trajectory numbers differ (clearance, lateral acceleration,
+  stop position, replans), no outcome changed in 24 episodes, and over 2,500 some outcomes would. It would be a protocol
+  change; if adopted, it must be fixed before R1 and used for all 12 runs.
+
+**PRE-REGISTERED (Can, 2026-12-05, before R7 exists): "the last checkpoint fixes the stalls"** if R7's feasible-scene
+stalls summed over L0-L4 (w12) are <= 70% of R1's (<= 91 of 130), with R7's collisions and track exits (summed over
+L0-L4, feasible scenes) not higher than R1's (R1: 0 collisions, 19 exits). If it holds, the follow-up is a change of
+checkpoint selection, not the curvature penalty.
+
+**Curvature penalty in stage B: DRAFT pre-registration (Can, 2026-12-05; NOT registered, NOT run; lower priority:
+the R1 diagnostic shows only L0's 9 stalls are model-side).** Becomes binding only when Can confirms it; the decision to
+train comes after R1's stall diagnostic and R7 (gate above).
+- *Change:* stage-B loss = l_flow + lambda * mean(relu(|kappa| - kappa_max)^2), kappa from the one-step predicted path
+  x1_hat = x_t + (1 - t) v_theta(x_t, t) (de-normalised, metric ego frame): discrete curvature at the 15 interior points of
+  the 16 distance-spaced waypoints with the ego origin prepended (`discrete_curvature`); kappa_max = tan(10 deg) / 1.60 m
+  = 0.1102 1/m (Juno's steering limit), used x 1.01 (= 0.1113 1/m; Can, 2026-12-05) so the teacher paths get exactly
+  zero penalty (checked: all 1,443,577 target paths of the 300 training shards, max |kappa| 0.1108). Code: `train.py --curv-lambda` (default 0 = off; with 0 the old code path runs
+  unchanged, same random draws, so seeds 0-2 are unaffected; the training notebooks pin commit 75f6019, which predates
+  the flag), `GoalFlow.flow_loss_curv`, `rollout.curvature_penalty`; tests `tests/test_curvature_penalty.py` (zero on
+  feasible arcs, positive and growing on over-curved ones, differentiable, flag off = bit-identical loss, flag on =
+  same flow term + lambda * penalty).
+- *Teacher paths:* at kappa_max itself, 1.9% of paths exceed it at some waypoint by at most 0.6% (discretisation); hence
+  the x 1.01 threshold (`train.CURV_KAPPA_TOL`, tested).
+- *lambda, fixed before training:* lambda = 0.1 x mean(l_flow) / mean(l_curv), both measured without updates over 50 fixed
+  stage-B training batches (batch 64, data order of training seed 0) at stage B's starting point (the registered
+  seed-0 run's goalflow_A.pt: encoder after stage A, generator from the init), rounded to 2 significant digits and
+  recorded here before training. If mean(l_curv) < 1e-6 (the generator's predictions are already within kappa_max),
+  stop and report: the penalty would be inactive.
+- *Training:* same data, init, steps (A 1976, B up to 19945), batch, lr, wd, waypoints and early-stop rule as seeds 0-2;
+  one training seed. Proposed: seed 0 (paired with seed 0's run: same init, data order and noise until the weights
+  diverge); Can decides. Notebook: a separate copy (`train_juno_curv.ipynb`) at the commit that has the flag, with
+  `--curv-lambda <value>`.
+- *Evaluation:* dev 800000-800499 x L0-L4, w12, B_best and B (as R1 / R7), setting E. Compared against the 3-seed spread
+  (each seed, mean, range) per level: success, stalled (false alarm vs truly blocked, as the R1 diagnostic), exits,
+  collisions; an effect is claimed only outside the 3-seed range; paired McNemar vs seed 0 alongside.
+- *Gate (before any training):* after R1's diagnostic and R7, by the pre-registered criterion above.
+
+**Training data contains restarts from standstill (read-only check, 2026-12-05; 13 of R1's 19 exits came after moving
+off from the stop line).** All 300 training shards (1,254,628 frames, 14,951 episodes, frames every 0.2 s): 107,800
+frames with speed < 0.5 m/s and accelerating to the next frame of the same episode; 44,846 at the episode start
+(t < 1 s) and 62,954 mid-episode (t >= 1 s) in 14,231 episodes; 106,260 stationary mid-episode frames. Mid-episode
+restarts are therefore well represented (most likely the stop-line hold; not matched against the stop-line position).
+Missing restart data is not the explanation for the post-stop exits.
+
+**Follow-up experiments: DRAFTS (Can, 2026-12-05; nothing runs; evaluated after R1-R12 on dev seeds; each to be
+pre-registered like the rest before it runs).**
+1. *Hard track-edge check in the safety filter:* reject any candidate whose rolled-out footprint crosses an observed
+   edge (observed road-edge points, as the edge critic); if none survive, the brake fallback as now. Motivation: in the
+   3 replayed R1 exits the chosen path's footprint ran 4-11 cm past the right edge (the edge critic is a soft penalty,
+   the filter checks circles only).
+2. *2-scan persistence in GoalFlow's near-field memory:* a new circle must be seen in >= 2 consecutive scans before it
+   can block, plus memory decay (a remembered circle not re-observed while visible fades out); compared with the
+   current memory. (The existing `entry_scans` option exempts near-field circles; this applies to them.) Motivation:
+   69% of R1's stalls were false alarms (held path clear of the true pins).
+3. *XGBoost phantom classifier for GoalFlow's (and (a)'s) obstacle circles:* one row per perceived cluster per scan
+   with tabular features (hit count, consecutive-scan persistence, range, cluster spread / size, distance to the nearest
+   observed edge, age in near-field memory, displacement since the last scan); label: matches a true pin within 0.3 m
+   (sim ground truth). Trained on circles logged from training seeds only, class-weighted for recall; threshold set for
+   >= 99.5% pin recall on validation seeds. Output used as tiers: hard (blocks) / soft (adds path cost and triggers
+   4 km/h). Never-erase rule in plain code: any cluster with >= N hits inside stopping distance + margin stays hard,
+   whatever the classifier says. Compared on dev against (2): false-alarm stalls, missed pins, collisions.
+   *First step only (no training):* none of the features is logged today; all are computable from what the planner
+   already holds, with a logging hook that does not change any decision: hit count and spread (the cluster's point mask
+   inside `cluster_obstacles`, not returned today: one addition), radius (returned), range (sensor position, available),
+   persistence and displacement (previous scan's centres are kept for `entry_scans`; a per-cluster track counter is
+   needed for runs longer than one scan), distance to the nearest observed edge (observed edge points, as the edge
+   critic), memory age (circle memory keeps a sighting count; a birth scan index is needed), label (true pins and true
+   pose, available in the simulator). Logging pass, closed loop on training seeds 600000-614999 (deployment
+   distribution, 0.1 s scans), 6 workers on this Mac: GoalFlow (setting E, ~530 episodes/h): 1,000 scenes x L0-L4 =
+   5,000 episodes ~9.5 h (all 15,000 scenes ~140 h); (a) (~3,900 episodes/h): the same 5,000 episodes ~1.3 h. An
+   open-loop pass over the stored frames would take minutes but has 0.2 s frame spacing and the teacher's path, so
+   persistence and memory age would not match deployment; not proposed.
+
+**PRE-REGISTERED (Can, 2026-12-05 17:50): choice of the track-exit fix, the `_refine` gate and the post-R12 order.**
+*Known when this was written:* replays of all 19 R1 exits with the old logging (`R1_seed0_B_best_w12/diagnostic/exits.csv`):
+every chosen path crossed the TRUE right edge (so class (iii) is effectively empty for R1); 13 exits followed the
+stop-line stop; grazes: the car crossed by 0-24 mm, the last chosen path's largest excursion past the true edge was
+0.03-0.32 m (800417: 0.9-3.8 m, 93-96 brake plans). *Not seen:* the observed-edge split ((i) vs (ii) vs (iv)).
+- *Scope and sample size:* the exit-fix choice uses ALL exits of R1-R12, replayed and classified into (i)-(iv); R1's 19
+  exits are a preview only. Minimum evidence: >= 30 classified exits; below 30 the rule still selects the fix, marked
+  "low confidence". Unclassifiable exits (unclear decision scan, or shadow / brake state) are counted and reported but
+  left out of the shares.
+- *Classification* at the decision scan (the last `plan` before the exit), for the chosen candidate; s = the
+  `_densify_edges` point spacing = 0.1 m (default, as called by the planner), so s/2 = 0.05 m; d_true = signed minimum
+  distance of its rolled-out footprint to the TRUE edge (negative = crosses; logging only); d_obs = unclamped minimum
+  distance of the planned footprint to the observed (densified) edge points:
+  (i) d_true < 0, and either no observed edge points within 2 m of the exiting corner, or the crossing lies in an
+  undensified gap (> 2 m between consecutive observed points on that side);
+  (ii) d_true < 0, observed edge points within 2 m, no undensified gap at the crossing, d_obs <= s/2;
+  (iii) d_true >= 0;
+  (iv) d_true < 0, observed edge points within 2 m, no undensified gap at the crossing, d_obs > s/2.
+- *Decision (first match wins):*
+  1. (ii) >= 50% -> hard edge check, without `_refine`.
+  2. (i) >= 50% -> edge memory (observed edges kept across scans, as in corridor config (b)).
+  3. (iii) >= 50% -> lateral margin (larger edge margin in the hard check), or inspect the controller if the
+     plan-to-car gap > 0.1 m.
+  4. (iv) >= 50% -> no planner fix; inspect edge extraction (bias, binning, EMX noise).
+  5. No class >= 50% but (i)+(iv) >= 50% -> edge memory if (i) > (iv), else edge-extraction inspection.
+  6. Otherwise -> the largest class; ties go to the cheaper fix: hard check < margin < edge memory < edge-extraction
+     inspection.
+- *`_refine` gate:* only if the selected exit fix is the hard edge check (otherwise `_refine` is not considered this
+  round); never built first. Triggered only if, comparing Slot 3 (phantom fix + hard check) with Slot 1 (phantom fix
+  alone) on dev seeds, feasible-scene success does not improve (McNemar per level, same seeds) AND the added stalls are
+  >= half the exits removed. `_refine` is accepted only if it recovers >= half of those added stalls AND adds <= 40 ms
+  p95 per refined scan on the Mac.
+- *Post-R12 order:* Slot 1 = phantom fix (2-scan persistence + decay) alone on goalflow_juno; Slot 2 = the exit fix
+  selected above, alone on goalflow_juno; Slot 3 = both combined. Exception: if R7 passes its stall gate (stalls <= 91),
+  the stall diagnostic is re-run on R7 before Slot 1 is built.
+
+**Validation rollout bug in stage-B `evaluate()`: DRAFT fix (Can, 2026-12-05; found by reading the code; not applied).**
+`train.py` `evaluate()` calls `model.plan(b["bev"], b["ego"], M=SAMPLES_M, n_steps=1)` without `roll`, so `plan()` uses
+its default `RolloutConfig()` = time mode; `--waypoints distance` is applied only in the `reg` branch. The Juno runs use
+distance waypoints, so every stage-B validation (ADE_driven, minADE_modes, minADE_samples, the early-stop and B_best
+selection) rolled distance-spaced paths out as if they were time-spaced. Raw-path metrics and kappa_ok_raw do not use
+the rollout and are unaffected.
+*Check* (seed 0, first 50 val batches = 3,200 of the 4,000 validation frames, same subset rule; CPU, same torch seed in
+both modes; script outside the repo, `train.py` untouched):
+
+| checkpoint | rollout | ADE_driven | ADE_driven_raw | minADE_modes | minADE_samples | kappa_ok_raw |
+|---|---|---|---|---|---|---|
+| B_best | time (as trained) | 1.163 | 0.232 | 1.157 | 1.161 | 0.441 |
+| B_best | distance | 0.174 | 0.227 | 0.164 | 0.166 | 0.441 |
+| B | time (as trained) | 1.201 | 0.184 | 1.196 | 1.202 | 0.748 |
+| B | distance | 0.172 | 0.182 | 0.162 | 0.171 | 0.748 |
+
+kappa_ok_raw is identical between modes (same raw samples). ADE_driven_raw differs slightly because it is the raw path of
+the *selected* candidate, and selection uses the rolled-out paths. Under the matched (distance) rollout, B is marginally
+better than B_best on ADE_driven (0.172 vs 0.174).
+*Consequence, recorded:* B_best of all three seeds was selected on the time-rollout ADE_driven, a mismatched metric. In
+R1-R6, "B_best" means "best by a mismatched metric", not "best validation checkpoint". The R7 gate stays valid as
+registered (it compares R7 with R1 as run).
+*Draft fix:* pass `roll=RolloutConfig(mode=args.waypoints)` in the stage-B branch of `evaluate()`, with a test that
+`evaluate()` uses the run's waypoint mode. It affects only future training runs; no current checkpoint, run or registered
+comparison changes.
+
+**OPEN ISSUE (Can, 2026-12-05; no fix during R1-R12): `diverse_goals` repeats the top goal.** At all 14 class-(ii) R1
+exit scans (`classify_exits.py`, diagnostic B) the 3 NMS goal slots held only 2 distinct goals (800499 L0: 1). The repeat
+is the `goal_floor` rule: after the top goal and the next goal >= `goal_sep` = 1.5 m away, the best remaining goal
+>= 1.5 m from both was more than `goal_floor` = 3.0 below the top score (top about -4.8 to -5.4, second -6.4 to -7.6, best
+remaining -8.0 to -10.5), so the slot repeats the top goal and 84 of the 126 candidates go to it. Consequence seen there:
+the route term (min-max of the goals' scores) gives the top goal's candidates +1 and the second goal's 0.
+
+**PLAN CHANGE (Can, 2026-12-05 19:21; before any further run).** Next run is **R7** (seed 0, `goalflow_B.pt`, w12), not R3.
+*Reason:* the R1 exit diagnostics A/B (`classify_exits.py`) show the registered configuration has known defects:
+edge-crossing candidates (most raw paths already cross the observed edge), a saturating edge critic, an all-or-nothing
+route term, and duplicate goals; plus the phantom stalls (69% of R1's stalls were false alarms). The rest of the
+R1-R12 grid would mostly measure a configuration already known to be flawed.
+*New order:* R7 decides the checkpoint by the registered gate (stalls <= 91 of 130, collisions and exits not above R1's).
+Then Slots 1-3 (pre-registered above: 1 phantom fix, 2 exit fix, 3 both) run on that checkpoint. Then the seed grid
+(seeds 1-2, w12 and w14) runs on the fixed planner.
+- R3 stays at 40/2,500 episodes on disk (stopped 2026-12-05 18:50). Completing or replacing it is decided after the slots.
+- The exit-fix rule (pre-registered above) now uses all exits of the runs actually completed (R1, R2, R7, plus any
+  later), still >= 30 classified exits (below 30: "low confidence").
+- Settings of every run are unchanged; R1 and R2 stay valid as run.
+- *Edge-margin addendum (written after diagnostics A/B; disclosed as such):* the hard edge check, if selected, rejects
+  any candidate whose rolled-out footprint crosses the observed edge, margin 0 m (not 0.12 m). Diagnostic A had shown
+  that no candidate cleared the observed edge by 0.05 m at any of the 14 class-(ii) scans, so a 0.12 m margin would leave
+  only the brake fallback there.
+- *Open issues (no fix during the runs above unless a slot is registered for it):* (a) the edge critic saturates: a
+  candidate inside the 0.12 m band is penalised almost as much as one crossing the edge (about 0.8 vs 1.0), so it barely
+  separates them; (b) the route term is all-or-nothing: min-max over only 2 distinct goals gives +1 or 0; (c) duplicate
+  goals from the `goal_floor` rule (open issue above).
+- *Clarification (Can, 2026-12-06, before any further run):* the addendum was written after diagnostics A/B on **R1
+  preview data** (disclosed). The 0 m margin applies only to the hard edge check; the **0.12 m circle (safety filter)
+  margin and the edge critic's 0.12 m band are unchanged**. Issue (a) stated exactly: the critic penalty is
+  `edge_w * clamp((0.12 - d) / 0.12, 0, 1)`, which **saturates at d = 0**: every crossing candidate gets the same 1.0,
+  however deep it crosses. Issues (a)-(c): no change during R1-R12.
+
+**R7 result and checkpoint for Slots 1-3 (Can, 2026-12-06, after R7).** R7 (seed 0, `goalflow_B.pt`, w12) failed the
+registered gate: feasible stalls 124 > 91 (R1 130), collisions 0, exits 16 (<= 19)
+(`R7_seed0_B_w12/diagnostic/R7_GATE.md`). Slots 1-3 therefore run on **B_best**, the registered default after a failed
+R7 gate. Noted for the record: B and B_best tie in closed loop (R1 vs R7, same seeds, per-level McNemar in R7_GATE.md);
+B_best was selected by the mismatched time-rollout validation metric (validation rollout bug above), so "best" carries
+no closed-loop meaning; there is no post-hoc switch to B.
+
+**Exit-fix rule applied (2026-12-06; R1 + R2 + R7, all completed runs).** 44 exits replayed (all reproduce their
+rows): 32 classified, all (ii); 12 unclassifiable (last call a brake). 32 >= 30, minimum met. Selected by rule 1: **hard
+edge check without `_refine`** (Slot 2; margin 0 m as in the addendum). Table: `goalflow_eval/EXIT_RULE_POOLED.md`.
+
+**SLOT 1 SPEC, phantom fix (Can, 2026-12-06; fixed before any code; supersedes the draft "2-scan persistence" item).**
+Variant `goalflow_juno_phantomfix` (planner flag `phantom_fix`, default off; `goalflow_juno` stays byte-identical).
+1. *Association gate:* 0.6 m (existing `circle_gate`).
+2. *Confirmation:* a new near-field circle enters memory at once with count 1 but blocks only once confirmed = matched in
+   2 consecutive scans. A match with any circle of the previous scan counts (any range, 0.6 m gate, the centres
+   `entry_scans` keeps), so a pin approached from far is confirmed when it enters the near field. *Fail-safe:* an
+   unconfirmed circle that can no longer be observed (not visible as in 3) blocks.
+3. *Visible* (for decay and the fail-safe) = the memory-fix (a2) condition: inside the field of view, near surface
+   beyond the 1.5 m blind zone, and beyond the range below which the lowest beam passes over a pin (pin height 1.10 m for
+   every circle). No decay where not visible (never-erase in the blind zone).
+4. *Fade:* an unconfirmed circle is removed after 1 visible scan without a match; a confirmed circle after 2 consecutive
+   visible scans without a match. Scans where the circle is not visible neither count as misses nor reset the count.
+5. *Scope:* near-field circles only. A current-scan circle that is near-field (observed within memory_obs_range = 4 m
+   of the sensor and within memory_range = 4 m of the car) does not enter the filter directly; it blocks only through
+   its memory entry (confirmed, or unconfirmed and not visible). Far-field current-scan circles unchanged.
+   (Readings of 2, 3 and 5 confirmed by Can 2026-12-06 before code: item 5 as first written, "current-scan circles
+   unchanged", contradicted the tests below.)
+*Tests before any run:* a single-scan spurious near-field cluster never blocks; a real pin approached from far blocks
+continuously; a pin first seen inside 4 m blocks from its 2nd consecutive sighting; an unconfirmed circle that drops into
+the blind zone blocks; a confirmed circle in the blind zone is never removed; flag off: outputs identical to
+`goalflow_juno` on the 216 recorded scans.
+*Acceptance (pre-registered):* vs R1 (w12) and R2 (w14), same seeds, B_best, setting E: accepted if feasible-scene
+success improves at >= 1 level (McNemar p < 0.05) with no level significantly worse; any collision blocks acceptance until
+investigated. Slot 1 runs need Can's go.
+
+**Slot 1 PILOT (Can, 2026-12-06; written before running; pilot results do not count toward acceptance).**
+`goalflow_juno_phantomfix`, seed 0 B_best, setting E, roof, juno_bangbang, brake slow mode, EMX beams; nothing else running.
+1. *Targeted replay:* 20 of R1's 90 false-alarm stalls (held path >= 0.12 m clear of the true pins; R1 diagnostic
+   `stalls.csv`) and 10 of R1's 2,241 feasible successes, drawn with numpy default_rng(20261206) from the lists sorted by
+   (level, seed), w12. False-alarm stalls: L1 800295, L2 800115, L2 800119, L2 800217, L2 800254, L2 800289, L2 800295, L2 800358, L2 800363, L2 800369, L2 800413, L2 800499, L3 800358, L3 800453, L4 800009, L4 800115, L4 800123, L4 800217, L4 800265, L4 800408. Successes: L0 800066, L1 800114, L1 800438, L2 800031, L2 800046, L3 800301, L3 800329, L4 800153, L4 800169, L4 800324.
+2. *Fresh-seed pilot:* seeds **900000-900049 = "pilot" range** (outside every existing split), w12, L0 and L4, 100
+   episodes.
+*Pass criteria (fixed now):* part 1: >= 10 of the 20 stalls resolve (outcome success), none of the 10 successes breaks,
+zero collisions; part 2: zero collisions and no errors; fresh-seed stall rate and plan time reported, not judged. Bugs
+(code not matching the spec) are fixed and reported; no spec parameter changes to pass; a spec change needs a new dated
+entry and Can's go.
+
+**Slot 1 memory design: selection rule (Can, 2026-12-06; written before running the memory counterfactuals).**
+Read-only counterfactuals on R1's 65 real-pin false-alarm stalls (FIT_DIAG.md), same harness and final scans as
+`fit_diag_memory.py` (shadow memories fed R1's scans, open loop; the final scan's network call re-run with the same RNG
+state). Columns: stalls with a safe candidate; chosen candidate within 0.12 m of a TRUE pin; stalls where any safe
+candidate is within 0.12 m of a TRUE pin. Variants for Slot 1: **(k)** r = 0.225 m for every memory circle inside the
+track (= (c)); **(l)** (k) + no memory update (no association, no new circle) from sightings whose fitted centre is
+< 1.7 m from the sensor, running mean otherwise unchanged; **(o)** as (l) but label fusion instead of the radius rule
+(memory circle class = majority of its sightings' camera labels, ties -> pin; radius from that class). Diagnostic only
+(decide whether drift handling gets its own later slot, not Slot 1): **(m)** drift-free odometry for the memory transform
+(true pose), as an open-loop shadow on the same scans and as a closed-loop replay of the 65 episodes, by level; **(m2)**
+the L3 / L4 stalls replayed closed loop with L1 drift (0.005 m, 0.05 deg per 0.30 m; the EMX preset uses the same
+values), all other noise unchanged; **(n)** (l) + (m); **(n2)** (o) + (m).
+*Safety set* (every variant is also run on it): plan() scans of the 65 stall replays and of the 30 R1 successes of
+FIT_DIAG section 1 (default_rng(20261207)) where a memory circle that is not visible (the (a2) visibility rule, pin
+height) is binding for the chosen path: at least one candidate is rejected only by non-visible memory circles and that
+candidate's pre-filter score is above R1's chosen candidate's (or R1 braked); plus the 6 final scans where the no-memory
+row's chosen candidate came within 0.12 m of a true pin. Reported: chosen or any safe candidate within 0.12 m of a true pin.
+*Rule:* among (k), (l) and (o), the Slot 1 memory design is the variant with the most unblocked stalls that has ZERO in
+both safety columns on the 65 stalls AND zero on the safety set. If none beats (k), Slot 1 is (k). Ties go to (o) (no
+track-geometry assumption), then (l). No spec, no planner change from this entry.
+
+**Decisions after the memory counterfactuals (Can, 2026-12-06): no Slot 1 yet; the simulator's odometry model first.**
+(FIT_DIAG.md sections 6-7: the (k) / (l) / (o) rule selected nothing; the drift-free red flags are near misses from circle-fit
+error, no frame bug; the simulator's odom frame is not rigid.)
+
+**SIMULATOR VERSION CHANGE "rigid odometry" (simulator v2; written before any code).** One change, same parameters:
+- *v1 (additive, R1 and everything before):* `belief = true pose + drift`, the drift a world-frame random walk in
+  (x, y, yaw) with per-replan increments N(0, drift_xy), N(0, drift_xy), N(0, drift_yaw_deg) scaled by sqrt(ds / 0.30 m);
+  a heading error does not rotate the believed displacement, so the odom frame is not rigid.
+- *v2 (rigid):* the believed pose is propagated: `belief_{k+1} = belief_k (+) (Delta_k (+) n_k)`, with `Delta_k` = the true
+  motion from replan k to k+1 expressed in the car frame at k (`inv(true_k) (+) true_{k+1}`) and `n_k` = the same per-level
+  noise as v1 (x, y, yaw; same sigmas, same sqrt(ds / 0.30 m) scaling, same random draws in the same order), applied in the
+  car frame. Between replans the controller uses `belief_k (+) (inv(true_k) (+) true_now)` (no noise between replans, as in
+  v1 where the drift is constant between replans). With zero noise the belief equals the true pose in both versions. With
+  a constant heading error the odom frame is a rigid transform of the world, so remembered points stay fixed relative to
+  the true world.
+- *Flag:* `run_episode_sem(..., odometry="rigid" | "additive")` and `closed_loop.run_episode` likewise;
+  `eval_corridor.py --odometry` (default `rigid` = v2; `additive` = v1); every row records `odometry`. Replays of v1 runs
+  (R1 / R2 / R7 and the December baselines; `diagnose_goalflow_run.replay` and the FIT_DIAG scripts) use `additive`.
+  Training-data generation is not regenerated (unchanged unless asked).
+- *Tests (before any run):* (1) with zero noise both versions give identical episodes; (2) with a constant heading offset
+  (and no other noise) remembered points stay fixed relative to the true world (no lateral creep with distance driven) in
+  v2, and creep in v1; (3) `additive` reproduces R1 rows exactly.
+
+**Re-baseline plan on simulator v2** (nothing runs before Can's go): (a), (a)+filter, (c) at w12 and w14 on dev seeds
+800000-800499 x L0-L4; then GoalFlow (`goalflow_juno`, B_best) at w12 and w14; setting E for GoalFlow. Old results stay valid
+as "simulator v1"; reports label every number with its simulator version.
+
+**REVISED Slot 1 selection rule (replaces the rule above; applied on the new v2 GoalFlow reference).** Among (k), (l), (o),
+pick the variant with the most unblocked stalls such that (i) chosen-candidate red flags (within 0.12 m of a true pin) on
+the safety set are <= the reference's on the same scans; (ii) no chosen candidate has true clearance < 0.05 m; (iii) the
+"any safe candidate within 0.12 m" column is reported but not decisive; (iv) the later pilot has zero collisions. Ties go to
+the simpler variant ((k) < (l) < (o)).
+
+**Simulator-v2 GoalFlow runs: C++ rollout, no shadow samples (Can, 2026-12-06; written before code).** All simulator-v2
+GoalFlow runs (the reference and every later slot) use `rollout_backend = cpp` and `no_shadow = true`. Reason: run time and
+latency. `no_shadow` is output-identical (latency test 2026-12-06, `_profile/latency_test_2026-12-06.md`: variant B,
+chosen path identical on all 216 recorded scans; per-scan reseeding); the C++ rollout matched PyTorch within 5e-6 m on the
+216 scans with no index changes (`_profile/rollout_port_2026-12-06.md`). The equivalence gate below decides. **Caveat:** the
+v1-vs-v2 GoalFlow comparison changes odometry and rollout together; the gate is what makes that acceptable.
+Integration: the C++ rollout moves into `src` as a per-planner backend, `rollout_backend` in {torch (default), cpp},
+`no_shadow` (default false); `goalflow_juno` stays byte-identical; new variant `goalflow_juno_fast` = goalflow_juno + cpp +
+no_shadow; reproducible build script, source committed, no binaries; the .venv package list unchanged apart from pybind11 if
+needed (uv pip freeze diffed before / after); workers load the prebuilt extension (no JIT compile at start).
+**Training data:** before the next training-data generation, the data scripts must run with `--odometry rigid` explicitly
+(the library default stays additive = v1).
+**Equivalence gate (fixed before running; closed loop, simulator v2):** 50 episodes = dev seeds 800000-800009 x L0-L4, w12,
+B_best, setting E, `goalflow_juno` (torch, shadow) vs `goalflow_juno_fast`. **PASS** if all 50 have the identical outcome and
+every per-episode metric (min clearance, time to goal, stalls, door flips) is within 1e-3 of each other; otherwise **FAIL**,
+and the v2 reference uses `goalflow_juno` (torch) instead. Per-scan plan-time distributions reported for both.
+(Classical v2 baselines started 19:15 with `--odometry rigid`: `scripts/run_baselines_v2.sh`.)
+
+**SIMULATOR VERSION CHANGE "bounded map localisation" (simulator v3; Can, 2026-12-07; written before any code).**
+Reason: `reports/lidar_demo/sem_course/baselines_v2/ODOMETRY_V2_FINDINGS.md`. In v2 every map-placed quantity goes through
+the drifting odometry belief (1-4 m lateral at L3 / L4 near the goal). Placing the goal line through the true pose turns 88
+of 91 (a) w12 L3 / L4 exits into successes. On Juno the goal and stop lines come from perception (last year: road-centre
+segmentation) or from map + RTK (planned); neither drifts with distance driven. v3 = option (A) of the findings: two
+believed poses.
+- *Odometry:* the v2 rigid model, per-level noise unchanged (`belief`, `obs.pose_odom`). Used for every odometry-frame
+  quantity: near-field circle memory, kept plans, (c)'s edge memory and tracker, the controller between scans.
+- *Map localisation (new):* a separate believed pose (`map_pose`) for everything placed from the map: the goal line, the
+  stop line, `ego_state` (lateral offset and heading relative to the track), and the track-direction fallback path.
+  `map_pose` = the true pose displaced in the track frame (along-track, lateral; heading added) by a per-episode constant
+  offset, drawn once per episode, plus per-scan Gaussian jitter at 1/3 of the offset sigmas (drawn once per replan;
+  between replans the last value is held). The offset and jitter come from their own random stream, so the odometry and
+  scan draws are unchanged. All values are *assumptions until measured on Juno*.
+
+  | level | offset sigma: lateral | along-track | heading |
+  |---|---|---|---|
+  | L0 | 0 | 0 | 0 |
+  | L1 | 0.05 m | 0.10 m | 0.5 deg |
+  | L2 | 0.10 m | 0.20 m | 1.0 deg |
+  | L3 | 0.20 m | 0.40 m | 1.5 deg |
+  | L4 | 0.30 m | 0.60 m | 2.0 deg |
+
+  The track-direction fallback path is placed from `map_pose` (parallel to the centreline at the map-localised lateral
+  offset) and expressed in the odometry frame through the car frame, so the controller still follows it with the odometry
+  belief.
+- *Flags:* `--odometry {additive, rigid}` stays. New `--maploc {odom, bounded}`: `odom` = v2 behaviour (map quantities
+  through the odometry belief), `bounded` = v3. `run_episode_sem` and `closed_loop.run_episode` take `maploc` likewise.
+  Every row records `odometry` and `maploc`. Old job tuples without the field mean `odom`. The library default stays
+  `odom` (every existing caller unchanged); the `eval_corridor.py` default becomes `bounded` (v3 is the current
+  simulator), as `--odometry` defaults to `rigid`. Simulator labels: v1 = additive + odom, v2 = rigid + odom,
+  v3 = rigid + bounded.
+- *Tests (before any run):*
+  1. With zero map-localisation error, v3 equals v2 with the goal line through the true pose: the
+     ODOMETRY_V2_FINDINGS counterfactual is reproduced on a few rows. (a) reads no `ego_state`, but the stop line and the
+     fallback also move to the true pose, so exact identity is expected only where they do not bind; reported per row.
+  2. The map error stays bounded over a 40 m drive (no growth with distance).
+  3. `--maploc odom` reproduces v2 rows exactly.
+  4. v1 still reproduces R1.
+- *Plan (nothing runs before Can's go):*
+  1. Re-run the classical baselines (a), (a)+filter, (c) at w12 and w14 on v3.
+  2. Then the equivalence gate (`goalflow_juno` vs `goalflow_juno_fast`, 50 episodes, criteria as pre-registered above)
+     on v3.
+  3. Then the GoalFlow reference with `goalflow_juno_fast` (B_best, w12 and w14) on v3.
+
+  v1 and v2 results stay as labelled references; the REVISED Slot 1 rule applies to the v3 GoalFlow reference.
+- *Training data:* GoalFlow's BEV goal line (raster channel 5) and its ego vector come from the map pose. The next
+  training-data generation must use v3 explicitly (`--odometry rigid --maploc bounded`).
+
+**"No standing still" variants (Can, 2026-12-07; exploratory, simulator only; written before any code).** Reported, not
+used for any pre-registered decision. Runs after the v3 GoalFlow reference (step 5 of the v3 plan).
+- *Rule.* Apart from the mandatory stop at the stop line (unchanged: target the stop, hold 1.0 s, resume), the car may
+  not stand still by choice. If no candidate passes the safety filter, the planner does not brake. It returns the
+  *least-bad* candidate at the slow speed (4 km/h, as `slow_not_stop`; the simulator treats it as slow mode):
+  - the candidate with the largest observed clearance to the filter circles (box-to-circle-surface distance along the
+    executed path, as the filter measures it);
+  - among candidates that do not cross the observed edge (densified edge points, margin 0 m);
+  - ties go to the current score.
+- *Emergency floor (fixed).*
+  - The planner brakes if the least-bad candidate's observed clearance is < 0.05 m, or if no candidate avoids the
+    observed edge.
+  - The simulator's emergency check (followed path vs observed circles inside the stopping distance at the current
+    speed, `SemConfig.margin` = 0.12 m for every other planner) uses 0.05 m for these variants, so a creep path is not
+    braked by the 0.12 m check it was chosen to undercut.
+  - After an emergency brake the car resumes creeping as soon as a candidate clears the floor (every scan re-decides).
+- *Unchanged.* The 30 s stationary rule. Collisions end the episode as before.
+- *Variants.* Planner flag `nostall`, default off; existing variants unchanged.
+  - `goalflow_juno_fast_nostall` = goalflow_juno_fast + nostall: the least-bad choice is over GoalFlow's 126 candidates.
+  - `observed_stubfix_filter_nostall` = (a)+filter + nostall. (a) yields one path, so the rule applies to it: if the
+    filter rejects (a)'s path, the car drives it at 4 km/h if its observed clearance is >= 0.05 m and it does not
+    cross the observed edge, else brakes. When (a) itself finds no path, slow_not_stop already keeps following the last
+    accepted plan at 4 km/h, now with the 0.05 m emergency check.
+- *Tests (before any run).*
+  1. Flag off is identical to the base variants: GoalFlow on the 216 recorded scans, (a)+filter on a few recorded
+     episodes.
+  2. Scripted phantom: the filter rejects every candidate because of a phantom circle; the car creeps and passes once
+     the phantom clears.
+  3. Scripted real pin dead ahead: the emergency floor brakes, no collision.
+- *Runs (exploratory).*
+  - Dev seeds 800000-800499 x L0-L4, w12 and w14, simulator v3, both variants, setting E for GoalFlow.
+  - Compared with the v3 references on the same seeds: success, collisions, stalls and exits per level, McNemar per
+    level (variant vs reference).
+  - Every collision replayed with its cause: creep decision or not, which circle and pin, true vs observed clearance.
+  - How many of the reference's false-alarm stalls become successes, and how many truly-blocked stalls become
+    collisions or exits.
+- *REVISION (Can, 2026-12-07, before any code; replaces "Emergency floor" and the stop-line clause above).* The car
+  never brakes to a standstill (inside the course, at the goal line, or after it). It only lowers its speed to 4 km/h. Reasons (Can):
+  Juno's safety driver stops the car in real time if a crash is imminent, so the planner needs no emergency stop; and
+  Juno has a combustion engine that chokes below 4 km/h, so 4 km/h is the floor, not an arbitrary value. Therefore, for
+  these variants:
+  - no emergency floor and no planner brake: when no candidate passes the filter, the least-bad candidate is driven at
+    4 km/h whatever its clearance (largest observed clearance among candidates not crossing the observed edge; if every
+    candidate crosses the observed edge, the largest-clearance candidate overall; ties go to the current score);
+  - the simulator's emergency check is off and speed never goes below 4 km/h before the goal line (light braking down
+    to 4 km/h as in slow_not_stop is allowed; braking to a standstill is not);
+  - no stop at the stop line (the car passes it at its current speed, at least 4 km/h);
+  - no stop at the goal line either (Can, 2026-12-07, addendum): in the competition the car must finish the rest of the
+    track after the obstacle course, so it keeps driving at >= 4 km/h; the simulator ends the episode as a success when
+    the car crosses the goal line, so nothing after the goal line is simulated;
+  - a contact with a pin is a collision and ends the episode (it stands for a safety-driver intervention); the 30 s
+    stationary rule can no longer trigger.
+
+  Tests 1 (flag off identical) and 2 (phantom: the car creeps and passes) unchanged. Test 3 becomes: a scripted real
+  pin dead ahead -> the car never stops; it keeps driving at >= 4 km/h on the largest-clearance candidate, and the
+  outcome (pass or collision) is reported.
+
+**STEP 5 (final plan, Can 2026-12-07; written before any code; supersedes the "No standing still" entry and its
+REVISION / addendum above, 2cf1b1e / 2aa87b3): never-stop GoalFlow + handover + composite score + decision-scan
+logging.** Simulator only, exploratory; nothing is adopted into any planner variant without Can's go. Runs after steps
+1-4 of the v3 plan.
+*Real-car context (Can):* on Juno, GoalFlow drives only the obstacle sector; after it, control switches to the
+TwinLiteNet road-centre mode, which does the stop at the stop line. The engine can't run below 4 km/h; a safety driver
+is on board. In the simulator GoalFlow is deliberately allowed to crash, to collect failure data.
+- *Never-stop rule.* Before the handover the car never brakes to a standstill. If no candidate passes the safety
+  filter it drives the least-bad candidate at the minimum speed of 4 km/h:
+  - least-bad = the largest observed clearance to the filter circles (box to circle surface along the executed path),
+    among candidates not crossing the observed edge (densified edge points, margin 0 m);
+  - if every candidate crosses the observed edge: the largest-clearance candidate overall;
+  - ties go to the current score.
+
+  No emergency floor, and the simulator's emergency check is off before the handover. This is a **simulator-only**
+  choice for collecting crash data. On the car the hard safety filter and the emergency stop stay, and any never-stop
+  behaviour on the car needs Can's explicit go.
+- *Handover.* GoalFlow drives until both hold:
+  - no bollard-class circle is ahead within 8 m (current scan and near-field memory, ego x > 0) for 5 consecutive scans;
+  - the car is past the last remembered pin (every remembered pin at ego x < 0).
+
+  Then a road-centre follower takes over: pure pursuit on the track centreline placed through the v3 map-localisation
+  pose, under the current speed policy (`slow_not_stop` bands), stopping within the 3.5 m stop-line window (the existing
+  stop-line behaviour; the follower brakes for the stop line only). Hand back to GoalFlow if a bollard-class circle
+  reappears ahead within 8 m. Values fixed now; they are assumptions until tuned on the car.
+- *Success* for the step-5 variants = the full task: obstacle sector without collision or exit, handover, stop within
+  3.5 m, goal reached. That makes it comparable with the references.
+- *Composite run score* (fixed, never tunable): collision -100, exit -50, stall (30 s rule) -20, success +1; any other
+  outcome (e.g. timeout) 0. Reported next to success from now on. The stall term can't trigger for the never-stop
+  variants before the handover, but it still applies to the references.
+- *Variants* (flags `nostall`, `handover`, default off; existing variants unchanged):
+  - `goalflow_juno_fast_nostall` (`goalflow_juno_nostall` if the equivalence gate failed);
+  - `observed_stubfix_filter_nostall` = (a)+filter with the same never-stop rule (applied to (a)'s single path: rejected
+    by the filter -> driven at 4 km/h anyway, unless it crosses the observed edge and the previous accepted path does
+    not) and the same handover.
+- *Tests (before any run).*
+  1. Flags off: identical to the base variants on the 216 recorded scans and a few recorded episodes.
+  2. A scripted phantom circle makes the filter reject everything: the car creeps at 4 km/h and passes once the
+     phantom clears.
+  3. A scripted course with a pin occluded until 6 m: no premature handover (memory / hand-back covers it).
+  4. A clean sector: the handover fires once and the follower stops within 3.5 m.
+- *Runs.* Dev seeds 800000-800499 x L0-L4, w12 and w14, both variants, simulator v3, setting E for GoalFlow.
+- *Logging.*
+  - Per episode: handover position, distance past the last true pin, premature handovers (a true pin still ahead
+    within 8 m at handover), hand-backs, and any collision or exit after the handover (attributed to the follower).
+  - Decision scans (every scan before the handover): the candidate set (executed paths) and per-candidate observed
+    features: clearance to circles and to the observed edge, curvature, goal score, progress, chosen or not. True
+    clearances are logged for diagnostics only. The chosen candidate gets an outcome label within the next 3 s of
+    driving: collision / exit / fine. Stored per run as npz, git-ignored, with a committed schema note.
+- *Report* vs the v3 references on the same seeds, per level:
+  - success, composite score, collisions, exits, stalls; McNemar per level;
+  - every collision replayed with its cause: creep decision or not, which circle and pin, true vs observed clearance;
+  - reference false-alarm stalls that became successes, and truly-blocked stalls that became collisions or exits;
+  - handover statistics; failure-labelled scans by type and level.
+- *Supervision* (steps 5, 5b, 6):
+  - a read-only Sonnet monitor subagent checks every ~15 min during runs (progress vs ETA, log errors, dead workers,
+    CPU idle >= 5%, RAM, anomalies);
+  - a fresh read-only Sonnet verifier recomputes the headline numbers from the raw files and checks compliance with
+    this entry before the report; a mismatch blocks the report.
+  - Both get the project rules: simulator only, never actuate the car, public repo, test seeds never used.
+- *Queued after step 5 (each gets its own DEVIATIONS entry before code):*
+  - 5b: an offline failure-risk critic on the step-5 decision scans (observed inputs only, split by seed).
+  - 6: Optuna weight tuning on the composite score, with **tuning seeds 920000-920199 and confirmation seeds
+    930000-930199 (new ranges)**; test seeds untouched; dev seeds reserved for slot comparisons.
+
+**SELECTION STUDY (Can, 2026-12-07; step 3 of the v3 plan; rule and set-A list written before running).** A read-only,
+offline study of likelihood-based path selection. No planner change, no closed-loop run, no change to goalflow_juno or
+the v3 work. `scripts/selection_study.py` implements the variants as overrides next to the real `GoalFlow.plan` call
+(like the latency test) and runs at nice 19 with 5 workers.
+- **The scans are recorded simulator-v1 scans** (course v1; R1 / R2 / R7: additive odometry, map through odometry).
+  - Each episode is replayed with its run's exact settings (`diagnose_goalflow_run.replay`) and must reproduce its row
+    (outcome, time, replans); a replay that doesn't is excluded and counted.
+  - At each selected scan the variants are computed after the real call, from the same seed
+    (`seed * 1_000_003 + k`). The torch CPU and MPS random states are saved and restored around them, so the episode is
+    unchanged.
+  - Check on every scan: the recomputed samples equal the planner's, and S0 (circle mask) equals the planner's choice.
+- **Variants** (the same 126 samples per scan, M = 128, goal_K = 3, Mk = 42; the same per-scan seed):
+  - S0: the current score: -l1 minmax(goal distance) + l2 minmax(progress) + l4 minmax(goal score) + edge critic
+    (l1 1, l2 0.5, l4 1, edge_w as run).
+  - S1: raw goal log-probability of the candidate's own goal (log_softmax(dis) + logsigmoid(dac), not normalised);
+    within a goal group, ties go to the smaller endpoint-to-goal distance. No edge critic, no progress.
+  - S2: S1 + lambda log(sample density in the goal group). Gaussian kernel over the executed paths; distance = mean
+    point distance; bandwidth = median pairwise distance in the group; lambda = 1.
+  - S3: S2 + l2 minmax(progress), l2 = 0.5.
+  - G2: S2 with distinct goals: diverse_goals without the goal_floor cut (up to 3 goals >= goal_sep 1.5 m apart, best
+    first), 42 samples per goal, new samples drawn from the same per-scan seed.
+- **Masks**, applied before ranking; no survivor = brake (counted):
+  - (i) circle filter (the planner's circles, margin 0.12 m);
+  - (ii) circle filter + observed-edge hard check (the footprint along the executed path must not contain a densified
+    observed edge point, margin 0 m).
+- **Scan sets.**
+  - A: 500 plan scans from R1 successful feasible episodes. 20 episodes per level, drawn at random with rng seed
+    20261208, x 5 random "plan"-trigger scan indices each (list below).
+  - B: the 32 class (ii) exits of R1 + R2 + R7 (14 / 7 / 11), at the decision scan (the last plan call).
+  - C: the 65 real-pin stalls of R1 (fit_diag group `stall_real_pin`): the last 10 plan scans before the first brake of
+    the stall's terminal brake run. One stall ends on plan calls; for it the last brake run before those is used.
+- **Teacher reference.** The privileged lattice teacher (as the training data), planned from the true state at that scan
+  and tracked by pure pursuit. It is resampled at the 16 distance stations over 12 m, the training targets'
+  definition, in the ego frame. ADE = mean distance between the chosen executed path and the teacher's, over the 16
+  stations. If the teacher brakes, there is no ADE (counted).
+- **Metrics** per variant x mask x set:
+  - share of scans where the choice differs from S0 (same mask);
+  - ADE to the teacher (median, p90);
+  - true min clearance to the nearest true pin (p5, median; box to circle along the densified chosen path);
+  - chosen path crosses the TRUE edge (count; footprint corners beyond the half-width) and the observed edge (count);
+  - raw path curvature-feasible (share);
+  - brake rate;
+  - G2: distinct goals per scan, before vs after.
+- **Pre-registered rule.** A variant (per mask, against S0 with the same mask) qualifies for a pilot only if, on set A:
+  - median ADE is not worse than S0;
+  - p5 true-pin clearance is not lower than S0 by more than 0.02 m;
+  - the brake rate rises by at most 1 percentage point;
+  - AND on set B it has fewer chosen paths crossing the true edge than S0.
+
+  Among qualifiers, the lowest set-A median ADE is picked; ties go S1 < S2 < S3 < G2, then mask (i) < (ii). All variants
+  are reported. Output: `goalflow_eval/SELECTION_STUDY.md` (tables per set, a paragraph per variant),
+  `SELECTION_STUDY.json`, and 3 set-B contact sheets where S0 and the selected variant differ.
+- **Set-A scan list** (R1 = seed 0 B_best w12; "seed: plan-call indices", 0-based over the episode's plan calls):
+  - L0: 800036: 53 73 148 174 198; 800067: 12 64 70 135 151; 800072: 40 44 110 138 156; 800081: 60 87 142 167 229; 800135: 33 64 116 167 197; 800147: 17 106 132 162 203; 800189: 26 100 171 215 220; 800190: 2 9 21 26 85; 800195: 24 130 179 219 244; 800196: 35 58 68 129 185; 800220: 92 118 187 189 226; 800251: 6 44 55 61 62; 800314: 36 83 86 98 198; 800331: 104 115 162 204 215; 800348: 24 91 97 108 196; 800375: 25 103 162 176 177; 800431: 38 108 122 156 227; 800442: 2 63 65 102 185; 800447: 10 13 16 88 112; 800493: 41 56 115 143 208.
+  - L1: 800003: 5 173 199 204 235; 800008: 67 122 190 210 215; 800023: 73 98 121 131 216; 800025: 70 81 87 149 220; 800044: 17 29 56 137 199; 800196: 24 67 94 187 216; 800238: 56 80 156 180 183; 800240: 74 143 164 184 191; 800246: 81 141 146 152 187; 800255: 9 56 65 180 221; 800283: 21 23 58 224 227; 800313: 92 109 159 217 218; 800320: 40 59 154 162 173; 800333: 53 88 131 174 183; 800335: 9 41 49 165 194; 800352: 74 77 122 137 177; 800354: 123 159 172 177 227; 800356: 102 120 132 136 240; 800452: 1 30 39 111 175; 800495: 32 49 112 180 200.
+  - L2: 800009: 18 55 75 156 171; 800033: 88 90 162 184 192; 800048: 13 25 91 97 185; 800070: 28 82 100 134 213; 800076: 26 30 92 109 185; 800086: 35 41 161 171 221; 800109: 8 13 49 136 204; 800111: 1 61 116 133 168; 800175: 32 76 80 136 152; 800241: 48 68 120 124 177; 800250: 18 59 81 176 216; 800269: 51 69 83 177 211; 800333: 42 46 51 126 140; 800351: 6 60 89 152 218; 800418: 27 37 146 185 191; 800431: 52 123 153 183 190; 800439: 3 70 105 147 178; 800442: 68 180 208 216 221; 800479: 69 167 169 191 210; 800491: 64 108 141 143 161.
+  - L3: 800027: 67 93 106 138 175; 800035: 42 84 95 122 197; 800046: 59 83 104 158 168; 800087: 11 92 126 215 219; 800126: 72 130 162 173 199; 800128: 11 40 44 58 158; 800145: 6 101 118 128 166; 800146: 16 30 102 104 219; 800153: 31 56 59 66 211; 800157: 52 64 102 115 161; 800179: 17 58 76 144 172; 800216: 3 149 179 188 208; 800224: 43 58 183 203 227; 800239: 3 33 52 171 215; 800288: 92 140 142 176 199; 800305: 32 50 61 101 225; 800307: 22 84 140 185 213; 800401: 26 28 102 179 240; 800405: 72 112 130 146 148; 800436: 42 71 103 154 175.
+  - L4: 800014: 98 130 156 170 216; 800064: 45 47 87 118 177; 800104: 41 42 64 100 132; 800154: 13 39 121 185 219; 800181: 12 26 140 178 193; 800194: 0 99 111 163 199; 800236: 20 41 43 53 100; 800293: 9 29 30 134 147; 800308: 4 23 116 184 235; 800321: 27 30 52 133 176; 800325: 22 38 112 183 185; 800330: 29 54 99 171 192; 800331: 68 127 155 185 197; 800334: 71 103 133 181 205; 800342: 12 72 79 152 175; 800345: 10 68 102 159 226; 800379: 0 18 79 175 206; 800401: 14 60 89 98 224; 800448: 112 116 155 166 175; 800494: 82 128 132 171 193.
+
+**STEP 6 REPLACED: autoresearch-style selection loop (Can, 2026-12-07; written before any code).** Replaces the Optuna
+weight-tuning protocol of step 6 (no Optuna, no package change). Modelled on Karpathy's "autoresearch": a fixed
+evaluation harness, one editable file, a human-written `program.md`, a fixed budget per experiment, keep only
+improvements. Runs after steps 5 and 5b. Simulator only; nothing is adopted into any planner variant without Can's go.
+- *Branch.* `autoresearch/selection`, off `feature/lidar-sim-demo` at the time of setup. Experiments are commits on
+  this branch; a rejected experiment is undone with `git revert` (no force-push, no history rewrite).
+- *Fixed harness (immutable).* `scripts/ar_eval.py`:
+  - simulator v3 (`--odometry rigid --maploc bounded`), tuning seeds 920000-920199;
+  - the composite score (collision -100, exit -50, stall -20, success +1, other 0);
+  - the safety filter, the observed-edge hard check, the handover rules of step 5.
+
+  Its SHA-256 is recorded at setup in `autoresearch/HARNESS_SHA256`. Every experiment checks it first and aborts if it
+  changed.
+- *The one editable file.* `src/gfsem/planners/selection.py`: candidate scoring and selection only. That covers the
+  weights, the use of the 5b failure-risk critic, goal handling, tie-breaks, and the creep choice within 4-5 km/h.
+  - `goalflow_juno_fast_nostall` calls it. With the default contents it reproduces the current behaviour exactly; a
+    test runs on the 216 recorded scans and on a few recorded step-5 episodes.
+  - Nothing else may change: no planner, simulator, harness, model, test or data file.
+- *program.md.* Written by the main session from this entry: goal, rules, allowed changes, budget. **Can reviews it
+  before the loop starts.**
+- *Budget per experiment (fixed).*
+  - Stage 1, offline: the new selection is applied to the logged step-5 decision scans (seconds). The score is the
+    composite score's analogue on the logged candidates: the chosen candidate's outcome label (collision -100, exit
+    -50, fine +1) summed over scans.
+  - Stage 2, closed loop, only if stage 1 beats the current best's stage-1 score: 100 tuning episodes (seeds
+    920000-920019 x L0-L4, w12, fast variant, setting E).
+  - **KEPT** only if the stage-2 composite score beats the current best AND its collisions are <= the current best's.
+    Otherwise the experiment is reverted.
+  - The starting "current best" is the default `selection.py`, run once through both stages before the first
+    experiment.
+- *Log.* `autoresearch/results.tsv`, one line per experiment, kept or not: id, idea in one line, offline score,
+  closed-loop score, collisions, exits, kept (yes / no), commit.
+- *Roles (subagents, model sonnet).*
+  - Researcher: runs the loop and proposes and implements one idea per experiment, in `selection.py` only. At most 50
+    experiments per night, then it stops.
+  - Verifier (fresh context, read-only), for every KEPT experiment: checks the harness SHA-256, checks that only
+    `selection.py` changed (diff against the previous best), and recomputes the stage-2 numbers from the raw files. A
+    mismatch reverts the experiment.
+  - Monitor (read-only): as in step 5, during long runs.
+  - Main session, after the loop: runs the best kept version **once** on the confirmation seeds 930000-930199 (all
+    levels, w12, fast variant) vs the untuned variant on the same seeds. Accepted only if the composite score improves
+    AND collisions do not increase. Then writes `AUTORESEARCH_REPORT.md`: results.tsv summary, kept ideas, the
+    confirmation result, the verdict.
+- *Rules for all three subagents.* Simulator only; never actuate the car; public repo (no names, credentials or local
+  paths); test seeds never used; dev seeds untouched; no edits outside `selection.py`.
+- *Open points for Can (flagged, not decided).*
+  1. Stage 1 can only score re-ranking ideas, because the logged candidate sets are fixed. Ideas that change candidate
+     generation (goal handling, number of goals, sampling) have no offline score. Options: they skip stage 1 and go
+     straight to stage 2 (counting against the 50), or they are not allowed.
+  2. Selection bias: 50 tries against the same 100 episodes will keep some improvements that are noise (one collision
+     moves the score by 100). The confirmation run guards against this. A minimum margin for KEEP (e.g. beat the best
+     by >= 5 points) would reduce false keeps; not added.
+  3. Time: stage 2 is about 15 min (about 400 episodes/h), so 50 experiments that all reach stage 2 take about 12.5 h,
+     more than a night. Stage 1 filters most.
+  4. Step 5 (and so the logged decision scans and the harness's handover rules) is on hold pending course v2. If
+     course v2 is approved, the harness uses the course v2 preset.
+
+**COURSE LABEL (Can, 2026-12-07).** Every sem_course result so far (December baselines, R1-R12, v2 and v3 baselines,
+the running v3 chain, the equivalence gate, the selection study and the v3 GoalFlow reference) is **"course v1"
+(mid-sector stop line, fixed goal line, LiDAR edges)**. The running chain finishes unchanged under this label. **Step 5
+(never-stop + handover) is on hold** until course v2 is decided: its handover cannot fire before a mid-sector stop line
+(`baselines_v3/POST_STOP_NOTE.md`).
+
+**COURSE V2 PROPOSAL (DRAFT, Can 2026-12-07; approved with values: see COURSE V2 FINAL SPEC below, which supersedes it).** Corrections from the
+real competition:
+- there is no stop line inside the obstacle sector; the real stop line with the stop sign comes much later, in the
+  road-centre mode's part;
+- there is no goal line across the track; the obstacle area ends and the road continues between white edge lines;
+- the edges are mostly painted white lines (LiDAR barely sees paint; the camera detects them), sometimes cones.
+
+*Rules check (Chapter IV 2026 v1.1 of 26/11/2025; Chapter II Poland 2026, Silesia Ring, 24-28 June 2026; read
+2026-12-07 from copies Can supplied).*
+- **Chapter IV, layout.**
+  - Art. 406b: the challenge area is marked by a start line and a finish line spanning the track width.
+  - Art. 406c: **one stop line at a fixed location between start and finish**.
+  - Art. 406d: static obstacles, which may be moved between attempts.
+  - Art. 406e: edge = a white line (as in motorsport), racing curbs or a transition to grass; traffic cones or barriers
+    where the white line is not clear.
+- **Chapter IV, markings (Art. 408).**
+  - Start and finish lines: 0.15 m yellow. Stop line: 0.15 m orange, spanning the track.
+  - Boundaries: solid white line, visual road-edge markers, inflatable protection or cones where necessary.
+  - Track exits: broken white line with orange cones.
+  - Stop sign: red octagon on a yellow board, 0.5-1 m above the track.
+  - Obstacle: blue inflatable pin, 1.10 m high, 0.45 m diameter.
+- **Chapter IV, validity (Art. 407).**
+  - 407b: the vehicle waits behind the start line; 407d: the attempt begins when the whole body crosses it.
+  - 407e: no contact with obstacles or barriers; a complete stop within 3.5 m of each stop line; stay entirely within the
+    boundaries; fully cross the finish line within the maximum time; autonomous from the front crossing the start line
+    to the rear crossing the finish.
+  - 407f: stationary for more than 30 s = invalid.
+- **Chapter IV, other.** Art. 409: track characteristics and time limits are in Chapter II. Art. 415: ranking by
+  efficiency, then by sectors completed; an efficiency score needs all sectors.
+- **Chapter II.**
+  - Art. 238: **maximum 8 min for 1.30 km**, i.e. an average of at least 2.71 m/s = 9.75 km/h.
+  - Art. 240: **3 sectors; "the vehicle should continue through all sectors continuously, stopping only at the
+    designated stop line"**.
+  - Art. 242: the safety driver may stop the car manually after the rear crosses the finish line.
+- **Chapter II track map (Art. 240).** The "Obstacle Avoidance" zone lies on the final straight in sector 3; the finish
+  line is at the end of that straight. A rough estimate, scaling the drawn lap to 1.30 km (+-50%): the zone is
+  ~80-120 m long and ends ~60-90 m before the finish line (the marked zone, not the pinned stretch; see 2 below). The map
+  does not show the stop line.
+- **Not specified anywhere:** the number of pins, the length of the obstacle area (beyond the map), the track width, and
+  the stop line's position.
+- **Consequences for this draft.**
+  1. A finish line spanning the track does exist, after the obstacle zone, but not right after the pins. A receding goal
+     inside the zone is still the right planner input; the episode ends at the stop line or the finish.
+  2. **Sector length decided (Can, 2026-12-07, final): the pinned stretch is 25-30 m with 8-12 pins.** The ~100 m
+     "Obstacle Avoidance" box on the map is not the pinned stretch.
+  3. Never standing still except at the stop line is a rule (Art. 240), not only a simulator choice. On the car the
+     safety filter and the emergency stop stay (Can).
+  4. **Time limit vs Juno's speed band:** 1.30 km in 8 min needs >= 9.75 km/h on average. Juno's 6-8 km/h band would
+     take 9.8-13 min, so the attempt would be invalid under Art. 238 unless the speed is raised on the road parts. This
+     is outside the simulator's scope but decides the speed policy. Flagged to Can.
+
+*Proposed course v2 (simulator).*
+- **Layout.** On the car: about 2/3 normal road (road-centre mode), then the obstacle sector, then about 50 m of road to
+  the stop line. In the simulator:
+  - an approach of 15-20 m (uniform) before the first pin, driven by the road-centre follower;
+  - the obstacle sector (final, Can): length uniform 25-30 m, 8-12 pins (uniform, not scaled with the length), and
+    today's placement rules (rows / scatter / wall, door rule, edge keep-out, oracle
+    feasibility);
+  - then 30-70 m (uniform) of road to the stop line, with the stop sign (post + board as today).
+  - The track continues 10 m past the stop line. Curvature: today's track model (straight or constant curvature)
+    over the whole length.
+- **Entry.**
+  - The car arrives driving at the nominal speed band, not from a standing start.
+  - Lateral offset ~ N(0, 0.35 m), clipped to +-0.7 m from the centre; heading error ~ N(0, 2 deg), clipped to +-5 deg.
+  - Own random stream: `default_rng([seed, 5])`.
+- **Entry handover (road mode -> obstacle planner).**
+  - Fires when a bollard-class circle is detected ahead within 8 m (current scan) on 2 consecutive scans.
+  - Mirrors the exit trigger; it is debounced so that a single false cluster doesn't take control.
+  - The obstacle planner gets the near-field memory from then on.
+- **Goal: receding, no goal line.**
+  - The obstacle planners get a short segment across the road at a fixed arc distance ahead of the car (12 m, the
+    GoalFlow horizon), with half-length = the track half-width minus 0.5 m.
+  - It is placed from the v3 map pose and goes in the same input slot as today's goal line (`goal_line`, endpoints
+    right / left; GoalFlow raster channel 5).
+  - It is recomputed every scan, so it never leaves the road and has no endpoints at the edges to snap to.
+- **Exit handover (obstacle planner -> road-centre follower).**
+  - Fires when no bollard-class circle is ahead within 8 m (current scan and memory, ego x > 0) for 5 consecutive
+    scans AND the car is past the last remembered pin.
+  - Hand back if a bollard reappears ahead within 8 m.
+  - The follower is pure pursuit on the track centreline placed through the v3 map pose. It drives under the speed
+    policy to the stop line and stops within 3.5 m: target 1.0 m before the line, hold 1.0 s. The episode ends after
+    the hold.
+- **Edges: camera model from Juno's ZED 2i** (Can, 2026-12-07; AD-SEM `dev` as described by Can at 03c7bf8; intrinsics
+  and mount checked read-only on the local AD-SEM `origin/dev` 287ffca). Painted white lines are seen by the camera
+  only; the LiDAR doesn't see paint.
+  - *Sensor.* ZED 2i left camera, HD720 1280 x 720, 30 fps grab; fx 532.655, fy 532.595, cx 621.155, cy 349.68
+    (distortion ignored: rectified image). The edge is the boundary of the TwinLiteNet+ road mask projected to the
+    ground by a flat-ground homography (the BEV), as AD-SEM's road-centre pipeline does.
+  - *Mount.* `base_link -> zed_camera_link` = (+1.1, 0, +1.0) m, no rotation (pitch 0). **Where base_link is on Juno**
+    (Can, 2026-12-07): to the left of the car, about 0.4 m from the front axle. The simulator's reference is the rear
+    axle (wheelbase 1.60 m; front overhang 0.64 m assumed, not measured).
+    - If base_link is 0.4 m *behind* the front axle: base_link x = 1.20 m and the camera x = 2.30 m from the rear
+      axle, about 0.06 m ahead of the assumed front bumper (2.24 m). If 0.4 m *ahead*: camera x = 3.10 m, 0.86 m past
+      the bumper, implausible. The draft assumes behind: **camera at x = 2.30 m from the rear axle**.
+    - The camera shares base_link's lateral offset (y = 0 in the transform), so it sits **left of the centreline by
+      base_link's offset** (value open). Height 1.0 m above base_link: base_link's height (ground or axle) is open.
+    - The derived numbers below assume the camera height above the ground h = 1.0 m and lateral offset 0. A left offset
+      e shifts the visible-edge distances: the left edge enters view (|y| - e) x 0.86 earlier, the right edge
+      (|y| + e) x 0.86 later.
+  - *Field of view (derived).* Horizontal 49.4 deg left / 51.0 deg right of the axis; vertical 34.8 deg below the axis.
+    - The ground is visible from 1.44 m ahead of the camera (2.54 m ahead of base_link).
+    - An edge at |y| m enters the image at camera x >= |y| / tan(49.4 deg) = 0.86 |y|. With the car centred: 5.2 m on
+      w12, 6.0 m on w14.
+    - So **the edges beside the car and up to ~5-6 m ahead are out of view**. The planners need edge memory (as
+      today's `edge_memory`), or the map.
+  - *Range.* Detections from the near limit to 12 m ahead of the camera. The BEV is calibrated at 7.5 m and 10 m
+    (`bev_matrix.npz` rows `y_7_5`, `y_10`); beyond 10 m it is extrapolated. Depth max 20 m is irrelevant for paint.
+  - *Noise (derived, per detected edge point).*
+    - Boundary pixel noise sigma 2 px (estimate) gives:
+      - along-range error 2 x^2 / (fy h): 0.09 m at 5 m, 0.21 m at 7.5 m, 0.38 m at 10 m;
+      - lateral error 2 x / fx: 0.02 / 0.03 / 0.04 m.
+    - Attitude: the flat-ground homography assumes pitch 0 and roll 0. A per-frame pitch error delta (vibration, braking
+      squat, road slope) scales the projected distance by about (1 + x delta / h), so a lateral edge at y shifts by
+      about y x delta / h. With a 0.5 deg pitch error: 0.26 m at x 5 m, 0.39 m at 7.5 m, 0.52 m at 10 m for y = 6 m.
+      Model it as a per-frame pitch sigma 0.3 deg and roll sigma 0.3 deg plus a per-episode bias sigma 0.2 deg
+      (estimates; Juno's attitude spread unmeasured). It is applied as a real re-projection of the true line points, so
+      the error grows with x^2 as on the car.
+  - *Occlusion.* A pin between the camera and the line hides the line behind it (a ray test from the camera to each
+    line point against the pin circles, 0.225 m).
+  - *Dropouts (estimates).* Each 1 m line segment missing with p = 0.1 per frame (worn paint, glare), and a whole side
+    missing with p = 0.02 per frame (segmentation failure).
+  - *Rate and latency (estimates, to be measured on the Orin).* Segmentation at 10 Hz (the scan rate), 0.1 s latency.
+  - *Option:* cone edge markers (Art. 406e / 408b-c, "where the white line is not clear", and at track exits) in 30% of
+    scenes, placed as today and visible to the LiDAR and as cones.
+  - The camera's depth also sees the pins (AD-SEM's Nav2 costmap uses the ZED point cloud: obstacle height 0.8-1.5 m,
+    range 0.5-15 m, ~5 Hz). It is not modelled: pins stay LiDAR-only, as today, unless Can wants camera depth as a
+    second obstacle source.
+- **Success** = the obstacle sector without collision or exit, both handovers, and a stop within 3.5 m of the stop
+  line. Composite score as in step 5 (collision -100, exit -50, stall -20, success +1). The 30 s stationary rule
+  applies; the time limit scales with the length (120 s + 2 s per metre over 45 m).
+- **Simulator errors:** v3 (rigid odometry, bounded map localisation). It is a new preset, `sem_course_v2_w12 / _w14`;
+  course v1 presets stay unchanged and reproducible.
+- **Seeds:** same split ranges (train 100000+, val, dev 800000-800499, test 500000-500499). The course v2 layouts are a
+  new draw, so course v1 and course v2 results are not paired by seed.
+
+*What changes per planner.*
+- **(a) observed_stubfix:**
+  - The corridor end logic snaps to the goal line's endpoints. With the receding segment it targets the segment
+    instead. This removes the goal-line-corner exits (800112 / 800116 / 800283) by construction.
+  - The goal-cut guard and "no edges" brake need re-checking with camera edges (sparser, noisier, dropouts).
+- **(a)+filter:** as (a). Its filter circles and memory are unchanged; it gets the same handovers.
+- **(c) observed_l3_noedge:** as (a) for the goal. It doesn't use edges, so the camera model only affects the exit
+  check.
+- **GoalFlow:**
+  - Raster channel 5 (goal) becomes the receding segment. The edge channels come from the camera model.
+  - The edge channels then show only the camera's view (from ~5-6 m ahead) plus memory.
+  - The ego vector: speed and steer are unchanged; any goal-relative entry is recomputed from the receding goal.
+  - The training data must be regenerated: teacher on course v2, v3 errors, receding goal, camera edges, rolling entry.
+    Course v1 checkpoints are out of distribution on course v2 (different goal channel), so a course v2 comparison
+    needs the retrained model.
+- **Teacher (privileged lattice):** it plans to the receding segment and uses true edges and pins. It drives the
+  obstacle sector only; the follower drives the road.
+
+*What has to be re-run / retrained.*
+- Classical baselines (a), (a)+filter, (c) on course v2, w12 and w14, dev seeds x L0-L4 (6 configs), compared with
+  course v1 only descriptively (not paired).
+- GoalFlow: the next training round with the validation fix, v3 errors and course v2 data. Then the reference run (w12,
+  w14) and, if needed, the equivalence gate for the fast backend on the new inputs.
+- The selection study and failure-risk critic (5b) are re-done on course v2 decision scans if pursued.
+
+*Never-stop (step 5) and the handover on course v2.*
+- The step-5 design fits course v2 directly. The never-stop variants (sim only) apply between the entry and exit
+  handovers; the follower does the stop at the real stop line.
+- Step 5 success (sector clean, handovers, stop within 3.5 m) = course v2 success.
+- Logging as in step 5, plus the entry-handover position.
+- Step 5 runs on course v2 after the classical course v2 baselines and the retrained GoalFlow, and is re-registered
+  then.
+
+*Expected run times (estimates).*
+- Course v2 episodes are longer: about 70-120 m vs about 45 m today. The road parts are cheap (follower, no lattice /
+  network), so the planner time stays about the same.
+- Classical: about 1.3-1.6x today's 30-47 min per config, i.e. 45-75 min per config and about 5-7 h for six.
+- GoalFlow reference: about 5-6 h per width with the fast backend.
+- Training data generation and training: to be measured on a small pilot first (a 100-scene smoke run reported before
+  any full generation).
+- Implementation (preset, entry, receding goal, handovers, camera edge model, tests): about a day of code and tests
+  before any run.
+
+**COURSE V2 FINAL SPEC (Can's approval with values, 2026-12-07; written before any code; supersedes the draft above
+where they differ).** Course v1 (`sem_course_w12 / _w14`) stays unchanged and reproducible; course v2 is the new presets
+`sem_course_v2_w12 / _w14`. **Nothing runs on course v2 until Can's go** (after the implementation report).
+
+*1. Layout (decided).*
+- Spawn at s = 0. Approach 15-20 m (uniform) from the spawn to the sector start (the first pin is at or after it).
+- Obstacle sector: length uniform 25-30 m, **8-12 pins** (uniform, any length; final), today's placement rules (rows /
+  scatter / wall, door rule, edge keep-out, ~5% no-route scenes); feasibility by the oracle from the entry pose to 2 m
+  past the sector end.
+- After the sector, 30-70 m (uniform) of road to the stop line with the stop sign (post + board as today); the track
+  continues 10 m past the stop line.
+- Edge-marker cones in **30%** of scenes (1-6, just outside the edge, as today); LiDAR-visible, not obstacles.
+- Own random streams: layout as the generic generator; trackside objects `[seed, 77]` (as v1); course v2 extras (lengths,
+  curvature, entry) `[seed, 5]`.
+
+*2. Track curvature (Can: the Silesia Ring profile, or an agreed range).* No `.xodr` exists on this machine. Chapter II
+Art. 240 says the track coordinates are on the Shell Eco-marathon Data and Telemetry Portal; that file (or the
+colleague's `.xodr`) can be dropped in through `track_loader.PolylineTrack` and then replaces the generated profile.
+Until then, **PROPOSED range (to be agreed by Can; implemented as parameters):**
+- The centreline is a curvature profile kappa(s): piecewise-constant segments, 10-30 m long (uniform), joined by
+  linear-curvature (clothoid) transitions of 5 m.
+- Approach and obstacle sector: straight with p 0.5, else |kappa| ~ U(1/300, 1/100) (R 100-300 m: the map's zone is on
+  the final straight).
+- Road after the sector: straight with p 0.4, else |kappa| ~ U(1/200, 1/30) (R 30-200 m; 1/30 = today's generic-track
+  maximum, 3.3 x Juno's R_min 9.07 m), random sign per segment.
+- Implemented as a dense polyline (0.1 m stations) with a KD-tree Frenet projection, the same interface as `Track`.
+
+*3. Entry (decided in the draft).* Rolling start in the nominal band: v0 ~ U(6, 8 km/h); lateral offset ~ N(0, 0.35 m)
+clipped to +-0.7 m; heading error ~ N(0, 2 deg) clipped to +-5 deg; stream `[seed, 5]`.
+
+*4. Modes and handovers.*
+- **Road mode** (the TwinLiteNet road-centre follower stand-in): pure pursuit on the track centreline placed through the
+  map pose (v3), nominal band.
+- **Entry handover (road -> obstacle planner):** a bollard-class circle (`cluster_obstacles` of the LiDAR scan, camera
+  class pin) ahead (ego x > 0) within 8 m and inside the track (lateral |d| < half-width from the map pose) on 2
+  consecutive scans. The obstacle planner is reset at the handover and called from then on (its memory starts there).
+- **Exit handover (obstacle planner -> road mode):** no bollard-class circle ahead within 8 m in the current scan or in
+  the handover monitor's memory (pins seen, kept in the odometry frame, merged within 0.5 m) for 5 consecutive scans,
+  AND every remembered pin is behind the car's rear bumper (ego x < -0.64 m).
+- **Hand back** (road -> obstacle) by the entry rule (2 scans) if a pin reappears ahead within 8 m.
+- The emergency check (0.12 m on the followed path inside the stopping distance) stays active in every mode, as on the
+  car (Can: the safety filter and emergency stop stay); in road mode its circles are this scan's clusters.
+- **Stop:** in road mode only, the existing stop-line logic: target the front bumper 1.0 m before the line, hold 1.0 s;
+  the episode ends after the hold.
+
+*5. Goal: receding segment, no goal line.* Every scan, a segment across the road at arc distance 12 m ahead of the map
+pose's s, half-length = half-width - 0.5 m, placed through the map pose into the ego frame; it goes into the
+`goal_line` slot (endpoints right, left). The goal never reaches the stop line's side objects (the follower drives
+there).
+
+*6. Edges: camera model (Can's values; assumptions labelled).* The LiDAR sees no paint: course v2 has **no LiDAR
+road-edge points**. Edges come from the ZED 2i model:
+- Camera at base_link + (1.1, 0, 1.0) m = **ego (2.30, 0.0), 1.00 m above the ground** (item 7), pitch 0.
+- **Lens 2.1 mm, HFOV 110 deg** (+-55 deg; Can). Pinhole with fx = fy = 640 / tan(55 deg) = 448.1 px on HD720 (derived;
+  AD-SEM's rectified HD720 intrinsics, fx 532.655, imply ~100 deg after rectification; the 110 deg value is used).
+  Ground visible from 1.24 m (VFOV +-38.8 deg); edges at |y| enter the view from x = 0.70 |y| ahead of the camera
+  (w12 centred: 4.2 m, w14: 4.9 m).
+- **Range:** reliable 2-12 m (ground distance from the camera), degraded 12-15 m, nothing beyond 15 m (Can).
+- **Timing (Can):** camera 24-27 fps real, segmentation every 3rd frame: update intervals 3 / f with f ~ U(24, 27) fps
+  per interval (0.111-0.125 s, mean 8.5 Hz). Capture at the first simulator step (0.05 s) at or after the scheduled
+  time; the update becomes available at the first step >= capture + **60 ms inference latency** (assumption until
+  measured on the Orin). Each update keeps its capture time and the believed (odometry) pose at capture; it is held
+  between updates and at each replan moved into the current ego frame with the odometry (`to_frame(from_frame(p,
+  belief_capture), belief_now)`). Its age at the replan is logged.
+- **Geometry and noise (assumptions, labelled):** each true edge point (0.5 m spacing along both lines) is projected
+  into the image by the true camera (per-update pitch and roll errors), pixel noise is added, and it is projected back
+  to the ground by the nominal flat-ground model (pitch 0, roll 0, h 1.0 m). So range error grows with x^2 as on the
+  car. Pixel noise sigma 2 px (12-15 m band: 4 px); attitude per update: pitch sigma 0.3 deg, roll sigma 0.3 deg; per
+  episode bias: pitch sigma 0.2 deg, roll sigma 0.2 deg.
+- **Occlusion:** a ray from the camera to the ground point is blocked by an object whose height at that distance
+  ((1 - t/T) x 1.0 m) lies between its bottom and top: pins (1.10 m) always block, cones (0.40 m) block points
+  beyond 1/0.6 of their distance, the stop-sign board by its height band.
+- **Dropouts (assumptions):** each 1 m line segment missing with p 0.1 per update (0.3 in the 12-15 m band); a whole
+  side missing with p 0.02 per update.
+- Own random stream `[seed, 6]`; the LiDAR's draws are unchanged.
+- The pins stay LiDAR-only (camera depth not modelled).
+
+*7. Reference point (Can).* **base_link = 0.4 m behind the front axle = 1.20 m ahead of the rear axle (wheelbase 1.60
+m), at ground level, on the centreline.** The simulator's vehicle model (kinematic bicycle), footprint (body x from
+-0.6375 to +2.2375 m, overhangs assumed symmetric), controller (pure pursuit at the rear axle), LiDAR mount and every
+observation use the **rear-axle centre** as the ego origin. Mapping: ego = base_link + (1.20, 0, 0); a base_link point
+(x, y, z) is ego (x + 1.20, y, z). Recorded as `BASE_LINK_X = 1.20` in `sim/config.py`.
+- Flags: `configs/vehicle.yaml` gives the camera at 1.25 m above the ground (SVO2, 2026-11-18); the AD-SEM transform
+  with base_link at the ground gives 1.00 m. Course v2 uses 1.00 m (Can's item 4). The camera then sits 0.06 m ahead of
+  the assumed front bumper (front overhang unmeasured).
+
+*8. Odometry levels zed_spec / zed_2x (Can).* ZED 2i spec visual-inertial drift: **0.35% of distance (translation),
+0.005 deg/m (rotation)**; zed_2x = twice both. Model (rigid odometry, as v2 / v3): per-episode biases drawn once,
+along-track and lateral translation bias each ~ N(0, 0.35% / sqrt 2) per metre, yaw bias ~ N(0, 0.005 deg) per metre,
+applied in the car frame to each replan's true motion (so the 2D error is 0.35% of the distance at 1 sigma, plus the
+heading-driven lateral error). Perception noise and map-localisation sigmas of zed_spec / zed_2x = L1's (assumption,
+as for EMX). Reported next to L0-L4, with a table of each level's odometry error (position and heading, 1 sigma, by
+Monte Carlo) after 25 m and 100 m.
+
+*9. Success, score, limits.*
+- **Success** = no collision, no exit, both handovers fired, and a stop within 3.5 m before the stop line (front bumper)
+  followed by the 1 s hold.
+- Other outcomes: collision, exit, stalled (stationary > 30 s, rule 407f), timeout, **stop_miss** (the front crosses
+  the stop line without a valid stop).
+- Time limit: 120 s + 2 s per metre of course (spawn to stop line) over 45 m.
+- Composite score per episode (as step 5): collision -100, exit -50, stalled / timeout -20, stop_miss -20 (proposed,
+  same as a stall), success +1.
+- Logged per episode: entry / exit handover s and time, hand-backs, stop position, camera update age (mean / max).
+
+*10. Time limit (Art. 238), quoted.* Chapter II (Poland 2026), section "5. Autonomous Driving Competition", Article 238
+"Attempt Requirements": *"For the attempt to be valid, teams must complete the course in a maximum time of eight (8)
+minutes for a total distance of 1.30 km. The time requirement for Prototype and Urban Concept vehicle categories is the
+same."* Section 5 says it is read with Chapter IV, and Chapter IV Art. 409 sends time limits to Chapter II, so the
+limit applies to the autonomous event: >= 9.75 km/h on average. Until clarified, the simulator keeps the 6-8 km/h band,
+and every course v2 summary is marked **"speed band under review (Art. 238)"**.
+
+*11. Planners.* No planner change. The receding segment fills the goal slot of every planner; the camera edges fill the
+edge inputs. Course v1 GoalFlow checkpoints are out of distribution on course v2 (goal channel, camera edges);
+reported as such.
+
+*12. Tests (before any run).* Course v1 reproduces its logged rows; profile-track geometry (Frenet round trip,
+curvature bounds, continuity); course v2 scene ranges and determinism; entry draws; receding goal; camera model (FOV,
+range, occlusion, zero-noise exactness, x^2 error growth, update timing and latency, odometry move); handover state
+machine (entry debounce, exit rule, hand-back); zed odometry statistics; one end-to-end episode per preset with (a).
+
+**COURSE V2 IMPLEMENTATION NOTES (2026-12-07; implementation decisions and clarifications where the spec left a
+choice; no run).** Code: `src/gfsem/sim/course_v2.py`; tests `tests/test_course_v2.py`; report
+`reports/lidar_demo/sem_course/course_v2/IMPLEMENTATION.md`.
+- *Handover debounce (clarifies spec 4).* "On 2 consecutive scans" = the same pin (within 0.5 m in the odometry frame)
+  seen within 8 m on 2 consecutive scans; only such confirmed pins enter the handover memory. Reason: the simulator's
+  clutter clusters (up to 5 per scan at L4, half pin-labelled, some just inside the edge) are independent per scan;
+  counting any pin on 2 scans would hand control over in most L4 approaches and keep the exit from ever firing. The exit's
+  current-scan check stays raw (any pin-class cluster ahead within 8 m resets the count).
+- *Handover range* is measured from the ego origin (rear axle): in the smoke episodes the entry fired 5.1-5.4 m between
+  the front bumper and the first pin. Measuring from the front bumper instead would give ~7.5 m. Kept as specified; flagged.
+- *Planner reset* only at the first entry; a hand-back keeps the planner's state.
+- *Camera noise by level:* L0 = exact edges (no pixel / attitude noise, no dropouts), as the LiDAR edges at L0; L1-L4,
+  EMX and the zed levels share the same camera noise (spec 6 values; not scaled with the level).
+- *Oracle:* from the entry pose (s 0, entry offset and heading) to 2 m past the sector end, standing start (the oracle
+  has no speed).
+- *Outcome stop_miss* also covers a stop outside the 3.5 m window and a stop without both handovers.
+- *Stop-line logic* only in road mode after the exit handover; the emergency check is active in every mode.
+- *Curvature profile:* where a 5 m transition does not fit before the sector end, the last sector segment is held to the
+  sector end, so the road range always starts at the sector end (test-found bug, fixed before any run).
+- *Scene cache:* `data/scene_cache/course_v2/<hash of the generator's sources>/` (git-ignored). Generation costs about
+  2-6 s per feasible scene and up to ~80 s for some no-route scenes (the oracle searches the longer course); course v1
+  generation is unchanged (0.5 s).
+- *Shared-module edits (course v1 unchanged, tested):* `NoiseLevel` gets optional `vio_*` fields; `Odometry` uses them
+  only when set; `lidar.scan(road_edges=False)` skips the LiDAR edges (default True); `Scene` gets optional `course`,
+  `preset`, `v2`; `BASE_LINK_X` in `sim/config.py`; `eval_corridor.py --scene-preset sem_course_v2_w12 / _w14`.
+
+**COURSE V2 DECISIONS (Can, 2026-12-07 evening; written before any course v2 run; supersede the final spec and the
+implementation notes where they differ).**
+1. *Curvature:* the proposed range is adopted as an **assumption** (approach and sector straight with p 0.5, else R
+   100-300 m; after the sector down to R 30 m). It is replaced by the real profile once Can has the track coordinates
+   from the SEM Data & Telemetry Portal (Art. 240).
+2. *Planning handover (road mode -> obstacle planner):* measured from the **front bumper**: the first pin detected within
+   **11 m of the front bumper** on two consecutive scans at the same place (0.5 m, odometry frame). Hand-back uses the
+   same rule. The exit handover is unchanged (no pin ahead within 8 m of the ego origin, raw scan and memory, 5 scans,
+   all remembered pins behind the rear bumper); the handover memory holds the pins confirmed by the 11 m rule.
+3. *Camera height* 1.00 m (AD-SEM transform, base_link at the ground + 1.0 m) until Can measures it. **Conflict noted:**
+   `configs/vehicle.yaml` gives 1.25 m (SVO2 headers, 2026-11-18).
+4. *Camera FOV: the rectified intrinsics* (AD-SEM HD720: fx 532.655, fy 532.595, cx 621.155, cy 349.68), i.e. 100.4 deg
+   horizontal (49.4 deg left, 51.0 deg right of the axis), 34.8 deg below the axis; not 110 deg.
+5. *stop_miss = -20* in the composite score.
+6. *Judgment calls kept, labelled:* (i) the two-scan same-place confirmation for handovers (a single clutter cluster
+   never takes control); (ii) camera noise zero at L0 and constant (spec values) at L1-L4 (and EMX / zed levels).
+7. *Speed (Can: last year Juno drove the road at ~12 km/h and slowed to 6-8 km/h for the obstacles; Art. 238 is met).*
+   The "speed band under review" label is dropped.
+   - **Road mode: 12 km/h**, Juno's valve bang-bang in an 11-13 km/h band (+-1 km/h as the 6-8 km/h band around 7;
+     assumption). The rolling entry speed is drawn in the same band. 12-15 km/h only as a later sensitivity check.
+   - **Slow-down by coasting, no braking:** when the first pin is detected within **40 m of the front bumper** on two
+     consecutive scans (same place), road mode cuts the drive and coasts (existing coast model, 0.1 m/s^2; assumption
+     until Can measures Juno's coast-down) until the planning handover. In the obstacle planner the speed policy is
+     unchanged (nominal band 6-8 km/h by the valve, i.e. coasting down from above; light braking only in its slow mode
+     when uncertain; emergency brake).
+   - **Expected consequence (stated before the runs):** coasting from 12 to 8 km/h at 0.1 m/s^2 takes ~31 m, and the
+     pins are 15-20 m + the sector away at the spawn, so the obstacle planner will usually start above 8 km/h. Reported,
+     not hidden: speed at the planning handover and at the first pin (front bumper reaching the first pin's arc
+     position) per episode, and the share above 8 km/h.
+   - After the exit handover road mode accelerates back to 12 km/h with Juno's valve model; the stop at the stop line is
+     road mode's (full brake from 12 km/h, as on the car's road-centre mode).
+   - **Sensitivity:** coast deceleration 0.05 m/s^2 on (a), w12 (`--coast-decel 0.05`).
+8. *LiDAR range:* the simulator's max range was **40 m** for every run so far (EMX rated 200 m at 10% reflectivity). A
+   pin 40 m from the front bumper is ~41.2 m from the roof sensor, so **course v2 uses 45 m** (`V2Config.lidar_max_range`;
+   course v1 keeps 40 m). Checked: at L2 the first pin is clustered as a pin in 20 of 20 scans at 40, 30 and 11 m from the
+   bumper.
+9. *Runs (Can's go):* course v2 classical baselines (a), (a)+filter, (c) at w12 and w14, dev seeds 800000-800499 x
+   L0-L4, simulator v3 (`--odometry rigid --maploc bounded`), roof mount, EMX beams, juno_bangbang, light-brake slow
+   mode; one at a time; then the coast sensitivity; per-config report (success, composite score, collisions, stalls,
+   exits per level, handover and speed statistics). Then the GoalFlow course v2 training plan is drafted, not run.
+
+**QUEUED (colleague's CARLA seed 9005, Can 2026-12-07; memory work; diagnostic first, needs Can's go to run).**
+Footprint-only side circles: filter circles beside or behind the front edge of the footprint (circle centre at ego x
+<= body front 2.2375 m) constrain each candidate only through its swept footprint along the candidate (poses after the
+current one), instead of blocking every candidate at the current pose. Read-only counterfactual on R1's 65 real-pin
+stalls (FIT_DIAG harness, final scans, same RNG state) and the v3 reference stalls (w12 107, w14 86): stalls with a safe
+candidate; chosen candidate within 0.12 m of a TRUE pin; stalls where any safe candidate is within 0.12 m of a TRUE pin
+(the memory counterfactuals' safety columns), plus the safety set. No planner change from this entry.
+
+**Local data housekeeping (Can, 2026-12-05; nothing in R1-R12 or the Kaggle training reads these folders).**
+- `data/sim` (old generic-track data, 3.3 GB) is archived as `sim.zip` (2.3 GB) in a private Google Drive folder;
+  SHA-256 `e958d8b44ed87f2d3119cf28747844444edf2b6972181b67eaf00c95629051d5`, stored in `data/sim_archive.sha256`.
+  The local copy is moved out of the repo. Restore:
+  1. download `sim.zip` from the private Drive folder into the repo root;
+  2. check it: `shasum -a 256 -c data/sim_archive.sha256` (run from the repo root, where `sim.zip` sits; it must print
+     `sim.zip: OK`);
+  3. unpack: `unzip sim.zip -d data/` (gives `data/sim/`).
+- `data/sim_juno/mm_juno_train` and `mm_juno_val` (8.05 GB) are moved out of the repo. They are an exact repack of the
+  330 shards in `data/sim_juno` (checked: all 20 arrays, every frame, byte-identical with NaN equal). Rebuild:
+  `.venv/bin/python scripts/prepare_training.py --splits juno_val,juno_train --memmap --root data/sim_juno` (a few
+  minutes, about 11 GB RAM peak; not during an evaluation run); verify against `data/sim_juno/MANIFEST_memmaps.json`
+  (SHA-256 per file, the same files as the private Kaggle dataset `gfsem-juno-data`). The shards stay: they also hold
+  `scene_outcome` (teacher outcome per scene), which exists nowhere else.
+- Also moved out: the local copy of the Kaggle data upload folder (`data/kaggle_upload/gfsem-juno-data`, the same memmaps
+  plus the scene indexes; the uploaded private dataset is unchanged), `runs/l2_resume_test` and `runs/l2_smoke`
+  (obsolete tests).
 
 Data-generator integration (competition branch, seed dispatch for scenes 600000-799999, stored sensor position,
 `juno_train` / `juno_val` splits) is written but not run (part 2 held by the stop rule); also written: Kaggle notebook
