@@ -30,6 +30,7 @@ configs/juno_relevant_info.xlsx
 reports/**/*.pt
 goalflow_audit.zip
 runs/kaggle_eval_*
+.claude/settings.local.json
 
 # local artefacts: archives, weights, process-group files, raw per-episode rows, run timings, scratch dirs, editor config
 *.zip

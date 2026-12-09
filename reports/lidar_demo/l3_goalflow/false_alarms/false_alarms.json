@@ -1,0 +1,2075 @@
+[
+ {
+  "seed": 419,
+  "level": "L0",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "real",
+    "surface_dist": 0.07,
+    "err_single": 0.295,
+    "err_3scan": 0.295,
+    "n_assoc": 3
+   }
+  ],
+  "best_true_clearance": 0.12368419766426086
+ },
+ {
+  "seed": 28,
+  "level": "L1",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.167,
+    "err_single": 0.058
+   }
+  ],
+  "best_true_clearance": 0.16717466711997986
+ },
+ {
+  "seed": 269,
+  "level": "L1",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.222,
+    "err_single": 0.028
+   }
+  ],
+  "best_true_clearance": 0.13316947221755981
+ },
+ {
+  "seed": 399,
+  "level": "L1",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [],
+  "best_true_clearance": 0.11989286541938782
+ },
+ {
+  "seed": 11,
+  "level": "L2",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.146,
+    "err_single": 0.104
+   }
+  ],
+  "best_true_clearance": 0.1751454770565033
+ },
+ {
+  "seed": 28,
+  "level": "L2",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.139,
+    "err_single": 0.086
+   }
+  ],
+  "best_true_clearance": 0.22516539692878723
+ },
+ {
+  "seed": 50,
+  "level": "L2",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 4.31
+   }
+  ],
+  "best_true_clearance": 2.1563546657562256
+ },
+ {
+  "seed": 79,
+  "level": "L2",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 12.425
+   }
+  ],
+  "best_true_clearance": 9.857224464416504
+ },
+ {
+  "seed": 107,
+  "level": "L2",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.035,
+    "err_single": 0.19
+   }
+  ],
+  "best_true_clearance": 0.22634771466255188
+ },
+ {
+  "seed": 124,
+  "level": "L2",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "real",
+    "surface_dist": -0.23,
+    "err_single": 0.02,
+    "err_3scan": 0.005,
+    "n_assoc": 3
+   },
+   {
+    "category": "remembered",
+    "surface_dist": -0.169,
+    "err_single": 0.081
+   }
+  ],
+  "best_true_clearance": 0.19609439373016357
+ },
+ {
+  "seed": 125,
+  "level": "L2",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 4.195
+   },
+   {
+    "category": "phantom",
+    "surface_dist": 4.325
+   }
+  ],
+  "best_true_clearance": 2.3258209228515625
+ },
+ {
+  "seed": 134,
+  "level": "L2",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.182,
+    "err_single": 0.043
+   }
+  ],
+  "best_true_clearance": 0.1281927525997162
+ },
+ {
+  "seed": 155,
+  "level": "L2",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.141,
+    "err_single": 0.109
+   }
+  ],
+  "best_true_clearance": 0.19308876991271973
+ },
+ {
+  "seed": 162,
+  "level": "L2",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.192,
+    "err_single": 0.058
+   },
+   {
+    "category": "remembered",
+    "surface_dist": -0.211,
+    "err_single": 0.039
+   }
+  ],
+  "best_true_clearance": 0.17576229572296143
+ },
+ {
+  "seed": 167,
+  "level": "L2",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.213,
+    "err_single": 0.012
+   }
+  ],
+  "best_true_clearance": 0.12514987587928772
+ },
+ {
+  "seed": 215,
+  "level": "L2",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.104,
+    "err_single": 0.146
+   }
+  ],
+  "best_true_clearance": 0.20686376094818115
+ },
+ {
+  "seed": 225,
+  "level": "L2",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.2,
+    "err_single": 0.025
+   }
+  ],
+  "best_true_clearance": 0.13815656304359436
+ },
+ {
+  "seed": 269,
+  "level": "L2",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.211,
+    "err_single": 0.039
+   }
+  ],
+  "best_true_clearance": 0.13128811120986938
+ },
+ {
+  "seed": 279,
+  "level": "L2",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 12.656
+   }
+  ],
+  "best_true_clearance": 9.61195182800293
+ },
+ {
+  "seed": 287,
+  "level": "L2",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.154,
+    "err_single": 0.096
+   }
+  ],
+  "best_true_clearance": 0.19076061248779297
+ },
+ {
+  "seed": 288,
+  "level": "L2",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.148,
+    "err_single": 0.102
+   }
+  ],
+  "best_true_clearance": 0.18134236335754395
+ },
+ {
+  "seed": 309,
+  "level": "L2",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.165,
+    "err_single": 0.06
+   }
+  ],
+  "best_true_clearance": 0.13923272490501404
+ },
+ {
+  "seed": 328,
+  "level": "L2",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 6.27
+   }
+  ],
+  "best_true_clearance": 4.001149654388428
+ },
+ {
+  "seed": 355,
+  "level": "L2",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.174,
+    "err_single": 0.076
+   }
+  ],
+  "best_true_clearance": 0.12124556303024292
+ },
+ {
+  "seed": 366,
+  "level": "L2",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 4.036
+   }
+  ],
+  "best_true_clearance": 2.922511100769043
+ },
+ {
+  "seed": 372,
+  "level": "L2",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 12.655
+   }
+  ],
+  "best_true_clearance": 9.71674633026123
+ },
+ {
+  "seed": 419,
+  "level": "L2",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.177,
+    "err_single": 0.048
+   }
+  ],
+  "best_true_clearance": 0.18331065773963928
+ },
+ {
+  "seed": 462,
+  "level": "L2",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.112,
+    "err_single": 0.113
+   }
+  ],
+  "best_true_clearance": 0.20817294716835022
+ },
+ {
+  "seed": 487,
+  "level": "L2",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 3.501
+   }
+  ],
+  "best_true_clearance": 1.9908610582351685
+ },
+ {
+  "seed": 489,
+  "level": "L2",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 12.908
+   }
+  ],
+  "best_true_clearance": 9.969216346740723
+ },
+ {
+  "seed": 11,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.137,
+    "err_single": 0.113
+   }
+  ],
+  "best_true_clearance": 0.16919922828674316
+ },
+ {
+  "seed": 17,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.107,
+    "err_single": 0.143
+   }
+  ],
+  "best_true_clearance": 0.1702563464641571
+ },
+ {
+  "seed": 28,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.156,
+    "err_single": 0.069
+   }
+  ],
+  "best_true_clearance": 0.20680919289588928
+ },
+ {
+  "seed": 43,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.045,
+    "err_single": 0.27
+   }
+  ],
+  "best_true_clearance": 0.29963377118110657
+ },
+ {
+  "seed": 50,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 4.687
+   }
+  ],
+  "best_true_clearance": 2.1764347553253174
+ },
+ {
+  "seed": 79,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 11.784
+   }
+  ],
+  "best_true_clearance": 9.40488338470459
+ },
+ {
+  "seed": 114,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 5.986
+   },
+   {
+    "category": "phantom",
+    "surface_dist": 7.938
+   }
+  ],
+  "best_true_clearance": 4.878560543060303
+ },
+ {
+  "seed": 119,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 6.37
+   }
+  ],
+  "best_true_clearance": 3.2116713523864746
+ },
+ {
+  "seed": 124,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "real",
+    "surface_dist": -0.199,
+    "err_single": 0.026,
+    "err_3scan": 0.021,
+    "n_assoc": 3
+   },
+   {
+    "category": "remembered",
+    "surface_dist": -0.113,
+    "err_single": 0.137
+   }
+  ],
+  "best_true_clearance": 0.22602927684783936
+ },
+ {
+  "seed": 125,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 3.834
+   }
+  ],
+  "best_true_clearance": 1.2093054056167603
+ },
+ {
+  "seed": 134,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.093,
+    "err_single": 0.318
+   }
+  ],
+  "best_true_clearance": 0.34492257237434387
+ },
+ {
+  "seed": 147,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.02,
+    "err_single": 0.23
+   }
+  ],
+  "best_true_clearance": 0.21730923652648926
+ },
+ {
+  "seed": 155,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "real",
+    "surface_dist": -0.185,
+    "err_single": 0.04,
+    "err_3scan": 0.034,
+    "n_assoc": 3
+   },
+   {
+    "category": "remembered",
+    "surface_dist": -0.104,
+    "err_single": 0.146
+   }
+  ],
+  "best_true_clearance": 0.2474595308303833
+ },
+ {
+  "seed": 158,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.194,
+    "err_single": 0.419
+   }
+  ],
+  "best_true_clearance": 0.4226352274417877
+ },
+ {
+  "seed": 162,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.129,
+    "err_single": 0.121
+   }
+  ],
+  "best_true_clearance": 0.21351075172424316
+ },
+ {
+  "seed": 170,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.14,
+    "err_single": 0.11
+   }
+  ],
+  "best_true_clearance": 0.1571805477142334
+ },
+ {
+  "seed": 183,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 12.196
+   },
+   {
+    "category": "phantom",
+    "surface_dist": 7.342
+   }
+  ],
+  "best_true_clearance": 4.618237018585205
+ },
+ {
+  "seed": 185,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.203,
+    "err_single": 0.047
+   }
+  ],
+  "best_true_clearance": 0.140577495098114
+ },
+ {
+  "seed": 190,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.031,
+    "err_single": 0.194
+   },
+   {
+    "category": "remembered",
+    "surface_dist": -0.184,
+    "err_single": 0.041,
+    "err_3scan": 0.011,
+    "n_assoc": 3
+   }
+  ],
+  "best_true_clearance": 0.3146052658557892
+ },
+ {
+  "seed": 206,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 8.166
+   }
+  ],
+  "best_true_clearance": 5.935549736022949
+ },
+ {
+  "seed": 207,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.175,
+    "err_single": 0.425
+   }
+  ],
+  "best_true_clearance": 0.4218709468841553
+ },
+ {
+  "seed": 221,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.019,
+    "err_single": 0.206
+   }
+  ],
+  "best_true_clearance": 0.2835114300251007
+ },
+ {
+  "seed": 278,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.063,
+    "err_single": 0.162
+   }
+  ],
+  "best_true_clearance": 0.2098112404346466
+ },
+ {
+  "seed": 287,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.111,
+    "err_single": 0.114
+   }
+  ],
+  "best_true_clearance": 0.14651021361351013
+ },
+ {
+  "seed": 298,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.109,
+    "err_single": 0.116
+   }
+  ],
+  "best_true_clearance": 0.20165374875068665
+ },
+ {
+  "seed": 310,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.003,
+    "err_single": 0.228
+   }
+  ],
+  "best_true_clearance": 0.27113988995552063
+ },
+ {
+  "seed": 319,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.037,
+    "err_single": 0.188
+   }
+  ],
+  "best_true_clearance": 0.23818901181221008
+ },
+ {
+  "seed": 328,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 6.161
+   },
+   {
+    "category": "phantom",
+    "surface_dist": 6.487
+   }
+  ],
+  "best_true_clearance": 4.758711338043213
+ },
+ {
+  "seed": 354,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 8.797
+   }
+  ],
+  "best_true_clearance": 5.328196048736572
+ },
+ {
+  "seed": 355,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.102,
+    "err_single": 0.148
+   }
+  ],
+  "best_true_clearance": 0.2156897783279419
+ },
+ {
+  "seed": 360,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.106,
+    "err_single": 0.119
+   }
+  ],
+  "best_true_clearance": 0.2365531027317047
+ },
+ {
+  "seed": 365,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.162,
+    "err_single": 0.063
+   }
+  ],
+  "best_true_clearance": 0.1866142451763153
+ },
+ {
+  "seed": 376,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 6.55
+   }
+  ],
+  "best_true_clearance": 4.64646577835083
+ },
+ {
+  "seed": 405,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 4.868
+   }
+  ],
+  "best_true_clearance": 1.7731783390045166
+ },
+ {
+  "seed": 407,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.0,
+    "err_single": 0.225
+   }
+  ],
+  "best_true_clearance": 0.32856395840644836
+ },
+ {
+  "seed": 417,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.077,
+    "err_single": 0.148
+   }
+  ],
+  "best_true_clearance": 0.25299206376075745
+ },
+ {
+  "seed": 431,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 5.151
+   }
+  ],
+  "best_true_clearance": 2.49377179145813
+ },
+ {
+  "seed": 437,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.182,
+    "err_single": 0.043
+   }
+  ],
+  "best_true_clearance": 0.14473965764045715
+ },
+ {
+  "seed": 462,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.036,
+    "err_single": 0.189
+   }
+  ],
+  "best_true_clearance": 0.25388553738594055
+ },
+ {
+  "seed": 463,
+  "level": "L3",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "real",
+    "surface_dist": -0.205,
+    "err_single": 0.02,
+    "err_3scan": 0.024,
+    "n_assoc": 3
+   },
+   {
+    "category": "remembered",
+    "surface_dist": -0.085,
+    "err_single": 0.14
+   },
+   {
+    "category": "remembered",
+    "surface_dist": -0.199,
+    "err_single": 0.026,
+    "err_3scan": 0.024,
+    "n_assoc": 3
+   }
+  ],
+  "best_true_clearance": 0.20400646328926086
+ },
+ {
+  "seed": 11,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.069,
+    "err_single": 0.181
+   }
+  ],
+  "best_true_clearance": 0.13601207733154297
+ },
+ {
+  "seed": 18,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.132,
+    "err_single": 0.357
+   }
+  ],
+  "best_true_clearance": 0.3039093315601349
+ },
+ {
+  "seed": 23,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.025,
+    "err_single": 0.225
+   }
+  ],
+  "best_true_clearance": 0.2820007801055908
+ },
+ {
+  "seed": 28,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "real",
+    "surface_dist": 0.193,
+    "err_single": 0.418,
+    "err_3scan": 0.417,
+    "n_assoc": 2
+   },
+   {
+    "category": "remembered",
+    "surface_dist": -0.159,
+    "err_single": 0.066,
+    "err_3scan": 0.103,
+    "n_assoc": 2
+   }
+  ],
+  "best_true_clearance": 0.19066867232322693
+ },
+ {
+  "seed": 32,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.108,
+    "err_single": 0.358
+   }
+  ],
+  "best_true_clearance": 0.442224383354187
+ },
+ {
+  "seed": 36,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.065,
+    "err_single": 0.16
+   },
+   {
+    "category": "remembered",
+    "surface_dist": -0.021,
+    "err_single": 0.204
+   }
+  ],
+  "best_true_clearance": 0.1583353579044342
+ },
+ {
+  "seed": 43,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.261,
+    "err_single": 0.486
+   }
+  ],
+  "best_true_clearance": 0.432820588350296
+ },
+ {
+  "seed": 44,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.243,
+    "err_single": 0.493
+   }
+  ],
+  "best_true_clearance": 0.3754318952560425
+ },
+ {
+  "seed": 61,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.248,
+    "err_single": 0.498
+   }
+  ],
+  "best_true_clearance": 0.4816097021102905
+ },
+ {
+  "seed": 73,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.104,
+    "err_single": 0.329
+   }
+  ],
+  "best_true_clearance": 0.33284273743629456
+ },
+ {
+  "seed": 75,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.005,
+    "err_single": 0.245
+   }
+  ],
+  "best_true_clearance": 0.21753144264221191
+ },
+ {
+  "seed": 79,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 12.285
+   },
+   {
+    "category": "phantom",
+    "surface_dist": 10.66
+   }
+  ],
+  "best_true_clearance": 8.854881286621094
+ },
+ {
+  "seed": 80,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 0.342
+   }
+  ],
+  "best_true_clearance": 0.6718939542770386
+ },
+ {
+  "seed": 81,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.298,
+    "err_single": 0.548
+   }
+  ],
+  "best_true_clearance": 0.4359557628631592
+ },
+ {
+  "seed": 106,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.114,
+    "err_single": 0.111
+   }
+  ],
+  "best_true_clearance": 0.1603699028491974
+ },
+ {
+  "seed": 107,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 0.417
+   }
+  ],
+  "best_true_clearance": 0.4347948133945465
+ },
+ {
+  "seed": 117,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 0.573
+   }
+  ],
+  "best_true_clearance": 0.5951735973358154
+ },
+ {
+  "seed": 119,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 6.313
+   }
+  ],
+  "best_true_clearance": 3.6226887702941895
+ },
+ {
+  "seed": 120,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 6.157
+   },
+   {
+    "category": "phantom",
+    "surface_dist": 8.604
+   }
+  ],
+  "best_true_clearance": 5.227420330047607
+ },
+ {
+  "seed": 124,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "class_flipped",
+    "surface_dist": -0.18
+   },
+   {
+    "category": "remembered",
+    "surface_dist": -0.035,
+    "err_single": 0.215
+   }
+  ],
+  "best_true_clearance": 0.2619411051273346
+ },
+ {
+  "seed": 130,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "real",
+    "surface_dist": -0.081,
+    "err_single": 0.144,
+    "err_3scan": 0.099,
+    "n_assoc": 3
+   },
+   {
+    "category": "remembered",
+    "surface_dist": -0.157,
+    "err_single": 0.068,
+    "err_3scan": 0.099,
+    "n_assoc": 3
+   }
+  ],
+  "best_true_clearance": 0.1518077552318573
+ },
+ {
+  "seed": 134,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.044,
+    "err_single": 0.181
+   }
+  ],
+  "best_true_clearance": 0.19932377338409424
+ },
+ {
+  "seed": 145,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.12,
+    "err_single": 0.345
+   }
+  ],
+  "best_true_clearance": 0.3445108234882355
+ },
+ {
+  "seed": 146,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.027,
+    "err_single": 0.198
+   }
+  ],
+  "best_true_clearance": 0.2252967655658722
+ },
+ {
+  "seed": 147,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.131,
+    "err_single": 0.381
+   }
+  ],
+  "best_true_clearance": 0.3057680130004883
+ },
+ {
+  "seed": 155,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "real",
+    "surface_dist": -0.081,
+    "err_single": 0.144,
+    "err_3scan": 0.072,
+    "n_assoc": 3
+   },
+   {
+    "category": "remembered",
+    "surface_dist": -0.048,
+    "err_single": 0.202
+   }
+  ],
+  "best_true_clearance": 0.2888120412826538
+ },
+ {
+  "seed": 166,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.029,
+    "err_single": 0.254
+   }
+  ],
+  "best_true_clearance": 0.3325689136981964
+ },
+ {
+  "seed": 170,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.022,
+    "err_single": 0.228
+   }
+  ],
+  "best_true_clearance": 0.17300724983215332
+ },
+ {
+  "seed": 172,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 12.615
+   },
+   {
+    "category": "phantom",
+    "surface_dist": 14.871
+   }
+  ],
+  "best_true_clearance": 11.12065601348877
+ },
+ {
+  "seed": 183,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 0.375
+   }
+  ],
+  "best_true_clearance": 0.4781933128833771
+ },
+ {
+  "seed": 190,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "real",
+    "surface_dist": -0.204,
+    "err_single": 0.021,
+    "err_3scan": 0.05,
+    "n_assoc": 3
+   },
+   {
+    "category": "remembered",
+    "surface_dist": 0.006,
+    "err_single": 0.231
+   },
+   {
+    "category": "remembered",
+    "surface_dist": -0.101,
+    "err_single": 0.124,
+    "err_3scan": 0.05,
+    "n_assoc": 3
+   }
+  ],
+  "best_true_clearance": 0.1565019190311432
+ },
+ {
+  "seed": 204,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 6.523
+   }
+  ],
+  "best_true_clearance": 4.496550559997559
+ },
+ {
+  "seed": 206,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 5.91
+   },
+   {
+    "category": "phantom",
+    "surface_dist": 7.215
+   }
+  ],
+  "best_true_clearance": 5.075778484344482
+ },
+ {
+  "seed": 220,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.008,
+    "err_single": 0.233
+   }
+  ],
+  "best_true_clearance": 0.2156377136707306
+ },
+ {
+  "seed": 221,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.107,
+    "err_single": 0.118
+   }
+  ],
+  "best_true_clearance": 0.13865259289741516
+ },
+ {
+  "seed": 225,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.055,
+    "err_single": 0.17
+   }
+  ],
+  "best_true_clearance": 0.2700592577457428
+ },
+ {
+  "seed": 240,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.145,
+    "err_single": 0.395
+   }
+  ],
+  "best_true_clearance": 0.31416118144989014
+ },
+ {
+  "seed": 269,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.11,
+    "err_single": 0.14
+   }
+  ],
+  "best_true_clearance": 0.19629895687103271
+ },
+ {
+  "seed": 273,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.063,
+    "err_single": 0.162
+   }
+  ],
+  "best_true_clearance": 0.19534257054328918
+ },
+ {
+  "seed": 278,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.017,
+    "err_single": 0.242
+   }
+  ],
+  "best_true_clearance": 0.28511062264442444
+ },
+ {
+  "seed": 279,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 4.637
+   },
+   {
+    "category": "phantom",
+    "surface_dist": 6.118
+   }
+  ],
+  "best_true_clearance": 2.0170435905456543
+ },
+ {
+  "seed": 287,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.032,
+    "err_single": 0.257
+   }
+  ],
+  "best_true_clearance": 0.26744428277015686
+ },
+ {
+  "seed": 288,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.029,
+    "err_single": 0.279
+   }
+  ],
+  "best_true_clearance": 0.2254558801651001
+ },
+ {
+  "seed": 298,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.041,
+    "err_single": 0.184
+   }
+  ],
+  "best_true_clearance": 0.22953906655311584
+ },
+ {
+  "seed": 302,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.177,
+    "err_single": 0.402
+   }
+  ],
+  "best_true_clearance": 0.2345201075077057
+ },
+ {
+  "seed": 307,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.181,
+    "err_single": 0.431
+   }
+  ],
+  "best_true_clearance": 0.41282153129577637
+ },
+ {
+  "seed": 310,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "real",
+    "surface_dist": -0.184,
+    "err_single": 0.041,
+    "err_3scan": 0.135,
+    "n_assoc": 3
+   },
+   {
+    "category": "remembered",
+    "surface_dist": 0.161,
+    "err_single": 0.411
+   }
+  ],
+  "best_true_clearance": 0.36975371837615967
+ },
+ {
+  "seed": 314,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.006,
+    "err_single": 0.231
+   }
+  ],
+  "best_true_clearance": 0.3044176399707794
+ },
+ {
+  "seed": 319,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.23,
+    "err_single": 0.455
+   }
+  ],
+  "best_true_clearance": 0.32478538155555725
+ },
+ {
+  "seed": 328,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 6.159
+   },
+   {
+    "category": "phantom",
+    "surface_dist": 5.383
+   },
+   {
+    "category": "phantom",
+    "surface_dist": 5.303
+   },
+   {
+    "category": "phantom",
+    "surface_dist": 5.095
+   }
+  ],
+  "best_true_clearance": 2.8328006267547607
+ },
+ {
+  "seed": 332,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.022,
+    "err_single": 0.203
+   }
+  ],
+  "best_true_clearance": 0.2351011335849762
+ },
+ {
+  "seed": 336,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 15.162
+   },
+   {
+    "category": "phantom",
+    "surface_dist": 15.884
+   }
+  ],
+  "best_true_clearance": 12.0795259475708
+ },
+ {
+  "seed": 349,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.195,
+    "err_single": 0.42
+   }
+  ],
+  "best_true_clearance": 0.4492770731449127
+ },
+ {
+  "seed": 350,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.021,
+    "err_single": 0.229
+   }
+  ],
+  "best_true_clearance": 0.1977940797805786
+ },
+ {
+  "seed": 355,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.019,
+    "err_single": 0.231
+   }
+  ],
+  "best_true_clearance": 0.2894260883331299
+ },
+ {
+  "seed": 359,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.157,
+    "err_single": 0.068
+   }
+  ],
+  "best_true_clearance": 0.14170518517494202
+ },
+ {
+  "seed": 360,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.073,
+    "err_single": 0.298
+   }
+  ],
+  "best_true_clearance": 0.36257901787757874
+ },
+ {
+  "seed": 366,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 5.192
+   }
+  ],
+  "best_true_clearance": 2.9071402549743652
+ },
+ {
+  "seed": 372,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 20.802
+   },
+   {
+    "category": "phantom",
+    "surface_dist": 16.699
+   },
+   {
+    "category": "phantom",
+    "surface_dist": 17.618
+   }
+  ],
+  "best_true_clearance": 13.640740394592285
+ },
+ {
+  "seed": 376,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 6.396
+   },
+   {
+    "category": "phantom",
+    "surface_dist": 7.059
+   }
+  ],
+  "best_true_clearance": 4.677801132202148
+ },
+ {
+  "seed": 388,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.17,
+    "err_single": 0.395
+   }
+  ],
+  "best_true_clearance": 0.3951632082462311
+ },
+ {
+  "seed": 405,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 5.221
+   }
+  ],
+  "best_true_clearance": 2.484997034072876
+ },
+ {
+  "seed": 417,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.066,
+    "err_single": 0.291
+   }
+  ],
+  "best_true_clearance": 0.3076113760471344
+ },
+ {
+  "seed": 431,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 3.011
+   }
+  ],
+  "best_true_clearance": 1.21914541721344
+ },
+ {
+  "seed": 447,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "phantom",
+    "surface_dist": 0.739
+   }
+  ],
+  "best_true_clearance": 0.727960467338562
+ },
+ {
+  "seed": 462,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.268,
+    "err_single": 0.493
+   }
+  ],
+  "best_true_clearance": 0.46468546986579895
+ },
+ {
+  "seed": 464,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": 0.218,
+    "err_single": 0.443
+   }
+  ],
+  "best_true_clearance": 0.381971150636673
+ },
+ {
+  "seed": 472,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.074,
+    "err_single": 0.151
+   },
+   {
+    "category": "remembered",
+    "surface_dist": -0.063,
+    "err_single": 0.162
+   }
+  ],
+  "best_true_clearance": 0.21068230271339417
+ },
+ {
+  "seed": 487,
+  "level": "L4",
+  "outcome": "stopped",
+  "reproduced": true,
+  "blocking": [
+   {
+    "category": "remembered",
+    "surface_dist": -0.058,
+    "err_single": 0.192
+   }
+  ],
+  "best_true_clearance": 0.28106367588043213
+ }
+]
